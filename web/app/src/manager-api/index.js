@@ -61,11 +61,13 @@ import SocketIOSubscription from './model/SocketIOSubscription';
 import SocketIOSubscriptionOperation from './model/SocketIOSubscriptionOperation';
 import SocketIOSubscriptionType from './model/SocketIOSubscriptionType';
 import SocketIOTaskLogUpdate from './model/SocketIOTaskLogUpdate';
+import SocketIOTaskProgressUpdate from './model/SocketIOTaskProgressUpdate';
 import SocketIOTaskUpdate from './model/SocketIOTaskUpdate';
 import SocketIOWorkerUpdate from './model/SocketIOWorkerUpdate';
 import SubmittedJob from './model/SubmittedJob';
 import Task from './model/Task';
 import TaskLogInfo from './model/TaskLogInfo';
+import TaskProgressUpdate from './model/TaskProgressUpdate';
 import TaskStatus from './model/TaskStatus';
 import TaskStatusChange from './model/TaskStatusChange';
 import TaskSummary from './model/TaskSummary';
@@ -418,6 +420,12 @@ export {
     SocketIOTaskLogUpdate,
 
     /**
+     * The SocketIOTaskProgressUpdate model constructor.
+     * @property {module:model/SocketIOTaskProgressUpdate}
+     */
+    SocketIOTaskProgressUpdate,
+
+    /**
      * The SocketIOTaskUpdate model constructor.
      * @property {module:model/SocketIOTaskUpdate}
      */
@@ -446,6 +454,12 @@ export {
      * @property {module:model/TaskLogInfo}
      */
     TaskLogInfo,
+
+    /**
+     * The TaskProgressUpdate model constructor.
+     * @property {module:model/TaskProgressUpdate}
+     */
+    TaskProgressUpdate,
 
     /**
      * The TaskStatus model constructor.

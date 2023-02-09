@@ -18,6 +18,7 @@ import Error from '../model/Error';
 import MayKeepRunning from '../model/MayKeepRunning';
 import RegisteredWorker from '../model/RegisteredWorker';
 import SecurityError from '../model/SecurityError';
+import TaskProgressUpdate from '../model/TaskProgressUpdate';
 import TaskUpdate from '../model/TaskUpdate';
 import WorkerRegistration from '../model/WorkerRegistration';
 import WorkerSignOn from '../model/WorkerSignOn';
@@ -304,6 +305,58 @@ export default class WorkerApi {
      */
     taskOutputProduced(taskId, body) {
       return this.taskOutputProducedWithHttpInfo(taskId, body)
+        .then(function(response_and_data) {
+          return response_and_data.data;
+        });
+    }
+
+
+    /**
+     * Update the progress of the task.
+     * @param {String} taskId 
+     * @param {module:model/TaskProgressUpdate} taskProgressUpdate Task progress information
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+     */
+    taskProgressUpdateWithHttpInfo(taskId, taskProgressUpdate) {
+      let postBody = taskProgressUpdate;
+      // verify the required parameter 'taskId' is set
+      if (taskId === undefined || taskId === null) {
+        throw new Error("Missing the required parameter 'taskId' when calling taskProgressUpdate");
+      }
+      // verify the required parameter 'taskProgressUpdate' is set
+      if (taskProgressUpdate === undefined || taskProgressUpdate === null) {
+        throw new Error("Missing the required parameter 'taskProgressUpdate' when calling taskProgressUpdate");
+      }
+
+      let pathParams = {
+        'task_id': taskId
+      };
+      let queryParams = {
+      };
+      let headerParams = {
+      };
+      let formParams = {
+      };
+
+      let authNames = ['worker_auth'];
+      let contentTypes = ['applicaton/json'];
+      let accepts = ['application/json'];
+      let returnType = null;
+      return this.apiClient.callApi(
+        '/api/v3/worker/task/{task_id}/progress', 'POST',
+        pathParams, queryParams, headerParams, formParams, postBody,
+        authNames, contentTypes, accepts, returnType, null
+      );
+    }
+
+    /**
+     * Update the progress of the task.
+     * @param {String} taskId 
+     * @param {module:model/TaskProgressUpdate} taskProgressUpdate Task progress information
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+     */
+    taskProgressUpdate(taskId, taskProgressUpdate) {
+      return this.taskProgressUpdateWithHttpInfo(taskId, taskProgressUpdate)
         .then(function(response_and_data) {
           return response_and_data.data;
         });

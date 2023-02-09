@@ -113,6 +113,7 @@ Class | Method | HTTP request | Description
 *WorkerApi* | [**sign_off**](flamenco/manager/docs/WorkerApi.md#sign_off) | **POST** /api/v3/worker/sign-off | Mark the worker as offline
 *WorkerApi* | [**sign_on**](flamenco/manager/docs/WorkerApi.md#sign_on) | **POST** /api/v3/worker/sign-on | Authenticate &amp; sign in the worker.
 *WorkerApi* | [**task_output_produced**](flamenco/manager/docs/WorkerApi.md#task_output_produced) | **POST** /api/v3/worker/task/{task_id}/output-produced | Store the most recently rendered frame here. Note that it is up to the Worker to ensure this is in a format that&#39;s digestable by the Manager. Currently only PNG and JPEG support is planned. 
+*WorkerApi* | [**task_progress_update**](flamenco/manager/docs/WorkerApi.md#task_progress_update) | **POST** /api/v3/worker/task/{task_id}/progress | Update the progress of the task.
 *WorkerApi* | [**task_update**](flamenco/manager/docs/WorkerApi.md#task_update) | **POST** /api/v3/worker/task/{task_id} | Update the task, typically to indicate progress, completion, or failure.
 *WorkerApi* | [**worker_state**](flamenco/manager/docs/WorkerApi.md#worker_state) | **GET** /api/v3/worker/state | 
 *WorkerApi* | [**worker_state_changed**](flamenco/manager/docs/WorkerApi.md#worker_state_changed) | **POST** /api/v3/worker/state-changed | Worker changed state. This could be as acknowledgement of a Manager-requested state change, or in response to worker-local signals.
@@ -179,11 +180,13 @@ Class | Method | HTTP request | Description
  - [SocketIOSubscriptionOperation](flamenco/manager/docs/SocketIOSubscriptionOperation.md)
  - [SocketIOSubscriptionType](flamenco/manager/docs/SocketIOSubscriptionType.md)
  - [SocketIOTaskLogUpdate](flamenco/manager/docs/SocketIOTaskLogUpdate.md)
+ - [SocketIOTaskProgressUpdate](flamenco/manager/docs/SocketIOTaskProgressUpdate.md)
  - [SocketIOTaskUpdate](flamenco/manager/docs/SocketIOTaskUpdate.md)
  - [SocketIOWorkerUpdate](flamenco/manager/docs/SocketIOWorkerUpdate.md)
  - [SubmittedJob](flamenco/manager/docs/SubmittedJob.md)
  - [Task](flamenco/manager/docs/Task.md)
  - [TaskLogInfo](flamenco/manager/docs/TaskLogInfo.md)
+ - [TaskProgressUpdate](flamenco/manager/docs/TaskProgressUpdate.md)
  - [TaskStatus](flamenco/manager/docs/TaskStatus.md)
  - [TaskStatusChange](flamenco/manager/docs/TaskStatusChange.md)
  - [TaskSummary](flamenco/manager/docs/TaskSummary.md)

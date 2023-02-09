@@ -578,6 +578,16 @@ type SocketIOTaskLogUpdate struct {
 	TaskId string `json:"task_id"`
 }
 
+// Task progress, sent to a SocketIO room when progress of a task changes.
+type SocketIOTaskProgressUpdate struct {
+	// UUID of the Task
+	Id    string `json:"id"`
+	JobId string `json:"job_id"`
+
+	// Indicates the percentage of the task that's been completed.
+	Progress int `json:"progress"`
+}
+
 // Subset of a Task, sent over SocketIO when a task changes. For new tasks, `previous_status` will be excluded.
 type SocketIOTaskUpdate struct {
 	Activity string `json:"activity"`
@@ -675,6 +685,12 @@ type TaskLogInfo struct {
 
 	// The URL at which the task log itself can be downloaded.
 	Url string `json:"url"`
+}
+
+// TaskProgressUpdate is sent by a Worker to update the progress of a task it's executing.
+type TaskProgressUpdate struct {
+	// Indicates the percentage of the task that's been completed.
+	Progress int `json:"progress"`
 }
 
 // TaskStatus defines model for TaskStatus.

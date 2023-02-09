@@ -155,6 +155,9 @@ type ServerInterface interface {
 	// Store the most recently rendered frame here. Note that it is up to the Worker to ensure this is in a format that's digestable by the Manager. Currently only PNG and JPEG support is planned.
 	// (POST /api/v3/worker/task/{task_id}/output-produced)
 	TaskOutputProduced(ctx echo.Context, taskId string) error
+	// Update the progress of the task.
+	// (POST /api/v3/worker/task/{task_id}/progress)
+	TaskProgressUpdate(ctx echo.Context, taskId string) error
 }
 
 // ServerInterfaceWrapper converts echo contexts to parameters.
@@ -850,6 +853,24 @@ func (w *ServerInterfaceWrapper) TaskOutputProduced(ctx echo.Context) error {
 	return err
 }
 
+// TaskProgressUpdate converts echo context to params.
+func (w *ServerInterfaceWrapper) TaskProgressUpdate(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "task_id" -------------
+	var taskId string
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "task_id", runtime.ParamLocationPath, ctx.Param("task_id"), &taskId)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter task_id: %s", err))
+	}
+
+	ctx.Set(Worker_authScopes, []string{""})
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.TaskProgressUpdate(ctx, taskId)
+	return err
+}
+
 // This is a simple interface which specifies echo.Route addition functions which
 // are present on both echo.Echo and echo.Group, since we want to allow using
 // either of them for path registration
@@ -925,5 +946,6 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.POST(baseURL+"/api/v3/worker/task/:task_id", wrapper.TaskUpdate)
 	router.GET(baseURL+"/api/v3/worker/task/:task_id/may-i-run", wrapper.MayWorkerRun)
 	router.POST(baseURL+"/api/v3/worker/task/:task_id/output-produced", wrapper.TaskOutputProduced)
+	router.POST(baseURL+"/api/v3/worker/task/:task_id/progress", wrapper.TaskProgressUpdate)
 
 }
