@@ -95,12 +95,14 @@ function authorRenderTasks(settings, renderDir, renderOutput) {
     let renderTasks = [];
     let chunks = frameChunker(settings.frames, settings.chunk_size);
     for (let chunk of chunks) {
+        const numFrames = countChunkSize(chunk)
         const task = author.Task(`render-${chunk}`, "blender");
         const command = author.Command("blender-render", {
             exe: "{blender}",
             exeArgs: "{blenderArgs}",
             argsBefore: [],
             blendfile: settings.blendfile,
+            numFrames: numFrames,
             args: [
                 "--render-output", path.join(renderDir, path.basename(renderOutput)),
                 "--render-format", settings.format,

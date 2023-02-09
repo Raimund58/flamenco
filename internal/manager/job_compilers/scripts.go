@@ -140,6 +140,7 @@ func newGojaVM(registry *require.Registry) *goja.Runtime {
 	mustSet("alert", jsAlert)
 	mustSet("frameChunker", jsFrameChunker)
 	mustSet("formatTimestampLocal", jsFormatTimestampLocal)
+	mustSet("countChunkSize", jsCountChunkSize)
 
 	// Pre-import some useful modules.
 	registry.Enable(vm)

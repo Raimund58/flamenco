@@ -56,3 +56,38 @@ func TestFrameRangeExplode(t *testing.T) {
 		20, 21, 22, 23, 24, 25, 40,
 	}, frames)
 }
+
+func TestJSCountChunkSize(t *testing.T) {
+	tests := []struct {
+		name    string
+		chunk   string
+		want    int
+		wantErr bool
+	}{
+		// Bad cases.
+		{"empty", "", 0, true},
+		{"negative", "-5", 0, true},
+		{"space", " ", 0, true},
+		{"no-comma", "5 10", 0, true},
+		{"no-numbers", "start-end", 0, true},
+		// Good cases.
+		{"single", "4", 1, false},
+		{"multiple", "4,5,10", 3, false},
+		{"onerange", "1-4", 4, false},
+		{"tworange", "1-4,10-12", 7, false},
+		{"overlap", "1-6,3-12", 12, false},
+		{"space-around", "  1-5\t", 5, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := jsCountChunkSize(tt.chunk)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("jsCountChunkSize() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if got != tt.want {
+				t.Errorf("jsCountChunkSize() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

@@ -27,6 +27,7 @@ type BlenderParameters struct {
 	argsBefore []string // Additional CLI arguments defined by the job compiler script, to go before the blend file name.
 	blendfile  string   // Path of the file to open.
 	args       []string // Additional CLI arguments defined by the job compiler script, to go after the blend file name.
+	numFrames  float64  // Additional CLI argument defined by the job compiler script, to define the total number of frame that are needed to be rendered.
 }
 
 // cmdBlender executes the "blender-render" command.
@@ -137,6 +138,9 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 
 	// Ignore the `ok` return value, as a missing exeArgs key is fine:
 	parameters.exeArgs, _ = cmdParameter[string](cmd, "exeArgs")
+
+	// Ignore the `ok` return value, as a missing numFrames key is fine:
+	parameters.numFrames, _ = cmdParameter[float64](cmd, "numFrames")
 
 	if parameters.argsBefore, ok = cmdParameterAsStrings(cmd, "argsBefore"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'argsBefore' parameter")

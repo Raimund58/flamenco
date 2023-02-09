@@ -369,6 +369,10 @@ func (f *Flamenco) ScheduleTask(e echo.Context) error {
 	return e.JSON(http.StatusOK, customisedTask)
 }
 
+// TODO: Complete the immplementation for the below function
+func (f *Flamenco) TaskProgressUpdate(e echo.Context, taskID string) error {
+	return fmt.Errorf("")
+}
 func (f *Flamenco) TaskOutputProduced(e echo.Context, taskID string) error {
 	ctx := e.Request().Context()
 	filesize := e.Request().ContentLength
