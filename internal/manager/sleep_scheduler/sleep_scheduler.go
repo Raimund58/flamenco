@@ -219,6 +219,13 @@ func (ss *SleepScheduler) checkSchedule(ctx context.Context, schedule *persisten
 	switch {
 	case errors.Is(ctx.Err(), context.Canceled):
 		// Manager is shutting down, this is fine.
+	case errors.Is(err, persistence.ErrWorkerNotFound):
+		// This schedule's worker cannot be found. That's fine, it could have been
+		// soft-deleted (and thus foreign key constraints don't trigger deletion of
+		// the sleep schedule).
+		log.Debug().
+			Uint("worker", schedule.WorkerID).
+			Msg("sleep scheduler: sleep schedule's owning worker cannot be found; not applying the schedule")
 	case err != nil:
 		log.Error().
 			Err(err).
