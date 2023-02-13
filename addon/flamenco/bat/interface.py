@@ -8,7 +8,7 @@ import logging
 import queue
 import threading
 import typing
-
+import traceback
 from . import submodules
 
 log = logging.getLogger(__name__)
@@ -51,6 +51,12 @@ class MsgDone(Message):
     """Path of the submitted blend file, relative to the Shaman checkout root."""
     actual_checkout_path: PurePosixPath
     """Shaman checkout path, i.e. the root of the job files, relative to the Shaman checkout root."""
+    missing_files: list[Path]
+
+
+@dataclass
+class MsgDoneNotShaman(Message):
+    output_path: Path
     missing_files: list[Path]
 
 
@@ -149,6 +155,7 @@ class PackThread(threading.Thread):
         except BaseException as ex:
             log.error("Error packing with BAT: %s", ex)
             self.queue.put(MsgException(ex=ex))
+            traceback.print_exc()
         finally:
             with _packer_lock:
                 _running_packthread = None
@@ -166,11 +173,16 @@ class PackThread(threading.Thread):
             log.debug("done")
             self._set_bat_status("DONE")
 
-            msg = MsgDone(
-                self.packer.output_path,
-                self.packer.actual_checkout_path,
-                self.packer.missing_files,
-            )
+            if isinstance(self.packer, submodules.pack.Packer):
+                msg = MsgDoneNotShaman(
+                    self.packer.output_path, self.packer.missing_files
+                )
+            else:
+                msg = MsgDone(
+                    self.packer.output_path,
+                    self.packer.actual_checkout_path,
+                    self.packer.missing_files,
+                )
             self.queue.put(msg)
 
     def _set_bat_status(self, status: str) -> None:
