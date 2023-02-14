@@ -8,7 +8,6 @@ import logging
 import queue
 import threading
 import typing
-import traceback
 from . import submodules
 
 log = logging.getLogger(__name__)
@@ -149,7 +148,6 @@ class PackThread(threading.Thread):
         except BaseException as ex:
             log.error("Error packing with BAT: %s", ex)
             self.queue.put(MsgException(ex=ex))
-            traceback.print_exc()
         finally:
             with _packer_lock:
                 _running_packthread = None
