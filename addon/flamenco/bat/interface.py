@@ -165,14 +165,11 @@ class PackThread(threading.Thread):
             log.debug("done")
             self._set_bat_status("DONE")
 
-            if isinstance(self.packer, submodules.pack.Packer):
-                msg = MsgDone(self.packer.output_path, self.packer.missing_files)
-            else:
-                msg = MsgDone(
-                    self.packer.output_path,
-                    self.packer.missing_files,
-                    self.packer.actual_checkout_path,
-                )
+            msg = MsgDone(
+                self.packer.output_path,
+                self.packer.missing_files,
+                getattr(self.packer, "actual_checkout_path", None),
+            )
             self.queue.put(msg)
 
     def _set_bat_status(self, status: str) -> None:
