@@ -48,16 +48,10 @@ class MsgProgress(Message):
 @dataclass
 class MsgDone(Message):
     output_path: Path
-    """Path of the submitted blend file, relative to the Shaman checkout root."""
-    actual_checkout_path: PurePosixPath
     """Shaman checkout path, i.e. the root of the job files, relative to the Shaman checkout root."""
     missing_files: list[Path]
-
-
-@dataclass
-class MsgDoneNotShaman(Message):
-    output_path: Path
-    missing_files: list[Path]
+    """Path of the submitted blend file, relative to the Shaman checkout root."""
+    actual_checkout_path: Optional[PurePosixPath] = None
 
 
 # MyPy doesn't understand the way BAT subpackages are imported.
@@ -174,14 +168,12 @@ class PackThread(threading.Thread):
             self._set_bat_status("DONE")
 
             if isinstance(self.packer, submodules.pack.Packer):
-                msg = MsgDoneNotShaman(
-                    self.packer.output_path, self.packer.missing_files
-                )
+                msg = MsgDone(self.packer.output_path, self.packer.missing_files)
             else:
                 msg = MsgDone(
                     self.packer.output_path,
-                    self.packer.actual_checkout_path,
                     self.packer.missing_files,
+                    self.packer.actual_checkout_path,
                 )
             self.queue.put(msg)
 
