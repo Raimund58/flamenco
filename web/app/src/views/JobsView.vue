@@ -152,8 +152,9 @@ export default {
       if (this.$refs.jobsTable) {
         this.$refs.jobsTable.processJobUpdate(jobUpdate);
       }
-      if (this.jobID != jobUpdate.id || jobUpdate.was_deleted)
+      if (this.jobID != jobUpdate.id || jobUpdate.was_deleted) {
         return;
+      }
 
       this._fetchJob(this.jobID);
       if (jobUpdate.refresh_tasks) {
@@ -231,7 +232,16 @@ export default {
           // Forward the full job to Tabulator, so that that gets updated too.
           this.$refs.jobsTable.processJobUpdate(job);
           this._recalcTasksTableHeight();
-        });
+        })
+        .catch((err) => {
+          if (err.status == 404) {
+            // It can happen that a job cannot be found, for example when it was asynchronously deleted.
+            this.jobs.deselectAllJobs();
+            return;
+          }
+          console.log(`Unable to fetch job ${jobID}:`, err);
+        })
+        ;
     },
 
     /**
