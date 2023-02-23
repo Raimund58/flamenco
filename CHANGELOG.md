@@ -4,7 +4,7 @@ This file contains the history of changes to Flamenco. Only changes that might
 be interesting for users are listed here, such as new features and fixes for
 bugs in actually-released versions.
 
-## 3.2 - in development
+## 3.2 - released 2023-02-21
 
 - When rendering EXR files, use Blender's preview JPEG files to generate the preview video ([43bc22f10fae](https://developer.blender.org/rF43bc22f10fae0fcaed6a4a3b3ace1be617193e21)).
 - Fix issue where workers would switch immediately on a state change request, even if it was of the "after task is finished" kind.
@@ -16,7 +16,10 @@ bugs in actually-released versions.
 - Increase preview image file size from 10 MB to 25 MB. Even though the Worker can down-scale render output before sending to the Manager as preview, they could still be larger than the limit of 10 MB.
 - Fix a crash of the Manager when using an invalid frame range (`1 10` for example, instead of `1-10` or `1,10`)
 - Make it possible to delete jobs. The job and its tasks are removed from Flamenco, including last-rendered images and logs. The input files (i.e. the to-be-rendered blend files and their dependencies) will only be removed if [the Shaman system](https://flamenco.blender.org/usage/shared-storage/shaman/) was used AND if the job was submitted with Flamenco 3.2 or newer.
-
+- Security updates of some dependencies:
+    - https://pkg.go.dev/vuln/GO-2022-1031
+    - https://pkg.go.dev/vuln/GO-2023-1571
+    - https://pkg.go.dev/vuln/GO-2023-1572
 
 
 ## 3.1 - released 2022-10-18
