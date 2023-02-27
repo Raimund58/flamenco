@@ -127,6 +127,8 @@ tmp = basepath + 'merge_tmp/'
 filenames = [f for f in os.listdir(basepath) if os.path.isfile(basepath + f)]
 if 'MERGED.exr' in filenames:
     filenames.remove('MERGED.exr')
+if 'DENOISED.exr' in filenames:
+    filenames.remove('DENOISED.exr')
 filenames.sort()
 if len(filenames) <= 1:
     print('This job only has one file, merging not required.')
