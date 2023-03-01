@@ -50,6 +50,11 @@ func FileAssociation() (string, error) {
 	return fileAssociation()
 }
 
+// EnvironmentVariable returns the content of the BLENDER_CMD environment variable.
+func EnvironmentVariable() string {
+	return os.Getenv("BLENDER_CMD")
+}
+
 func CheckBlender(ctx context.Context, exename string) (CheckBlenderResult, error) {
 	if exename == "" {
 		// exename is not given, see if we can use .blend file association.

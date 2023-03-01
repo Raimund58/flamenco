@@ -5,6 +5,7 @@ package find_blender
 import (
 	"context"
 	"flag"
+	"os"
 	"os/exec"
 	"testing"
 
@@ -40,4 +41,21 @@ func TestGetBlenderVersion(t *testing.T) {
 	version, err = getBlenderVersion(ctx, "This-Blender-Executable-Does-Not-Exist")
 	assert.ErrorIs(t, err, exec.ErrNotFound)
 	assert.Empty(t, version)
+}
+
+func TestGetBlenderCommandFromEnvironment(t *testing.T) {
+
+	// Without environment variable, we expect an empty string
+	path := EnvironmentVariable()
+	assert.Equal(t, "", path)
+
+	// Try finding the blender path in the BLENDER_CMD environment variable
+	err := os.Setenv("BLENDER_CMD", "/path/specified/in/env/to/blender")
+	if err != nil {
+		t.Fatal("Could not set BLENDER_CMD environment variable")
+	}
+
+	path = EnvironmentVariable()
+	assert.Equal(t, "/path/specified/in/env/to/blender", path)
+
 }

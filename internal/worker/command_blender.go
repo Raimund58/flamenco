@@ -85,9 +85,12 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 	}
 
 	if crosspath.Dir(parameters.exe) == "." {
-		// No directory path given. Check that the executable can be found on the
-		// path.
-		if _, err := exec.LookPath(parameters.exe); err != nil {
+		// No directory path given. Check that the executable can be found in the
+		// environment variable BLENDER_CMD or on the path.
+		if path := find_blender.EnvironmentVariable(); path != "" {
+			logger.Info().Str("path", path).Msg("found Blender in environment")
+			parameters.exe = path
+		} else if _, err := exec.LookPath(parameters.exe); err != nil {
 			// Attempt a platform-specific way to find which Blender executable to
 			// use. If Blender cannot not be found, just use the configured command
 			// and let the OS produce the errors.

@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -76,6 +77,41 @@ func TestCmdBlenderCliArgsInExeParameter(t *testing.T) {
 	).Return(nil)
 
 	err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
+	assert.Equal(t, ErrNoExecCmd, err, "nil *exec.Cmd should result in ErrNoExecCmd")
+}
+
+func TestCmdBlenderFromEnvironment(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	ce, mocks := testCommandExecutor(t, mockCtrl)
+
+	envExe := `D:\Blender_3.2_stable\blender.exe`
+
+	// This should use blender.exe from the BLENDER_CMD environment variable
+	err := os.Setenv("BLENDER_CMD", envExe)
+	if err != nil {
+		t.Fatal("Could not set BLENDER_CMD environment variable")
+	}
+
+	taskID := "c5dfdfab-4492-4ab1-9b38-8ca4cbd84a17"
+	cmd := api.Command{
+		Name: "blender",
+		Parameters: map[string]interface{}{
+			// Passing "blender", the environment path should override this
+			"exe":        "blender",
+			"argsBefore": []string{},
+			"blendfile":  "file.blend",
+			"args":       []string{},
+		},
+	}
+
+	mocks.cli.EXPECT().CommandContext(gomock.Any(),
+		envExe,       // from environment variable
+		"file.blend", // from 'blendfile'
+	).Return(nil)
+
+	err = ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
 	assert.Equal(t, ErrNoExecCmd, err, "nil *exec.Cmd should result in ErrNoExecCmd")
 }
 
