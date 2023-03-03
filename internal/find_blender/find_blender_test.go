@@ -49,10 +49,10 @@ func TestGetBlenderCommandFromEnvironment(t *testing.T) {
 	path := EnvironmentVariable()
 	assert.Equal(t, "", path)
 
-	// Try finding the blender path in the BLENDER_CMD environment variable
-	err := os.Setenv("BLENDER_CMD", "/path/specified/in/env/to/blender")
+	// Try finding the blender path in the environment variable
+	err := os.Setenv(BlenderPathEnvVariable, "/path/specified/in/env/to/blender")
 	if err != nil {
-		t.Fatal("Could not set BLENDER_CMD environment variable")
+		t.Fatal("Could not set blender executable in environment variable")
 	}
 
 	path = EnvironmentVariable()

@@ -10,6 +10,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/assert"
 
+	"projects.blender.org/studio/flamenco/internal/find_blender"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
@@ -88,10 +89,9 @@ func TestCmdBlenderFromEnvironment(t *testing.T) {
 
 	envExe := `D:\Blender_3.2_stable\blender.exe`
 
-	// This should use blender.exe from the BLENDER_CMD environment variable
-	err := os.Setenv("BLENDER_CMD", envExe)
+	err := os.Setenv(find_blender.BlenderPathEnvVariable, envExe)
 	if err != nil {
-		t.Fatal("Could not set BLENDER_CMD environment variable")
+		t.Fatal("Could not set blender executable in environment variable")
 	}
 
 	taskID := "c5dfdfab-4492-4ab1-9b38-8ca4cbd84a17"

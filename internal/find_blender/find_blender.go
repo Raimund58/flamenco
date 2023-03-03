@@ -24,6 +24,8 @@ var (
 	ErrTimedOut            = errors.New("version check took too long")
 )
 
+const BlenderPathEnvVariable = "FLAMENCO_BLENDER_PATH"
+
 // blenderVersionTimeout is how long `blender --version` is allowed to take,
 // before timing out. This can be much slower than expected, when loading
 // Blender from shared storage on a not-so-fast NAS.
@@ -50,9 +52,9 @@ func FileAssociation() (string, error) {
 	return fileAssociation()
 }
 
-// EnvironmentVariable returns the content of the BLENDER_CMD environment variable.
+// EnvironmentVariable returns the full path of a Blender executable, if given as environment variable
 func EnvironmentVariable() string {
-	return os.Getenv("BLENDER_CMD")
+	return os.Getenv(BlenderPathEnvVariable)
 }
 
 func CheckBlender(ctx context.Context, exename string) (CheckBlenderResult, error) {
