@@ -8,8 +8,6 @@ const JOB_TYPE = {
           description: "Frame to render"},
         { key: "chunk_size", type: "int32", default: 128, propargs: {min: 1}, description: "Number of samples to render in one Blender render task",
           visible: "submission" },
-        { key: "denoising", type: "bool", required: true, default: false,
-          description: "Toggles OpenImageDenoise" },
           
 
         // render_output_root + add_path_components determine the value of render_output_path.
@@ -24,7 +22,9 @@ const JOB_TYPE = {
         // Automatically evaluated settings:
         { key: "blendfile", type: "string", required: true, description: "Path of the Blend file to render", visible: "web" },
         { key: "format", type: "string", required: true, eval: "C.scene.render.image_settings.file_format", visible: "web" },
-        { key: "uses_compositing", type: "bool", required: true, eval: "C.scene.use_nodes and C.scene.render.use_compositing", visible: "web" },
+        { key: "compositing", type: "bool", required: true, eval: "C.scene.use_nodes and C.scene.render.use_compositing", visible: "web" },
+        { key: "denoising", type: "bool", required: true, eval: "C.scene.cycles.use_denoising", visible: "web",
+          description: "Toggles OpenImageDenoise" },
         { key: "image_file_extension", type: "string", required: true, eval: "C.scene.render.file_extension", visible: "hidden",
           description: "File extension used for the final export" },
         { key: "samples", type: "string", required: true, eval: "f'1-{C.scene.cycles.samples}'", visible: "web",
@@ -223,7 +223,7 @@ import bpy
 C = bpy.context
 basepath = "${renderOutput}/"
 filename = "${filename}"`;
-	if (settings.uses_compositing) {
+	if (settings.compositing) {
 		// Do the full composite+export pipeline
 		// uses snippets from
 		// https://github.com/state-of-the-art/BlendNet/blob/master/BlendNet/script-compose.py#L94
