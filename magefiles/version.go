@@ -1,0 +1,32 @@
+//go:build mage
+
+package main
+
+import (
+	"fmt"
+
+	"github.com/magefile/mage/sh"
+)
+
+// To update the version number in all the relevant places, update the VERSION
+// variable below and run `mage update-version`.
+const (
+	version      = "3.3-beta0"
+	releaseCycle = "beta"
+)
+
+func gitHash() (string, error) {
+	return sh.Output("git", "rev-parse", "--short", "HEAD")
+}
+
+func Version() error {
+	fmt.Printf("Package     : %s\n", goPkg)
+	fmt.Printf("Version     : %s\n", version)
+
+	hash, err := gitHash()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Git Hash    : %s\n", hash)
+	return nil
+}

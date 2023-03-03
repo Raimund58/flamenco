@@ -1,0 +1,108 @@
+//go:build mage
+
+package main
+
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import (
+	"fmt"
+	"path/filepath"
+
+	"github.com/magefile/mage/mg"
+	"github.com/magefile/mage/sh"
+)
+
+const (
+	goPkg = "git.blender.org/flamenco"
+)
+
+var (
+	// The directory that will contain the built webapp files, and some other
+	// files that will be served as static files by the Flamenco Manager web
+	// server.
+	webStatic = filepath.Join("web", "static")
+)
+
+func Build() {
+	mg.Deps(FlamencoManager, FlamencoWorker)
+}
+
+// FlamencoManager builds Flamenco Manager with the webapp and add-on ZIP embedded.
+func FlamencoManager() error {
+	mg.Deps(WebappStatic)
+	mg.Deps(flamencoManager)
+	return nil
+}
+
+// FlamencoManager only builds the Flamenco Manager executable.
+func FlamencoManagerWithoutWebapp() error {
+	mg.Deps(flamencoManager)
+	return nil
+}
+
+func flamencoManager() error {
+	return build("./cmd/flamenco-manager")
+}
+
+// FlamencoWorker builds the Flamenco Worker executable.
+func FlamencoWorker() error {
+	return build("./cmd/flamenco-worker")
+}
+
+// WebappStatic build the webapp as static files that can be served.
+func WebappStatic() error {
+	if err := cleanWebappStatic(); err != nil {
+		return err
+	}
+
+	// When changing the base URL, also update the line
+	// e.GET("/app/*", echo.WrapHandler(webAppHandler))
+	// in `cmd/flamenco-manager/main.go`
+	err := sh.Run("yarn",
+		"--cwd", "web/app",
+		"build",
+		"--outDir", "../static",
+		"--base=/app/",
+		"--logLevel", "warn",
+		// For debugging you can add:
+		// "--minify", "false",
+	)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("Web app has been installed into %s", webStatic)
+
+	// Build the add-on ZIP as it's part of the static web files.
+	zipPath := filepath.Join(webStatic, "flamenco3-addon.zip")
+	return packAddon(zipPath)
+}
+
+func build(exePackage string) error {
+	flags, err := buildFlags()
+	if err != nil {
+		return err
+	}
+
+	args := []string{"build", "-v"}
+	args = append(args, flags...)
+	args = append(args, exePackage)
+	return sh.Run("go", args...)
+}
+
+func buildFlags() ([]string, error) {
+	hash, err := gitHash()
+	if err != nil {
+		return nil, err
+	}
+
+	ldflags := "" +
+		fmt.Sprintf(" -X %s/internal/appinfo.ApplicationVersion=%s", goPkg, version) +
+		fmt.Sprintf(" -X %s/internal/appinfo.ApplicationGitHash=%s", goPkg, hash) +
+		fmt.Sprintf(" -X %s/internal/appinfo.ReleaseCycle=%s", goPkg, releaseCycle)
+
+	flags := []string{
+		"-ldflags=" + ldflags,
+	}
+	return flags, nil
+}
