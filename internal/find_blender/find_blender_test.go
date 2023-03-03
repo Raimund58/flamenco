@@ -45,17 +45,21 @@ func TestGetBlenderVersion(t *testing.T) {
 
 func TestGetBlenderCommandFromEnvironment(t *testing.T) {
 
-	// Without environment variable, we expect an empty string
+	// If the environment variable is unset or empty, we expect an empty string
+	err := os.Unsetenv(BlenderPathEnvVariable)
+	assert.NoError(t, err, "Could not clear blender executable from environment")
 	path := EnvironmentVariable()
 	assert.Equal(t, "", path)
 
-	// Try finding the blender path in the environment variable
-	err := os.Setenv(BlenderPathEnvVariable, "/path/specified/in/env/to/blender")
-	if err != nil {
-		t.Fatal("Could not set blender executable in environment variable")
-	}
-
+	err = os.Setenv(BlenderPathEnvVariable, "")
+	assert.NoError(t, err, "Could not set blender executable in environment")
 	path = EnvironmentVariable()
-	assert.Equal(t, "/path/specified/in/env/to/blender", path)
+	assert.Equal(t, "", path)
 
+	// Try finding the blender path in the environment variable
+	envExe := `D:\Blender_3.2_stable\blender.exe`
+	err = os.Setenv(BlenderPathEnvVariable, envExe)
+	assert.NoError(t, err, "Could not set blender executable in environment")
+	path = EnvironmentVariable()
+	assert.Equal(t, envExe, path)
 }
