@@ -87,7 +87,7 @@ func build(exePackage string) error {
 	args := []string{"build", "-v"}
 	args = append(args, flags...)
 	args = append(args, exePackage)
-	return sh.Run("go", args...)
+	return sh.Run(mg.GoCmd(), args...)
 }
 
 func buildFlags() ([]string, error) {
