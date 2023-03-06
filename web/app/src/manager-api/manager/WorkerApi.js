@@ -339,7 +339,7 @@ export default class WorkerApi {
       };
 
       let authNames = ['worker_auth'];
-      let contentTypes = ['applicaton/json'];
+      let contentTypes = ['application/json'];
       let accepts = ['application/json'];
       let returnType = null;
       return this.apiClient.callApi(

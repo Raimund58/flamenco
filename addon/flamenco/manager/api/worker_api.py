@@ -398,7 +398,7 @@ class WorkerApi(object):
                     'application/json'
                 ],
                 'content_type': [
-                    'applicaton/json'
+                    'application/json'
                 ]
             },
             api_client=api_client

@@ -271,6 +271,8 @@ type ClientInterface interface {
 
 	// TaskProgressUpdate request with any body
 	TaskProgressUpdateWithBody(ctx context.Context, taskId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	TaskProgressUpdate(ctx context.Context, taskId string, body TaskProgressUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 func (c *Client) GetConfiguration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -1055,6 +1057,18 @@ func (c *Client) TaskOutputProducedWithBody(ctx context.Context, taskId string, 
 
 func (c *Client) TaskProgressUpdateWithBody(ctx context.Context, taskId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewTaskProgressUpdateRequestWithBody(c.Server, taskId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) TaskProgressUpdate(ctx context.Context, taskId string, body TaskProgressUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewTaskProgressUpdateRequest(c.Server, taskId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2804,6 +2818,17 @@ func NewTaskOutputProducedRequestWithBody(server string, taskId string, contentT
 	return req, nil
 }
 
+// NewTaskProgressUpdateRequest calls the generic TaskProgressUpdate builder with application/json body
+func NewTaskProgressUpdateRequest(server string, taskId string, body TaskProgressUpdateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewTaskProgressUpdateRequestWithBody(server, taskId, "application/json", bodyReader)
+}
+
 // NewTaskProgressUpdateRequestWithBody generates requests for TaskProgressUpdate with any type of body
 func NewTaskProgressUpdateRequestWithBody(server string, taskId string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
@@ -3062,6 +3087,8 @@ type ClientWithResponsesInterface interface {
 
 	// TaskProgressUpdate request with any body
 	TaskProgressUpdateWithBodyWithResponse(ctx context.Context, taskId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TaskProgressUpdateResponse, error)
+
+	TaskProgressUpdateWithResponse(ctx context.Context, taskId string, body TaskProgressUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*TaskProgressUpdateResponse, error)
 }
 
 type GetConfigurationResponse struct {
@@ -4720,6 +4747,14 @@ func (c *ClientWithResponses) TaskOutputProducedWithBodyWithResponse(ctx context
 // TaskProgressUpdateWithBodyWithResponse request with arbitrary body returning *TaskProgressUpdateResponse
 func (c *ClientWithResponses) TaskProgressUpdateWithBodyWithResponse(ctx context.Context, taskId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TaskProgressUpdateResponse, error) {
 	rsp, err := c.TaskProgressUpdateWithBody(ctx, taskId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseTaskProgressUpdateResponse(rsp)
+}
+
+func (c *ClientWithResponses) TaskProgressUpdateWithResponse(ctx context.Context, taskId string, body TaskProgressUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*TaskProgressUpdateResponse, error) {
+	rsp, err := c.TaskProgressUpdate(ctx, taskId, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}

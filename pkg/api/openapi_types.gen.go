@@ -883,6 +883,9 @@ type WorkerStateChangedJSONBody WorkerStateChanged
 // TaskUpdateJSONBody defines parameters for TaskUpdate.
 type TaskUpdateJSONBody TaskUpdate
 
+// TaskProgressUpdateJSONBody defines parameters for TaskProgressUpdate.
+type TaskProgressUpdateJSONBody TaskProgressUpdate
+
 // CheckBlenderExePathJSONRequestBody defines body for CheckBlenderExePath for application/json ContentType.
 type CheckBlenderExePathJSONRequestBody CheckBlenderExePathJSONBody
 
@@ -936,6 +939,9 @@ type WorkerStateChangedJSONRequestBody WorkerStateChangedJSONBody
 
 // TaskUpdateJSONRequestBody defines body for TaskUpdate for application/json ContentType.
 type TaskUpdateJSONRequestBody TaskUpdateJSONBody
+
+// TaskProgressUpdateJSONRequestBody defines body for TaskProgressUpdate for application/json ContentType.
+type TaskProgressUpdateJSONRequestBody TaskProgressUpdateJSONBody
 
 // Getter for additional properties for JobMetadata. Returns the specified
 // element and whether it was found

@@ -554,7 +554,7 @@ void (empty response body)
 
 ### HTTP request headers
 
- - **Content-Type**: applicaton/json
+ - **Content-Type**: application/json
  - **Accept**: application/json
 
 
