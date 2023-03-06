@@ -470,7 +470,7 @@ paths:
         description: Task progress information
         required: true
         content:
-          applicaton/json:
+          application/json:
             schema:
               $ref: "#/components/schemas/TaskProgressUpdate"
       responses:
