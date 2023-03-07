@@ -39,6 +39,8 @@ type CommandListener interface {
 	LogProduced(ctx context.Context, taskID string, logLines ...string) error
 	// OutputProduced tells the Manager there has been some output (most commonly a rendered frame or video).
 	OutputProduced(ctx context.Context, taskID string, outputLocation string) error
+	// UpdateTaskProgress sends the progress update of the task to manager
+	UpdateTaskProgress(ctx context.Context, taskID string, progress int) error
 }
 
 // TimeService is a service that operates on time.
@@ -47,8 +49,9 @@ type TimeService interface {
 	Now() time.Time
 }
 
-//go:generate go run github.com/golang/mock/mockgen -destination mocks/cli_runner.gen.go -package mocks git.blender.org/flamenco/internal/worker CommandLineRunner
 // CommandLineRunner is an interface around exec.CommandContext().
+//
+//go:generate go run github.com/golang/mock/mockgen -destination mocks/cli_runner.gen.go -package mocks git.blender.org/flamenco/internal/worker CommandLineRunner
 type CommandLineRunner interface {
 	CommandContext(ctx context.Context, name string, arg ...string) *exec.Cmd
 	RunWithTextOutput(

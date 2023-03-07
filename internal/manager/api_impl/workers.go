@@ -369,9 +369,57 @@ func (f *Flamenco) ScheduleTask(e echo.Context) error {
 	return e.JSON(http.StatusOK, customisedTask)
 }
 
-// TODO: Complete the immplementation for the below function
+// TODO: 1) Broadcast the udpates to the frontend client
+// TODO: 2) Write tests for the following function
 func (f *Flamenco) TaskProgressUpdate(e echo.Context, taskID string) error {
-	return fmt.Errorf("")
+	logger := requestLogger(e)
+	worker := requestWorkerOrPanic(e)
+
+	if !uuid.IsValid(taskID) {
+		logger.Debug().Msg("Invalid task ID received")
+		return sendAPIError(e, http.StatusBadRequest, "Task ID not valid")
+	}
+
+	logger = logger.With().Str("taskID", taskID).Logger()
+
+	// Fetch the task, to see if this worker is even allowed to send udpates.
+	ctx := e.Request().Context()
+	dbTask, err := f.persist.FetchTask(ctx, taskID)
+	if err != nil {
+		logger.Warn().Err(err).Msg("cannot fetch task")
+		if errors.Is(err, persistence.ErrTaskNotFound) {
+			return sendAPIError(e, http.StatusNotFound, "task %+v not found", taskID)
+		}
+		return sendAPIError(e, http.StatusInternalServerError, "error fetching task")
+	}
+
+	if dbTask == nil {
+		panic("task could not be fetched, but database gave no error either")
+	}
+
+	// Decode the request body.
+	var taskProgressUpdate api.TaskProgressUpdate
+	if err := e.Bind(&taskProgressUpdate); err != nil {
+		logger.Warn().Err(err).Msg("bad request received")
+		return sendAPIError(e, http.StatusBadRequest, "invalid format")
+	}
+	if dbTask.WorkerID == nil {
+		logger.Warn().Msg("worker trying to update task that's not assigned to any worker")
+		return sendAPIError(e, http.StatusConflict, "task %+v is not assigned to any worker, so also not to you", taskID)
+	}
+	if *dbTask.WorkerID != worker.ID {
+		logger.Warn().Msg("worker trying to update task that's assigned to another worker")
+		return sendAPIError(e, http.StatusConflict, "task %+v is not assigned to you", taskID)
+	}
+	// for testing ..............................
+
+	fmt.Println("----------------------------")
+	fmt.Print("Progress: ")
+	fmt.Println(taskProgressUpdate.Progress)
+	fmt.Println("----------------------------")
+
+	//...........................................
+	return e.NoContent(http.StatusNoContent)
 }
 func (f *Flamenco) TaskOutputProduced(e echo.Context, taskID string) error {
 	ctx := e.Request().Context()

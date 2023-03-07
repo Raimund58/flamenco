@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/rs/zerolog/log"
@@ -91,9 +92,35 @@ func (l *Listener) OutputProduced(ctx context.Context, taskID string, outputLoca
 	return nil
 }
 
+func (l *Listener) UpdateTaskProgress(ctx context.Context, taskID string, progress int) error {
+	return l.sendProgressUpdate(ctx, taskID, api.TaskProgressUpdateJSONRequestBody{
+		Progress: progress,
+	})
+}
+
 func (l *Listener) sendTaskUpdate(ctx context.Context, taskID string, update api.TaskUpdateJSONRequestBody) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	return l.buffer.SendTaskUpdate(ctx, taskID, update)
+}
+
+func (l *Listener) sendProgressUpdate(ctx context.Context, taskID string, progress api.TaskProgressUpdateJSONRequestBody) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	resp, err := l.client.TaskProgressUpdateWithResponse(ctx, taskID, progress)
+
+	if err != nil {
+		log.Warn().Err(err).Str("task", taskID).Msg("Error communicating with the Manager, unable to send progress update")
+		return fmt.Errorf("%v", err)
+	}
+
+	switch resp.StatusCode() {
+	case http.StatusNoContent:
+		return nil
+	default:
+		return fmt.Errorf("unknown error from Manager, code %d: %v",
+			resp.StatusCode(), resp.JSONDefault)
+	}
 }

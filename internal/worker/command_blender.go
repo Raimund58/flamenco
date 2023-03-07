@@ -7,6 +7,7 @@ package worker
 import (
 	"context"
 	"fmt"
+	"math"
 	"os/exec"
 	"regexp"
 	"sync"
@@ -20,6 +21,10 @@ import (
 )
 
 var regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
+var regexpFrameNumber = regexp.MustCompile("Fra:[0-9]+")
+var prevFrame string
+var renderedNumFrames int
+var totalNumFrames float64
 
 type BlenderParameters struct {
 	exe        string   // Expansion of `{blender}`: the executable path defined by the Manager.
@@ -47,6 +52,8 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 	wg := sync.WaitGroup{}
 	wg.Add(1)
 	go func() {
+		prevFrame = ""
+		renderedNumFrames = 0
 		defer wg.Done()
 		for line := range lineChannel {
 			ce.processLineBlender(ctx, logger, taskID, line)
@@ -141,6 +148,9 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 
 	// Ignore the `ok` return value, as a missing numFrames key is fine:
 	parameters.numFrames, _ = cmdParameter[float64](cmd, "numFrames")
+	if parameters.numFrames != 0 {
+		totalNumFrames = parameters.numFrames
+	}
 
 	if parameters.argsBefore, ok = cmdParameterAsStrings(cmd, "argsBefore"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'argsBefore' parameter")
@@ -174,6 +184,22 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolog.Logger, taskID string, line string) {
 	// TODO: check for "Warning: Unable to open" and other indicators of missing
 	// files. Flamenco v2 updated the task.Activity field for such situations.
+	renderedFrameNumber := regexpFrameNumber.FindString(line)
+	if renderedFrameNumber != "" && renderedFrameNumber != prevFrame {
+		renderedNumFrames++
+		prevFrame = renderedFrameNumber
+		var progress = int(math.Ceil(float64(renderedNumFrames) / totalNumFrames * 100))
+		// for checking the out of progress
+		fmt.Println("---------------------------")
+		fmt.Println(prevFrame)
+		fmt.Println(progress)
+		fmt.Println("---------------------------")
+
+		err := ce.listener.UpdateTaskProgress(ctx, taskID, progress)
+		if err != nil {
+			logger.Warn().Err(err).Msg("error send progress udpate to manager.")
+		}
+	}
 
 	match := regexpFileSaved.FindStringSubmatch(line)
 	if len(match) < 2 {
