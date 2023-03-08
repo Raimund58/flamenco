@@ -8,8 +8,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -80,6 +82,66 @@ func (ce *CommandExecutor) cmdMoveDirectory(ctx context.Context, logger zerolog.
 	return ce.moveAndLog(ctx, taskID, cmd.Name, src, dest)
 }
 
+// cmdCopyFiles executes the "copy-file" command.
+// It takes an absolute source and destination file path,
+// and copies the source file to its destination, if possible.
+// Missing directories in destination path are created as needed.
+// If the target path already exists, nothing happens. Destination will not be overwritten.
+func (ce *CommandExecutor) cmdCopyFile(ctx context.Context, logger zerolog.Logger, taskID string, cmd api.Command) error {
+	var src, dest string
+	var ok bool
+
+	if src, ok = cmdParameter[string](cmd, "src"); !ok || src == "" {
+		logger.Warn().Interface("command", cmd).Msg("missing or empty 'src' parameter")
+		return NewParameterMissingError("src", cmd)
+	}
+	if !path.IsAbs(src) {
+		logger.Warn().Msg("source path is not an absolute path")
+		msg := fmt.Sprintf("%s: source path %q is not absolute, not copying anything", cmd.Name, src)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return NewParameterInvalidError("src", cmd, "path is not absolute")
+	}
+	if !fileExists(src) {
+		logger.Warn().Msg("source path does not exist, not copying anything")
+		msg := fmt.Sprintf("%s: source path %q does not exist, not copying anything", cmd.Name, src)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return NewParameterInvalidError("src", cmd, "path does not exist")
+	}
+
+	if dest, ok = cmdParameter[string](cmd, "dest"); !ok || dest == "" {
+		logger.Warn().Interface("command", cmd).Msg("missing or empty 'dest' parameter")
+		return NewParameterMissingError("dest", cmd)
+	}
+	if !path.IsAbs(dest) {
+		logger.Warn().Msg("destination path is not an absolute path")
+		msg := fmt.Sprintf("%s: destination path %q is not absolute, not copying anything", cmd.Name, src)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return NewParameterInvalidError("dest", cmd, "path is not absolute")
+	}
+	if fileExists(dest) {
+		logger.Warn().Msg("destination path already exists, not copying anything")
+		msg := fmt.Sprintf("%s: destination path %q already exists, not copying anything", cmd.Name, dest)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return NewParameterInvalidError("dest", cmd, "path already exists")
+	}
+
+	logger = logger.With().
+		Str("src", src).
+		Str("dest", dest).
+		Logger()
+
+	logger.Info().Msg("copying file")
+	return ce.fileCopyAndLog(ctx, taskID, cmd.Name, src, dest)
+}
+
 // moveAndLog renames a file/directory from `src` to `dest`, and logs the moveAndLog.
 // The other parameters are just for logging.
 func (ce *CommandExecutor) moveAndLog(ctx context.Context, taskID, cmdName, src, dest string) error {
@@ -98,6 +160,73 @@ func (ce *CommandExecutor) moveAndLog(ctx context.Context, taskID, cmdName, src,
 
 	return nil
 }
+
+func (ce *CommandExecutor) fileCopyAndLog(ctx context.Context, taskID, cmdName, src, dest string) error {
+	msg := fmt.Sprintf("%s: copying %q to %q", cmdName, src, dest)
+	if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+		return err
+	}
+
+	src_file, err := os.Open(src)
+	if err != nil {
+		msg := fmt.Sprintf("%s: failed to open source file %q: %v", cmdName, src, err)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return err
+	}
+	defer src_file.Close()
+
+	src_file_stat, err := src_file.Stat()
+	if err != nil {
+		msg := fmt.Sprintf("%s: failed to stat source file %q: %v", cmdName, src, err)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return err
+	}
+
+	if !src_file_stat.Mode().IsRegular() {
+		err := fmt.Errorf("Not a regular file")
+		msg := fmt.Sprintf("%s: invalid source file %q: %v", cmdName, src, err)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return err
+	}
+
+	dest_dirpath := path.Dir(dest)
+	if !fileExists(dest_dirpath) {
+		if err := os.MkdirAll(dest_dirpath, 0750); err != nil {
+			msg := fmt.Sprintf("%s: failed to create directories %q: %v", cmdName, dest_dirpath, err)
+			if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+				return err
+			}
+			return err
+		}
+	}
+
+	dest_file, err := os.Create(dest)
+	if err != nil {
+		msg := fmt.Sprintf("%s: failed to create destination file %q: %v", cmdName, dest, err)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return err
+	}
+	defer dest_file.Close()
+
+	if _, err := io.Copy(dest_file, src_file); err != nil {
+		msg := fmt.Sprintf("%s: failed to copy %q to %q: %v", cmdName, src, dest, err)
+		if err := ce.listener.LogProduced(ctx, taskID, msg); err != nil {
+			return err
+		}
+		return err
+	}
+	
+	return nil
+}
+
 
 func fileExists(filename string) bool {
 	_, err := os.Stat(filename)
