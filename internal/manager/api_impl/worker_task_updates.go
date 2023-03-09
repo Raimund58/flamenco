@@ -188,6 +188,13 @@ func (f *Flamenco) onTaskFailed(
 		Int("threshold", threshold).
 		Logger()
 	if numFailed < threshold {
+		numWorkers, err := f.numWorkersCapableOfRunningTask(ctx, task)
+		if err != nil {
+			return err
+		}
+		if numWorkers == 1 {
+			return f.failJobAfterCatastroficTaskFailure(ctx, logger, worker, task)
+		}
 		return f.softFailTask(ctx, logger, worker, task, numFailed)
 	}
 	return f.hardFailTask(ctx, logger, worker, task, numFailed)
