@@ -255,7 +255,7 @@ for node in C.scene.node_tree.nodes:
         if link.from_node != node:
             continue
         print('DEBUG:  Found link %s - %s' % (link.from_socket, link.to_socket))
-        link_name = "Image"
+        link_name = "Combined"
         for output in image_node.outputs:
             print('DEBUG:   Checking output:', output.name, link_name)
             if output.name != link_name:
