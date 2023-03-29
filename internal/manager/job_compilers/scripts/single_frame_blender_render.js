@@ -5,18 +5,17 @@ const JOB_TYPE = {
     settings: [
         // Settings for artists to determine:
         { key: "frame", type: "int32", required: true, eval: "C.scene.frame_current",
-          description: "Frame to render"},
-        { key: "tile_size", type: "int32", default: 5, propargs: {min: 1, max: 100}, description: "Tile size for each Task (sizes are in % of each dimension)",
-          visible: "submission" },
+          description: "Frame to render" },
+        { key: "tile_size", type: "int32", default: 5, propargs: {min: 1, max: 100}, description: "Tile size for each Task (sizes are in % of each dimension)" },
           
         // render_output_root + add_path_components determine the value of render_output_path.
         { key: "render_output_root", type: "string", subtype: "dir_path", required: true, visible: "submission",
-          description: "Base directory of where render output is stored. Will have some job-specific parts appended to it"},
+          description: "Base directory of where render output is stored. Will have some job-specific parts appended to it" },
         { key: "add_path_components", type: "int32", required: true, default: 0, propargs: {min: 0, max: 32}, visible: "submission",
-          description: "Number of path components of the current blend file to use in the render output path"},
+          description: "Number of path components of the current blend file to use in the render output path" },
         { key: "render_output_path", type: "string", subtype: "file_path", editable: false,
           eval: "str(Path(abspath(settings.render_output_root), last_n_dir_parts(settings.add_path_components), jobname, 'frame_' + str(settings.frame), '{timestamp}'))",
-          description: "Final file path of where render output will be saved"},
+          description: "Final file path of where render output will be saved" },
 
         // Automatically evaluated settings:
         { key: "blendfile", type: "string", required: true, description: "Path of the Blend file to render", visible: "web" },
@@ -26,9 +25,9 @@ const JOB_TYPE = {
           description: "Toggles OpenImageDenoise" },
         { key: "image_file_extension", type: "string", required: true, eval: "C.scene.render.file_extension", visible: "hidden",
           description: "File extension used for the final export" },
-        { key: "resolution_x", type: "int32", required: true, eval: "C.scene.render.resolution_x", visible: "hidden"},
-        { key: "resolution_y", type: "int32", required: true, eval: "C.scene.render.resolution_y", visible: "hidden"},
-        { key: "resolution_percentage", type: "int32", required: true, eval: "C.scene.render.resolution_percentage", visible: "hidden"}
+        { key: "resolution_x", type: "int32", required: true, eval: "C.scene.render.resolution_x", visible: "hidden" },
+        { key: "resolution_y", type: "int32", required: true, eval: "C.scene.render.resolution_y", visible: "hidden" },
+        { key: "resolution_percentage", type: "int32", required: true, eval: "C.scene.render.resolution_percentage", visible: "hidden" }
     ]
 };
 
