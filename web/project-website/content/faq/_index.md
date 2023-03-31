@@ -45,15 +45,20 @@ even add your own custom job settings like a sequence identifier and use that to
 determine the location of rendered files.
 
 
-## Can I use the Compositor to output multiple EXR files?
+## Can I use the Compositor to output multiple EXR files or Passes?
 
 This is possible with Flamenco, but it takes a bit of work. It's not managed by
-Flamenco's default job types. You can create [your own custom job
-type][jobtypes] for this, though. With that, you have control over the arguments
-that get used before and/or after the filename on the CLI.
+Flamenco's default job types. You can use a [custom job type][jobtypes] for this. 
 
-If you have this working, please [share your job compiler script with us][getinvolved]!
+With that, you have control over the arguments that get used before and/or after the filename on the CLI.
 
+There is a Flamenco [job script][compositorjob] that supports compositor 
+nodes, multi-platform, and multiple pass outputs, but it can always be improved,
+So if wish to contribute, you can head over to our [job compiler script 
+repository][compositorrepo] or [get involved with Flamenco][getinvolved]!
+
+[compositorrepo]: https://github.com/dblanque/flamenco-compositor-script.git
+[compositorjob]: {{< ref "usage/compositor-job" >}}
 [jobtypes]: {{< ref "usage/job-types" >}}
 [getinvolved]: {{< ref "development/get-involved" >}}
 
@@ -98,3 +103,21 @@ complex project, and relies on a lot of components
 ([source](https://www.opencue.io/docs/getting-started/)), whereas Flamenco is
 made for simplicity and use in small studios or at home, running on your own
 hardware.
+
+## Why do I get an Error Performing BAT Pack Message?
+
+As of yet, we've only encountered the issue below on Windows installations.
+
+```
+Error performing BAT pack: [WinError 267] The directory name is invalid:
+'C:\\The\\Path\\To\\Your\\Project.blend'
+```
+
+This is most likely some sort of incompatibility that occurs in some cases where
+you might be using linked assets from an asset library in your project.
+
+*To fix this you may attempt the following fix:*
+ * Go to **File -> External Data -> Make Paths Relative**
+ * Submit your job again.
+
+That should fix the issue.
