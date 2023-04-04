@@ -154,8 +154,8 @@ if len(filenames) <= 1:
 
 row_max = math.ceil(100 / ${settings.tile_size}) - 1
 
-bpy_render = bpy_render
 bpy_scene = bpy.context.scene
+bpy_render = bpy_scene.render
 node_tree = bpy_scene.node_tree
 
 bpy_render.resolution_x = ${settings.resolution_x}
