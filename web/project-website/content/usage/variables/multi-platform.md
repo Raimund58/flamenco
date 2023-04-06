@@ -25,7 +25,7 @@ The difference with regular variables is that regular variables are one-way:
 
 Two-way variables go both ways, as follows:
 
-- When submitting a **job**, values **in the jobs' command** are replaced
+- When submitting a **job**, values **in the javascript jobs' command** are replaced
 with the corresponding variables as it's executed on the client.
 - When sending a task to a worker, variables are replaced with values again.
 

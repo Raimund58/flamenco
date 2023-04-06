@@ -1,7 +1,9 @@
 ---
 title: Compositor Nodes and Multi-Platform Storage Paths
-weight: 11
+weight: 10
 ---
+
+Job maintained by: Dylan Blanqué
 
 If you need to use Blender's **Compositor** Nodes with *Flamenco*,
 a Python Script and a Flamenco Job have been contributed to the community.

@@ -1,0 +1,15 @@
+<!-- For more info check the links below -->
+<!-- Lists: https://gohugo.io/templates/lists/ -->
+<!-- Taxonomy Templates: https://gohugo.io/templates/taxonomy-templates/ -->
+<!-- Page Variables: https://gohugo.io/variables/pages/ -->
+<!-- Cheers, Dylan -->
+
+<div>
+    <ul>
+        {{ range .Page.CurrentSection.Data.Pages.ByWeight }}
+            <li>
+                <a href="{{ .Permalink }}">{{ .LinkTitle }}</a>
+            </li>
+        {{ end  }}
+    </ul>
+</div>
