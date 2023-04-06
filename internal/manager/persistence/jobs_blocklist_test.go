@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -125,6 +126,16 @@ func TestWorkersLeftToRun(t *testing.T) {
 	worker1 := createWorker(ctx, t, db)
 	worker2 := createWorkerFrom(ctx, t, db, *worker1)
 
+	// Create one worker cluster. It will not be used by this job, but one of the
+	// workers will be assigned to it. It can get this job's tasks, though.
+	// Because the job is clusterless, it can be run by all.
+	cluster1 := WorkerCluster{UUID: "11157623-4b14-4801-bee2-271dddab6309", Name: "Cluster 1"}
+	require.NoError(t, db.CreateWorkerCluster(ctx, &cluster1))
+	workerC1 := createWorker(ctx, t, db, func(w *Worker) {
+		w.UUID = "c1c1c1c1-0000-1111-2222-333333333333"
+		w.Clusters = []*WorkerCluster{&cluster1}
+	})
+
 	uuidMap := func(workers ...*Worker) map[string]bool {
 		theMap := map[string]bool{}
 		for _, worker := range workers {
@@ -133,21 +144,22 @@ func TestWorkersLeftToRun(t *testing.T) {
 		return theMap
 	}
 
-	// Two workers, no blocklist.
+	// Three workers, no blocklist.
 	left, err = db.WorkersLeftToRun(ctx, job, "blender")
 	if assert.NoError(t, err) {
-		assert.Equal(t, uuidMap(worker1, worker2), left)
+		assert.Equal(t, uuidMap(worker1, worker2, workerC1), left)
 	}
 
 	// Two workers, one blocked.
 	_ = db.AddWorkerToJobBlocklist(ctx, job, worker1, "blender")
 	left, err = db.WorkersLeftToRun(ctx, job, "blender")
 	if assert.NoError(t, err) {
-		assert.Equal(t, uuidMap(worker2), left)
+		assert.Equal(t, uuidMap(worker2, workerC1), left)
 	}
 
-	// Two workers, both blocked.
+	// All workers blocked.
 	_ = db.AddWorkerToJobBlocklist(ctx, job, worker2, "blender")
+	_ = db.AddWorkerToJobBlocklist(ctx, job, workerC1, "blender")
 	left, err = db.WorkersLeftToRun(ctx, job, "blender")
 	assert.NoError(t, err)
 	assert.Empty(t, left)
@@ -156,8 +168,73 @@ func TestWorkersLeftToRun(t *testing.T) {
 	fakeJob := Job{Model: Model{ID: 327}}
 	left, err = db.WorkersLeftToRun(ctx, &fakeJob, "blender")
 	if assert.NoError(t, err) {
-		assert.Equal(t, uuidMap(worker1, worker2), left)
+		assert.Equal(t, uuidMap(worker1, worker2, workerC1), left)
 	}
+}
+
+func TestWorkersLeftToRunWithClusters(t *testing.T) {
+	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	defer cancel()
+
+	// Create clusters.
+	cluster1 := WorkerCluster{UUID: "11157623-4b14-4801-bee2-271dddab6309", Name: "Cluster 1"}
+	cluster2 := WorkerCluster{UUID: "22257623-4b14-4801-bee2-271dddab6309", Name: "Cluster 2"}
+	cluster3 := WorkerCluster{UUID: "33357623-4b14-4801-bee2-271dddab6309", Name: "Cluster 3"}
+	require.NoError(t, db.CreateWorkerCluster(ctx, &cluster1))
+	require.NoError(t, db.CreateWorkerCluster(ctx, &cluster2))
+	require.NoError(t, db.CreateWorkerCluster(ctx, &cluster3))
+
+	// Create a job in cluster1.
+	authoredJob := createTestAuthoredJobWithTasks()
+	authoredJob.WorkerClusterUUID = cluster1.UUID
+	job := persistAuthoredJob(t, ctx, db, authoredJob)
+
+	// Clusters 1 + 3
+	workerC13 := createWorker(ctx, t, db, func(w *Worker) {
+		w.UUID = "c13c1313-0000-1111-2222-333333333333"
+		w.Clusters = []*WorkerCluster{&cluster1, &cluster3}
+	})
+	// Cluster 1
+	workerC1 := createWorker(ctx, t, db, func(w *Worker) {
+		w.UUID = "c1c1c1c1-0000-1111-2222-333333333333"
+		w.Clusters = []*WorkerCluster{&cluster1}
+	})
+	// Cluster 2 worker, this one should never appear.
+	createWorker(ctx, t, db, func(w *Worker) {
+		w.UUID = "c2c2c2c2-0000-1111-2222-333333333333"
+		w.Clusters = []*WorkerCluster{&cluster2}
+	})
+	// No clusters, so should be able to run only clusterless jobs. Which is none
+	// in this test.
+	createWorker(ctx, t, db, func(w *Worker) {
+		w.UUID = "00000000-0000-1111-2222-333333333333"
+		w.Clusters = nil
+	})
+
+	uuidMap := func(workers ...*Worker) map[string]bool {
+		theMap := map[string]bool{}
+		for _, worker := range workers {
+			theMap[worker.UUID] = true
+		}
+		return theMap
+	}
+
+	// All Cluster 1 workers, no blocklist.
+	left, err := db.WorkersLeftToRun(ctx, job, "blender")
+	require.NoError(t, err)
+	assert.Equal(t, uuidMap(workerC13, workerC1), left)
+
+	// One worker blocked, one worker remain.
+	_ = db.AddWorkerToJobBlocklist(ctx, job, workerC1, "blender")
+	left, err = db.WorkersLeftToRun(ctx, job, "blender")
+	require.NoError(t, err)
+	assert.Equal(t, uuidMap(workerC13), left)
+
+	// All clustered workers blocked.
+	_ = db.AddWorkerToJobBlocklist(ctx, job, workerC13, "blender")
+	left, err = db.WorkersLeftToRun(ctx, job, "blender")
+	assert.NoError(t, err)
+	assert.Empty(t, left)
 }
 
 func TestCountTaskFailuresOfWorker(t *testing.T) {
