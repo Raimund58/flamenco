@@ -26,13 +26,18 @@ func (db *DB) ScheduleTask(ctx context.Context, w *Worker) (*Task, error) {
 	logger := log.With().Str("worker", w.UUID).Logger()
 	logger.Trace().Msg("finding task for worker")
 
+	hasWorkerClusters, err := db.HasWorkerClusters(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	// Run two queries in one transaction:
 	// 1. find task, and
 	// 2. assign the task to the worker.
 	var task *Task
 	txErr := db.gormDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var err error
-		task, err = findTaskForWorker(tx, w)
+		task, err = findTaskForWorker(tx, w, hasWorkerClusters)
 		if err != nil {
 			if isDatabaseBusyError(err) {
 				logger.Trace().Err(err).Msg("database busy while finding task for worker")
@@ -79,7 +84,7 @@ func (db *DB) ScheduleTask(ctx context.Context, w *Worker) (*Task, error) {
 	return task, nil
 }
 
-func findTaskForWorker(tx *gorm.DB, w *Worker) (*Task, error) {
+func findTaskForWorker(tx *gorm.DB, w *Worker, checkWorkerClusters bool) (*Task, error) {
 	task := Task{}
 
 	// If a task is alreay active & assigned to this worker, return just that.
@@ -114,18 +119,37 @@ func findTaskForWorker(tx *gorm.DB, w *Worker) (*Task, error) {
 	// a 'schedulable' status might have been assigned to a worker, representing
 	// the last worker to touch it -- it's not meant to indicate "ownership" of
 	// the task.
-	findTaskResult := tx.
-		Model(&task).
+	findTaskQuery := tx.Model(&task).
 		Joins("left join jobs on tasks.job_id = jobs.id").
 		Joins("left join task_failures TF on tasks.id = TF.task_id and TF.worker_id=?", w.ID).
-		Where("tasks.status in ?", schedulableTaskStatuses).   // Schedulable task statuses
-		Where("jobs.status in ?", schedulableJobStatuses).     // Schedulable job statuses
-		Where("tasks.type in ?", w.TaskTypes()).               // Supported task types
-		Where("tasks.id not in (?)", incompleteDepsQuery).     // Dependencies completed
-		Where("TF.worker_id is NULL").                         // Not failed before
-		Where("tasks.type not in (?)", blockedTaskTypesQuery). // Non-blocklisted
-		Order("jobs.priority desc").                           // Highest job priority
-		Order("tasks.priority desc").                          // Highest task priority
+		Where("tasks.status in ?", schedulableTaskStatuses).  // Schedulable task statuses
+		Where("jobs.status in ?", schedulableJobStatuses).    // Schedulable job statuses
+		Where("tasks.type in ?", w.TaskTypes()).              // Supported task types
+		Where("tasks.id not in (?)", incompleteDepsQuery).    // Dependencies completed
+		Where("TF.worker_id is NULL").                        // Not failed before
+		Where("tasks.type not in (?)", blockedTaskTypesQuery) // Non-blocklisted
+
+	if checkWorkerClusters {
+		// The system has one or more clusters, so limit the available jobs to those
+		// that have no cluster, or overlap with the Worker's clusters.
+		if len(w.Clusters) == 0 {
+			// Clusterless workers only get clusterless jobs.
+			findTaskQuery = findTaskQuery.
+				Where("jobs.worker_cluster_id is NULL")
+		} else {
+			// Clustered workers get clusterless jobs AND jobs of their own clusters.
+			clusterIDs := []uint{}
+			for _, cluster := range w.Clusters {
+				clusterIDs = append(clusterIDs, cluster.ID)
+			}
+			findTaskQuery = findTaskQuery.
+				Where("jobs.worker_cluster_id is NULL or worker_cluster_id in ?", clusterIDs)
+		}
+	}
+
+	findTaskResult := findTaskQuery.
+		Order("jobs.priority desc").  // Highest job priority
+		Order("tasks.priority desc"). // Highest task priority
 		Limit(1).
 		Preload("Job").
 		Find(&task)

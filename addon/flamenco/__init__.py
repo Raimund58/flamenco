@@ -5,21 +5,21 @@
 bl_info = {
     "name": "Flamenco 3",
     "author": "Sybren A. Stüvel",
-    "version": (3, 2),
+    "version": (3, 3),
     "blender": (3, 1, 0),
     "description": "Flamenco client for Blender.",
     "location": "Output Properties > Flamenco",
     "doc_url": "https://flamenco.blender.org/",
     "category": "System",
     "support": "COMMUNITY",
-    "warning": "",
+    "warning": "This is version 3.3-alpha0 of the add-on, which is not a stable release",
 }
 
 from pathlib import Path
 
 __is_first_load = "operators" not in locals()
 if __is_first_load:
-    from . import operators, gui, job_types, comms, preferences
+    from . import operators, gui, job_types, comms, preferences, worker_clusters
 else:
     import importlib
 
@@ -28,6 +28,7 @@ else:
     job_types = importlib.reload(job_types)
     comms = importlib.reload(comms)
     preferences = importlib.reload(preferences)
+    worker_clusters = importlib.reload(worker_clusters)
 
 import bpy
 
@@ -145,6 +146,7 @@ def register() -> None:
     )
 
     preferences.register()
+    worker_clusters.register()
     operators.register()
     gui.register()
     job_types.register()
@@ -162,4 +164,5 @@ def unregister() -> None:
     job_types.unregister()
     gui.unregister()
     operators.unregister()
+    worker_clusters.unregister()
     preferences.unregister()
