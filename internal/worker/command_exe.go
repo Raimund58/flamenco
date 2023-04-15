@@ -49,9 +49,8 @@ type TimeService interface {
 	Now() time.Time
 }
 
-// CommandLineRunner is an interface around exec.CommandContext().
-//
 //go:generate go run github.com/golang/mock/mockgen -destination mocks/cli_runner.gen.go -package mocks git.blender.org/flamenco/internal/worker CommandLineRunner
+// CommandLineRunner is an interface around exec.CommandContext().
 type CommandLineRunner interface {
 	CommandContext(ctx context.Context, name string, arg ...string) *exec.Cmd
 	RunWithTextOutput(
