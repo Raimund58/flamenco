@@ -17,7 +17,7 @@ There is no need to compile or build anything.  The Flamenco project distributes
 
 Here is a list of guiding principles for this Flamenco project...
 
-1. Flamenco is a true blender.org project.  This means that it's Free and Open Source, made by the community, lead by Blender HQ. Its development will fall under the umbrella of the [Pipline, Assets & IO](https://developer.blender.org/tag/pipeline_assets_i_o/) module.
+1. Flamenco is a true blender.org project.  This means that it's Free and Open Source, made by the community, lead by Blender HQ. Its development will fall under the umbrella of the [Pipeline, Assets & IO](https://developer.blender.org/tag/pipeline_assets_i_o/) module.
 
 2. Minimal Authentication & Organisation: Flamenco is aimed at small studios and individuals where application and user security are lower priorities.
 
