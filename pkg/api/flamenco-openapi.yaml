@@ -1601,7 +1601,6 @@ components:
         - active
         - canceled
         - completed
-        - construction-failed
         - failed
         - paused
         - queued
