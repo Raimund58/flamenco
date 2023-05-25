@@ -1604,8 +1604,6 @@ components:
         - failed
         - paused
         - queued
-        - archived
-        - archiving
         - cancel-requested
         - requeueing
         - under-construction
