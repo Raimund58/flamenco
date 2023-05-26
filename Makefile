@@ -1,3 +1,5 @@
+-include .env
+
 PKG := git.blender.org/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
@@ -40,10 +42,6 @@ export CGO_ENABLED=0
 FFMPEG_VERSION=5.0.1
 TOOLS=./tools
 TOOLS_DOWNLOAD=./tools/download
-
-# SSH account & hostname for publishing.
-WEBSERVER_SSH=flamenco@flamenco.blender.org
-WEBSERVER_ROOT=/var/www/flamenco.blender.org
 
 all: application
 
@@ -230,15 +228,30 @@ clean-webapp-static:
 	touch ${WEB_STATIC}/emptyfile
 
 project-website:
+	$(MAKE) -s check-environment
 	rm -rf web/project-website/public/
 	cd web/project-website; hugo --baseURL https://flamenco.blender.org/
 	rsync web/project-website/public/ ${WEBSERVER_SSH}:${WEBSERVER_ROOT}/ \
-		-va \
+		-e "ssh" \
+		-a \
 		--exclude v2/ \
 		--exclude downloads/ \
 		--exclude .well-known/ \
 		--exclude .htaccess \
 		--delete-after
+
+# For production deployments: check variables stored in .env
+.PHONY: check-environment
+check-environment:
+ifndef WEBSERVER_SSH
+	@echo "WEBSERVER_SSH not found. Check .env or .env.example"
+	exit 1
+endif
+ifndef WEBSERVER_ROOT
+	@echo "WEBSERVER_ROOT not found. Check .env or .env.example"
+	exit 1
+endif
+
 
 # Download & install FFmpeg in the 'tools' directory for supported platforms.
 .PHONY: tools
@@ -338,6 +351,7 @@ release-package-windows:
 
 .PHONY: publish-release-packages
 publish-release-packages:
+	$(MAKE) -s check-environment
 	cd dist; sha256sum ${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_WINDOWS} > ${RELEASE_PACKAGE_SHAFILE}
 	cd dist; rsync -va \
 		${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_WINDOWS} ${RELEASE_PACKAGE_SHAFILE} \
