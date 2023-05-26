@@ -297,25 +297,28 @@ func TestWorkerRememberPreviousStatus(t *testing.T) {
 
 	worker := testWorker()
 	worker.Status = api.WorkerStatusTesting
-	initialStatusRequested := worker.StatusRequested
-	initialLazyStatusRequest := worker.LazyStatusRequest
 	worker.StatusChangeRequest(api.WorkerStatusOffline, true)
 
 	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           worker.Name,
-		PreviousStatus: ptr(api.WorkerStatusTesting),
+		PreviousStatus: ptr(api.WorkerStatusAwake),
 		Status:         api.WorkerStatusOffline,
+		StatusChange:	&api.WorkerStatusChangeRequest{
+			IsLazy:		false,
+			Status:		api.WorkerStatusAwake,
+		},
 		Updated:        worker.UpdatedAt,
 		Version:        worker.Software,
 	})
 
 	savedWorker := worker
 	savedWorker.Status = api.WorkerStatusOffline
-	savedWorker.StatusChangeClear()
+	savedWorker.StatusRequested = api.WorkerStatusAwake
+	savedWorker.LazyStatusRequest = false
 	mf.persistence.EXPECT().SaveWorkerStatus(gomock.Any(), &savedWorker).Return(nil)
-	mf.stateMachine.EXPECT().RequeueActiveTasksOfWorker(gomock.Any(), &worker, "worker signed off").Return(nil)
-	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), &worker)
+	mf.stateMachine.EXPECT().RequeueActiveTasksOfWorker(gomock.Any(), gomock.Eq(&worker), "worker signed off").Return(nil)
+	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), gomock.Eq(&worker))
 
 	worker.Status = api.WorkerStatusAwake
 
@@ -325,8 +328,8 @@ func TestWorkerRememberPreviousStatus(t *testing.T) {
 	assert.NoError(t, err)
 	assertResponseNoContent(t, echo)
 
-	assert.Equal(t, initialStatusRequested, worker.StatusRequested)
-	assert.Equal(t, initialLazyStatusRequest, worker.LazyStatusRequest)
+	assert.Equal(t, api.WorkerStatusAwake, worker.StatusRequested)
+	assert.Equal(t, false, worker.LazyStatusRequest)
 }
 
 func TestWorkerState(t *testing.T) {
