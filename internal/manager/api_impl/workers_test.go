@@ -304,7 +304,7 @@ func TestWorkerRememberPreviousStatus(t *testing.T) {
 	mf := newMockedFlamenco(mockCtrl)
 
 	worker := testWorker()
-	worker.Status = api.WorkerStatusTesting
+	worker.Status = api.WorkerStatusAwake
 	worker.StatusChangeRequest(api.WorkerStatusOffline, true)
 
 	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
@@ -327,8 +327,6 @@ func TestWorkerRememberPreviousStatus(t *testing.T) {
 	mf.persistence.EXPECT().SaveWorkerStatus(gomock.Any(), &savedWorker).Return(nil)
 	mf.stateMachine.EXPECT().RequeueActiveTasksOfWorker(gomock.Any(), gomock.Eq(&worker), "worker signed off").Return(nil)
 	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), gomock.Eq(&worker))
-
-	worker.Status = api.WorkerStatusAwake
 
 	echo := mf.prepareMockedRequest(nil)
 	requestWorkerStore(echo, &worker)
