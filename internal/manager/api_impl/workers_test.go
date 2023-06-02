@@ -285,7 +285,7 @@ func TestWorkerSignoffStatusChangeRequest(t *testing.T) {
 	savedWorker := worker
 	savedWorker.Status = api.WorkerStatusOffline
 	savedWorker.StatusChangeClear()
-	mf.persistence.EXPECT().SaveWorkerStatus(gomock.Any(), gomock.Any()).Return(nil)
+	mf.persistence.EXPECT().SaveWorkerStatus(gomock.Any(), &savedWorker).Return(nil)
 
 	mf.stateMachine.EXPECT().RequeueActiveTasksOfWorker(gomock.Any(), &worker, "worker signed off").Return(nil)
 	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), &worker)
