@@ -615,20 +615,20 @@ paths:
     summary: Manage tags.
     get:
       operationId: fetchWorkerClusters
-      summary: Get list of worker clusters.
+      summary: Get list of Tags.
       tags: [worker-mgt]
       responses:
         "200":
-          description: Worker clusters.
+          description: Tags.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkerClusterList" }
     post:
       operationId: createWorkerCluster
-      summary: Create a new worker cluster.
+      summary: Create a new tag.
       tags: [worker-mgt]
       requestBody:
-        description: The worker cluster.
+        description: The tag.
         required: true
         content:
           application/json:
@@ -636,7 +636,7 @@ paths:
               $ref: "#/components/schemas/WorkerCluster"
       responses:
         "200":
-          description: The cluster was created. The created cluster is returned, so that the caller can know its UUID.
+          description: The tag was created. The created tag is returned, so that the caller can know its UUID.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkerCluster" }
@@ -647,7 +647,7 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
 
   /api/v3/worker-mgt/cluster/{cluster_id}:
-    summary: Get, update, or delete a worker cluster.
+    summary: Get, update, or delete a tag.
     parameters:
       - name: cluster_id
         in: path
@@ -659,16 +659,16 @@ paths:
       tags: [worker-mgt]
       responses:
         "200":
-          description: The worker cluster.
+          description: The tag.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WorkerCluster" }
     put:
       operationId: updateWorkerCluster
-      summary: Update an existing worker cluster.
+      summary: Update an existing tag.
       tags: [worker-mgt]
       requestBody:
-        description: The updated worker cluster.
+        description: The updated tag.
         required: true
         content:
           application/json:
@@ -676,7 +676,7 @@ paths:
               $ref: "#/components/schemas/WorkerCluster"
       responses:
         "204":
-          description: The cluster update has been stored.
+          description: The tag update has been stored.
         default:
           description: Error message
           content:
@@ -684,11 +684,11 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
     delete:
       operationId: deleteWorkerCluster
-      summary: Remove this worker cluster. This unassigns all workers from the cluster and removes it.
+      summary: Remove this tag. This unassigns all workers from the tag and removes it.
       tags: [worker-mgt]
       responses:
         "204":
-          description: The cluster has been removed.
+          description: The tag has been removed.
         default:
           description: Unexpected error.
           content:
