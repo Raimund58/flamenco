@@ -301,6 +301,9 @@ func TestCmdCopyFile(t *testing.T) {
 	assert.NoFileExists(t, f.absolute_dest_path)
 
 	f.mocks.listener.EXPECT().LogProduced(gomock.Any(), taskID,
+		fmt.Sprintf("copy-file: copying %q to %q", f.absolute_src_path, f.absolute_dest_path))
+
+	f.mocks.listener.EXPECT().LogProduced(gomock.Any(), taskID,
 		fmt.Sprintf("copy-file: copied %q to %q", f.absolute_src_path, f.absolute_dest_path))
 
 	assert.NoError(t, f.run())
@@ -358,6 +361,9 @@ func TestCmdCopyFileSourceIsDir(t *testing.T) {
 
 	assert.NoDirExists(t, dest_dirpath)
 	assert.NoFileExists(t, f.absolute_dest_path)
+
+	f.mocks.listener.EXPECT().LogProduced(gomock.Any(), taskID,
+		fmt.Sprintf("copy-file: copying %q to %q", f.absolute_src_path, f.absolute_dest_path))
 
 	f.mocks.listener.EXPECT().LogProduced(gomock.Any(), taskID,
 		fmt.Sprintf("copy-file: invalid source file %q: stat %s: Not a regular file",

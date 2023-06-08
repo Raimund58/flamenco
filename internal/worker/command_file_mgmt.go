@@ -97,47 +97,59 @@ func (ce *CommandExecutor) cmdCopyFile(ctx context.Context, logger zerolog.Logge
 		Logger()
 
 	if src, ok = cmdParameter[string](cmd, "src"); !ok || src == "" {
-		logger.Warn().Msg("missing or empty 'src' parameter")
-		return NewParameterMissingError("src", cmd)
+		msg := "missing or empty 'src' parameter"
+		err := NewParameterMissingError("src", cmd)
+		return ce.errorLogProcess(ctx, logger, cmd, taskID, err, msg)
+	}
+	if !filepath.IsAbs(src) {
+		msg := fmt.Sprintf("source path %q is not absolute, not copying anything", src)
+		err := NewParameterInvalidError("src", cmd, "path is not absolute")
+		return ce.errorLogProcess(ctx, logger, cmd, taskID, err, msg)
+	}
+	if !fileExists(src) {
+		msg := fmt.Sprintf("source path %q does not exist, not copying anything", src)
+		err := NewParameterInvalidError("src", cmd, "path does not exist")
+		return ce.errorLogProcess(ctx, logger, cmd, taskID, err, msg)
 	}
 
 	if dest, ok = cmdParameter[string](cmd, "dest"); !ok || dest == "" {
-		logger.Warn().Msg("missing or empty 'dest' parameter")
-		return NewParameterMissingError("dest", cmd)
+		msg := "missing or empty 'dest' parameter"
+		err := NewParameterMissingError("dest", cmd)
+		return ce.errorLogProcess(ctx, logger, cmd, taskID, err, msg)
+	}
+	if !filepath.IsAbs(dest) {
+		msg := fmt.Sprintf("destination path %q is not absolute, not copying anything", src)
+		err := NewParameterInvalidError("dest", cmd, "path is not absolute")
+		return ce.errorLogProcess(ctx, logger, cmd, taskID, err, msg)
+	}
+	if fileExists(dest) {
+		msg := fmt.Sprintf("destination path %q already exists, not copying anything", dest)
+		err := NewParameterInvalidError("dest", cmd, "path already exists")
+		return ce.errorLogProcess(ctx, logger, cmd, taskID, err, msg)
 	}
 
-	err, logMsg := copyFile(logger, cmd, src, dest)
+	msg := fmt.Sprintf("copying %q to %q", src, dest)
+	if err := ce.errorLogProcess(ctx, logger, cmd, taskID, nil, msg); err != nil {
+		return err
+	}
+
+	err, logMsg := fileCopy(src, dest)
+	return ce.errorLogProcess(ctx, logger, cmd, taskID, err, logMsg)
+}
+
+func (ce *CommandExecutor) errorLogProcess(ctx context.Context, logger zerolog.Logger, cmd api.Command, taskID string, err error, logMsg string) error {
 	msg := fmt.Sprintf("%s: %s", cmd.Name, logMsg)
+
+	if err != nil {
+		logger.Warn().Msg(msg)
+	} else {
+		logger.Info().Msg(msg)
+	}
+
 	if logErr := ce.listener.LogProduced(ctx, taskID, msg); logErr != nil {
 		return logErr
 	}
 	return err
-}
-
-func copyFile(logger zerolog.Logger, cmd api.Command, src, dest string) (error, string) {
-	if !filepath.IsAbs(src) {
-		logger.Warn().Msg("source path is not an absolute path")
-		msg := fmt.Sprintf("source path %q is not absolute, not copying anything", src)
-		return NewParameterInvalidError("src", cmd, "path is not absolute"), msg
-	}
-	if !fileExists(src) {
-		logger.Warn().Msg("source path does not exist, not copying anything")
-		msg := fmt.Sprintf("source path %q does not exist, not copying anything", src)
-		return NewParameterInvalidError("src", cmd, "path does not exist"), msg
-	}
-
-	if !filepath.IsAbs(dest) {
-		logger.Warn().Msg("destination path is not an absolute path")
-		msg := fmt.Sprintf("destination path %q is not absolute, not copying anything", src)
-		return NewParameterInvalidError("dest", cmd, "path is not absolute"), msg
-	}
-	if fileExists(dest) {
-		logger.Warn().Msg("destination path already exists, not copying anything")
-		msg := fmt.Sprintf("destination path %q already exists, not copying anything", dest)
-		return NewParameterInvalidError("dest", cmd, "path already exists"), msg
-	}
-
-	return fileCopy(src, dest)
 }
 
 // moveAndLog renames a file/directory from `src` to `dest`, and logs the moveAndLog.
