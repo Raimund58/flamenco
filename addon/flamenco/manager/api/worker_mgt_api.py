@@ -42,21 +42,21 @@ class WorkerMgtApi(object):
         if api_client is None:
             api_client = ApiClient()
         self.api_client = api_client
-        self.create_tag_endpoint = _Endpoint(
+        self.create_worker_cluster_endpoint = _Endpoint(
             settings={
-                'response_type': (Tag,),
+                'response_type': (WorkerCluster,),
                 'auth': [],
                 'endpoint_path': '/api/v3/worker-mgt/clusters',
-                'operation_id': 'create_tag',
+                'operation_id': 'create_worker_cluster',
                 'http_method': 'POST',
                 'servers': None,
             },
             params_map={
                 'all': [
-                    'tag',
+                    'worker_cluster',
                 ],
                 'required': [
-                    'tag',
+                    'worker_cluster',
                 ],
                 'nullable': [
                 ],
@@ -71,13 +71,13 @@ class WorkerMgtApi(object):
                 'allowed_values': {
                 },
                 'openapi_types': {
-                    'tag':
-                        (Tag,),
+                    'worker_cluster':
+                        (WorkerCluster,),
                 },
                 'attribute_map': {
                 },
                 'location_map': {
-                    'tag': 'body',
+                    'worker_cluster': 'body',
                 },
                 'collection_format_map': {
                 }
@@ -141,21 +141,21 @@ class WorkerMgtApi(object):
             },
             api_client=api_client
         )
-        self.delete_tag_endpoint = _Endpoint(
+        self.delete_worker_cluster_endpoint = _Endpoint(
             settings={
                 'response_type': None,
                 'auth': [],
-                'endpoint_path': '/api/v3/worker-mgt/tag/{tag_id}',
-                'operation_id': 'delete_worker_tag',
+                'endpoint_path': '/api/v3/worker-mgt/cluster/{cluster_id}',
+                'operation_id': 'delete_worker_cluster',
                 'http_method': 'DELETE',
                 'servers': None,
             },
             params_map={
                 'all': [
-                    'tag_id',
+                    'cluster_id',
                 ],
                 'required': [
-                    'tag_id',
+                    'cluster_id',
                 ],
                 'nullable': [
                 ],
@@ -170,14 +170,14 @@ class WorkerMgtApi(object):
                 'allowed_values': {
                 },
                 'openapi_types': {
-                    'tag_id':
+                    'cluster_id':
                         (str,),
                 },
                 'attribute_map': {
-                    'tag_id': 'tag_id',
+                    'cluster_id': 'cluster_id',
                 },
                 'location_map': {
-                    'tag_id': 'path',
+                    'cluster_id': 'path',
                 },
                 'collection_format_map': {
                 }
@@ -239,21 +239,21 @@ class WorkerMgtApi(object):
             },
             api_client=api_client
         )
-        self.fetch_worker_tag_endpoint = _Endpoint(
+        self.fetch_worker_cluster_endpoint = _Endpoint(
             settings={
-                'response_type': (Tag,),
+                'response_type': (WorkerCluster,),
                 'auth': [],
-                'endpoint_path': '/api/v3/worker-mgt/tag/{tag_id}',
-                'operation_id': 'fetch_worker_tag',
+                'endpoint_path': '/api/v3/worker-mgt/cluster/{cluster_id}',
+                'operation_id': 'fetch_worker_cluster',
                 'http_method': 'GET',
                 'servers': None,
             },
             params_map={
                 'all': [
-                    'tag_id',
+                    'cluster_id',
                 ],
                 'required': [
-                    'tag_id',
+                    'cluster_id',
                 ],
                 'nullable': [
                 ],
@@ -268,14 +268,14 @@ class WorkerMgtApi(object):
                 'allowed_values': {
                 },
                 'openapi_types': {
-                    'tag_id':
+                    'cluster_id':
                         (str,),
                 },
                 'attribute_map': {
-                    'tag_id': 'tag_id',
+                    'cluster_id': 'cluster_id',
                 },
                 'location_map': {
-                    'tag_id': 'path',
+                    'cluster_id': 'path',
                 },
                 'collection_format_map': {
                 }
@@ -288,12 +288,12 @@ class WorkerMgtApi(object):
             },
             api_client=api_client
         )
-        self.fetch_worker_tags_endpoint = _Endpoint(
+        self.fetch_worker_clusters_endpoint = _Endpoint(
             settings={
-                'response_type': (TagList,),
+                'response_type': (WorkerClusterList,),
                 'auth': [],
-                'endpoint_path': '/api/v3/worker-mgt/tags',
-                'operation_id': 'fetch_worker_tags',
+                'endpoint_path': '/api/v3/worker-mgt/clusters',
+                'operation_id': 'fetch_worker_clusters',
                 'http_method': 'GET',
                 'servers': None,
             },
@@ -477,23 +477,23 @@ class WorkerMgtApi(object):
             },
             api_client=api_client
         )
-        self.set_tags_endpoint = _Endpoint(
+        self.set_worker_clusters_endpoint = _Endpoint(
             settings={
                 'response_type': None,
                 'auth': [],
-                'endpoint_path': '/api/v3/worker-mgt/workers/{worker_id}/settags',
-                'operation_id': 'set_tags',
+                'endpoint_path': '/api/v3/worker-mgt/workers/{worker_id}/setclusters',
+                'operation_id': 'set_worker_clusters',
                 'http_method': 'POST',
                 'servers': None,
             },
             params_map={
                 'all': [
                     'worker_id',
-                    'tag_change_request',
+                    'worker_cluster_change_request',
                 ],
                 'required': [
                     'worker_id',
-                    'tag_change_request',
+                    'worker_cluster_change_request',
                 ],
                 'nullable': [
                 ],
@@ -510,15 +510,15 @@ class WorkerMgtApi(object):
                 'openapi_types': {
                     'worker_id':
                         (str,),
-                    'tag_change_request':
-                        (TagChangeRequest,),
+                    'worker_cluster_change_request':
+                        (WorkerClusterChangeRequest,),
                 },
                 'attribute_map': {
                     'worker_id': 'worker_id',
                 },
                 'location_map': {
                     'worker_id': 'path',
-                    'tag_change_request': 'body',
+                    'worker_cluster_change_request': 'body',
                 },
                 'collection_format_map': {
                 }
@@ -589,23 +589,23 @@ class WorkerMgtApi(object):
             },
             api_client=api_client
         )
-        self.update_tag_endpoint = _Endpoint(
+        self.update_worker_cluster_endpoint = _Endpoint(
             settings={
                 'response_type': None,
                 'auth': [],
-                'endpoint_path': '/api/v3/worker-mgt/tag/{tag_id}',
-                'operation_id': 'update_tag',
+                'endpoint_path': '/api/v3/worker-mgt/cluster/{cluster_id}',
+                'operation_id': 'update_worker_cluster',
                 'http_method': 'PUT',
                 'servers': None,
             },
             params_map={
                 'all': [
-                    'tag_id',
-                    'worker_tag',
+                    'cluster_id',
+                    'worker_cluster',
                 ],
                 'required': [
-                    'tag_id',
-                    'worker_tag',
+                    'cluster_id',
+                    'worker_cluster',
                 ],
                 'nullable': [
                 ],
@@ -620,17 +620,17 @@ class WorkerMgtApi(object):
                 'allowed_values': {
                 },
                 'openapi_types': {
-                    'tag_id':
+                    'cluster_id':
                         (str,),
-                    'worker_tag':
-                        (Tag,),
+                    'worker_cluster':
+                        (WorkerCluster,),
                 },
                 'attribute_map': {
-                    'tag_id': 'tag_id',
+                    'cluster_id': 'cluster_id',
                 },
                 'location_map': {
-                    'tag_id': 'path',
-                    'tag': 'body',
+                    'cluster_id': 'path',
+                    'worker_cluster': 'body',
                 },
                 'collection_format_map': {
                 }
@@ -646,9 +646,9 @@ class WorkerMgtApi(object):
             api_client=api_client
         )
 
-    def create_tag(
+    def create_worker_cluster(
         self,
-        tag,
+        worker_cluster,
         **kwargs
     ):
         """Create a new worker cluster.  # noqa: E501
@@ -719,9 +719,9 @@ class WorkerMgtApi(object):
         kwargs['_content_type'] = kwargs.get(
             '_content_type')
         kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['tag'] = \
-            tag
-        return self.create_tag_endpoint.call_with_http_info(**kwargs)
+        kwargs['worker_cluster'] = \
+            worker_cluster
+        return self.create_worker_cluster_endpoint.call_with_http_info(**kwargs)
 
     def delete_worker(
         self,
@@ -800,9 +800,9 @@ class WorkerMgtApi(object):
             worker_id
         return self.delete_worker_endpoint.call_with_http_info(**kwargs)
 
-    def delete_tag(
+    def delete_worker_cluster(
         self,
-        tag_id,
+        cluster_id,
         **kwargs
     ):
         """Remove this worker cluster. This unassigns all workers from the cluster and removes it.  # noqa: E501
@@ -873,9 +873,9 @@ class WorkerMgtApi(object):
         kwargs['_content_type'] = kwargs.get(
             '_content_type')
         kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['tag_id'] = \
-            tag_id
-        return self.delete_tag_endpoint.call_with_http_info(**kwargs)
+        kwargs['cluster_id'] = \
+            cluster_id
+        return self.delete_worker_cluster_endpoint.call_with_http_info(**kwargs)
 
     def fetch_worker(
         self,
@@ -954,9 +954,9 @@ class WorkerMgtApi(object):
             worker_id
         return self.fetch_worker_endpoint.call_with_http_info(**kwargs)
 
-    def fetch_tag(
+    def fetch_worker_cluster(
         self,
-        tag_id,
+        cluster_id,
         **kwargs
     ):
         """Get a single worker cluster.  # noqa: E501
@@ -1027,11 +1027,11 @@ class WorkerMgtApi(object):
         kwargs['_content_type'] = kwargs.get(
             '_content_type')
         kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['tag_id'] = \
-            tag_id
-        return self.fetch_tag_endpoint.call_with_http_info(**kwargs)
+        kwargs['cluster_id'] = \
+            cluster_id
+        return self.fetch_worker_cluster_endpoint.call_with_http_info(**kwargs)
 
-    def fetch_tags(
+    def fetch_worker_clusters(
         self,
         **kwargs
     ):
@@ -1101,7 +1101,7 @@ class WorkerMgtApi(object):
         kwargs['_content_type'] = kwargs.get(
             '_content_type')
         kwargs['_host_index'] = kwargs.get('_host_index')
-        return self.fetch_tags_endpoint.call_with_http_info(**kwargs)
+        return self.fetch_worker_clusters_endpoint.call_with_http_info(**kwargs)
 
     def fetch_worker_sleep_schedule(
         self,
@@ -1333,10 +1333,10 @@ class WorkerMgtApi(object):
             worker_status_change_request
         return self.request_worker_status_change_endpoint.call_with_http_info(**kwargs)
 
-    def set_tags(
+    def set_worker_clusters(
         self,
         worker_id,
-        tag_change_request,
+        worker_cluster_change_request,
         **kwargs
     ):
         """set_worker_clusters  # noqa: E501
@@ -1410,9 +1410,9 @@ class WorkerMgtApi(object):
         kwargs['_host_index'] = kwargs.get('_host_index')
         kwargs['worker_id'] = \
             worker_id
-        kwargs['tag_change_request'] = \
-            tag_change_request
-        return self.set_tags_endpoint.call_with_http_info(**kwargs)
+        kwargs['worker_cluster_change_request'] = \
+            worker_cluster_change_request
+        return self.set_worker_clusters_endpoint.call_with_http_info(**kwargs)
 
     def set_worker_sleep_schedule(
         self,
@@ -1495,10 +1495,10 @@ class WorkerMgtApi(object):
             worker_sleep_schedule
         return self.set_worker_sleep_schedule_endpoint.call_with_http_info(**kwargs)
 
-    def update_tag(
+    def update_worker_cluster(
         self,
-        tag_id,
-        tag,
+        cluster_id,
+        worker_cluster,
         **kwargs
     ):
         """Update an existing worker cluster.  # noqa: E501
@@ -1570,9 +1570,9 @@ class WorkerMgtApi(object):
         kwargs['_content_type'] = kwargs.get(
             '_content_type')
         kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['tag_id'] = \
-            tag_id
-        kwargs['tag'] = \
-            tag
-        return self.update_tag_endpoint.call_with_http_info(**kwargs)
+        kwargs['cluster_id'] = \
+            cluster_id
+        kwargs['worker_cluster'] = \
+            worker_cluster
+        return self.update_worker_cluster_endpoint.call_with_http_info(**kwargs)
 
