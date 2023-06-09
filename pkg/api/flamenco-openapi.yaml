@@ -545,7 +545,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        description: The list of tag IDs this worker should be a member of.
+        description: The list of worker tag IDs this worker should be a member of.
         required: true
         content:
           application/json:
