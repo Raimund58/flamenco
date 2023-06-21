@@ -21,7 +21,7 @@ type Author struct {
 
 type AuthoredJob struct {
 	JobID             string
-	WorkerClusterUUID string
+	WorkerTagUUID string
 
 	Name     string
 	JobType  string

@@ -8,11 +8,10 @@ bugs in actually-released versions.
 
 - Improve speed of queueing up >100 simultaneous job deletions.
 - Improve logging of job deletion.
-- Add Worker Cluster support. Workers can be members of any number of clusters. Workers will only work on jobs that are assigned to that cluster. Jobs that do not have a cluster will be available to all workers, regardless of their cluster assignment. As a result, clusterless workers will only work on clusterless jobs.
+- Add Worker Tag support. Workers can be members of any number of tags. Workers will only work on jobs that are assigned to that tag. Jobs that do not have a tag will be available to all workers, regardless of their tag assignment. As a result, tagless workers will only work on tagless jobs.
 - Fix limitation where a job could have no more than 1000 tasks ([#104201](https://projects.blender.org/studio/flamenco/issues/104201))
 - Add support for finding the top-level 'project' directory. When submitting files to Flamenco, the add-on will try to retain the directory structure of your Blender project as precisely as possible. This new feature allows the add-on to find the top-level directory of your project by finding a `.blender_project`, `.git`, or `.subversion` directory. This can be configured in the add-on preferences.
 - Worker status is remembered when they sign off, so that workers when they come back online do so to the same state ([#99549](https://projects.blender.org/studio/flamenco/issues/99549)).
-
 
 ## 3.2 - released 2023-02-21
 
@@ -27,10 +26,9 @@ bugs in actually-released versions.
 - Fix a crash of the Manager when using an invalid frame range (`1 10` for example, instead of `1-10` or `1,10`)
 - Make it possible to delete jobs. The job and its tasks are removed from Flamenco, including last-rendered images and logs. The input files (i.e. the to-be-rendered blend files and their dependencies) will only be removed if [the Shaman system](https://flamenco.blender.org/usage/shared-storage/shaman/) was used AND if the job was submitted with Flamenco 3.2 or newer.
 - Security updates of some dependencies:
-    - https://pkg.go.dev/vuln/GO-2022-1031
-    - https://pkg.go.dev/vuln/GO-2023-1571
-    - https://pkg.go.dev/vuln/GO-2023-1572
-
+  - https://pkg.go.dev/vuln/GO-2022-1031
+  - https://pkg.go.dev/vuln/GO-2023-1571
+  - https://pkg.go.dev/vuln/GO-2023-1572
 
 ## 3.1 - released 2022-10-18
 
@@ -43,12 +41,10 @@ bugs in actually-released versions.
 - Workers can now decode TIFF files to generate previews ([a95e8781cf94](https://developer.blender.org/rFa95e8781cf94663b3d6a41745c102586e066bb85)).
 - Fix error submitting to Shaman storage from a Windows machine ([0bc0a7ac9b68](https://developer.blender.org/rF0bc0a7ac9b688d1174862e568f327053d05427b4)).
 
-
 ## 3.0 - released 2022-09-12
 
 - Faster & more accurate progress reporting of file submission.
 - Add-on: report which files were missing after submitting a job. This is reported in the terminal (aka System Console).
-
 
 ## 3.0-beta3 - released 2022-08-31
 
@@ -64,7 +60,6 @@ bugs in actually-released versions.
   directory. It simply always renders to the configured path. Not only does this
   simplify the script, but it also makes it possible to allow selective
   rerendering in the future.
-
 
 ## 3.0-beta2 - released 2022-08-31
 
