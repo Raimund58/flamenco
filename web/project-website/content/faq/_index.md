@@ -83,7 +83,7 @@ Note, in option (2) the `blender` path for the Worker is sent when a Render Job 
 The Worker will still show a warning on startup and expect the Flamenco Manager to send the Blender 
 path to use.
 
-[blendervar]: https://flamenco.blender.org/usage/variables/blender/
+[blendervar]: {{< ref "usage/variables/blender" >}}
 
 ## Can I change the paths/names of the rendered files?
 
