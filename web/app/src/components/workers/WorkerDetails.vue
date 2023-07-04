@@ -115,11 +115,20 @@
 
     <section class="worker-maintenance">
       <h3 class="sub-title">Maintenance</h3>
-      <p>{{ workerData.name }} is in <span class="worker-status">{{ workerData.status }}</span> state, which means
-        <template v-if="workerData.status == 'offline'">the Worker can be safely removed.</template>
-        <template v-else>removing it in this state can cause the Worker to log errors. It
-          is advised to shut down the Worker before removing it from the
-          system.</template>
+      <p>
+        {{ workerData.name }} is 
+        <template v-if="workerData.status == 'offline'">
+          <span class="worker-status">offline</span>, which means it can be safely removed.
+        </template>
+        <template v-else>
+          <template v-if="workerData.status == 'error'">
+          in <span class="worker-status">error</span> 
+          </template>
+          <template v-else>
+            <span class="worker-status">{{ workerData.status }}</span>
+          </template> state, which means removing it now can cause it to log errors. It
+          is advised to shut down the Worker before removing it from the system.
+        </template>
       </p>
       <p><button @click="deleteWorker">Remove {{ workerData.name }}</button></p>
       <p class="hint">
