@@ -126,7 +126,7 @@
           </template>
           <template v-else>
             <span class="worker-status">{{ workerData.status }}</span>
-          </template> state, which means removing it now can cause it to log errors. It
+          </template>, which means removing it now can cause it to log errors. It
           is advised to shut down the Worker before removing it from the system.
         </template>
       </p>
