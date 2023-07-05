@@ -37,19 +37,18 @@ task_fail_after_softfail_count: 3
 variables:
   blender:
     values:
-    - platform: linux
-      value: /home/sybren/Downloads/blenders/blender-3.2.2-release/blender
-    - platform: windows
-      value: B:\Downloads\blenders\blender-3.2.2-release\blender.exe
-    - platform: darwin
-      value: /home/sybren/Downloads/blenders/blender-3.2.2-release/blender
+      - platform: linux
+        value: blender
+      - platform: windows
+        value: blender
+      - platform: darwin
+        value: blender
   blenderArgs:
     values:
       - platform: all
         value: -b -y
 ```
 
-## Creating a Configuration File
 The usual way to create a configuration file is simply by starting Flamenco
 Manager. If there is no config file yet, it will start the setup assistant to
 create one. If for any reasons the setup assistant is not usable for you, you
