@@ -43,10 +43,10 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
         col.prop(context.scene, "flamenco_job_name", text="Job Name")
         col.prop(context.scene, "flamenco_job_priority", text="Priority")
 
-        # Worker cluster:
+        # Worker tag:
         row = col.row(align=True)
-        row.prop(context.scene, "flamenco_worker_cluster", text="Cluster")
-        row.operator("flamenco.fetch_worker_clusters", text="", icon="FILE_REFRESH")
+        row.prop(context.scene, "flamenco_worker_tag", text="Tag")
+        row.operator("flamenco.fetch_worker_tags", text="", icon="FILE_REFRESH")
 
         layout.separator()
 
@@ -95,8 +95,12 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
             return
 
         row = layout.row(align=True)
+
         if setting.get("editable", True):
-            self.draw_setting_editable(row, propgroup, setting)
+            if job_types.show_eval_on_submit_button(setting):
+                self.draw_setting_autoeval(row, propgroup, setting)
+            else:
+                self.draw_setting_editable(row, propgroup, setting)
         else:
             self.draw_setting_readonly(context, row, propgroup, setting)
 
@@ -122,6 +126,7 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
         props = layout.operator("flamenco.eval_setting", text="", icon="SCRIPTPLUGINS")
         props.setting_key = setting.key
         props.setting_eval = setting_eval
+        props.eval_description = job_types.eval_description(setting)
 
     def draw_setting_readonly(
         self,
@@ -131,6 +136,38 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
         setting: _AvailableJobSetting,
     ) -> None:
         layout.prop(propgroup, setting.key)
+
+    def draw_setting_autoeval(
+        self,
+        layout: bpy.types.UILayout,
+        propgroup: JobTypePropertyGroup,
+        setting: _AvailableJobSetting,
+    ) -> None:
+        autoeval_enabled = job_types.setting_should_autoeval(propgroup, setting)
+        if autoeval_enabled:
+            # Mypy doesn't know the bl_rna attribute exists.
+            label = propgroup.bl_rna.properties[setting.key].name  # type: ignore
+
+            split = layout.split(factor=0.4, align=True)
+            split.alignment = "RIGHT"
+            split.label(text=label)
+
+            row = split.row(align=True)
+            row.label(text=getattr(setting.eval_info, "description") or "")
+            row.prop(
+                propgroup,
+                job_types.setting_autoeval_propname(setting),
+                text="",
+                icon="LINKED",
+            )
+        else:
+            self.draw_setting_editable(layout, propgroup, setting)
+            layout.prop(
+                propgroup,
+                job_types.setting_autoeval_propname(setting),
+                text="",
+                icon="UNLINKED",
+            )
 
     def draw_flamenco_status(
         self, context: bpy.types.Context, layout: bpy.types.UILayout

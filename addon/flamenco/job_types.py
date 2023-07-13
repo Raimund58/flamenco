@@ -68,6 +68,45 @@ def setting_is_visible(setting: _AvailableJobSetting) -> bool:
     return str(visibility) in {"visible", "submission"}
 
 
+def setting_should_autoeval(
+    propgroup: job_types_propgroup.JobTypePropertyGroup,
+    setting: _AvailableJobSetting,
+) -> bool:
+    if not setting_is_visible(setting):
+        # Invisible settings are there purely to be auto-evaluated.
+        return True
+
+    propname = setting_autoeval_propname(setting)
+    return getattr(propgroup, propname, False)
+
+
+def show_eval_on_submit_button(setting: _AvailableJobSetting) -> bool:
+    """Return whether this setting should show the 'eval on submit' toggle button."""
+
+    eval_info = setting.get("eval_info", None)
+    if not eval_info:
+        return False
+
+    show_button: bool = eval_info.get("show_link_button", False)
+    return show_button
+
+
+def eval_description(setting: _AvailableJobSetting) -> str:
+    """Return the 'eval description' of this setting, or an empty string if not found."""
+
+    eval_info = setting.get("eval_info", None)
+    if not eval_info:
+        return ""
+
+    description: str = eval_info.get("description", "")
+    return description
+
+
+def setting_autoeval_propname(setting: _AvailableJobSetting) -> str:
+    """Return the property name of the 'auto-eval' state for this setting."""
+    return f"autoeval_{setting.key}"
+
+
 def _store_available_job_types(available_job_types: _AvailableJobTypes) -> None:
     global _available_job_types
     global _job_type_enum_items
