@@ -269,7 +269,7 @@ func testFixtures(t *testing.T) (*SleepScheduler, TestMocks, context.Context) {
 	ctx := context.Background()
 
 	mockedClock := clock.NewMock()
-	mockedNow, err := time.Parse(time.RFC3339, "2022-06-07T11:14:47+02:00")
+	mockedNow, err := time.ParseInLocation("2006-01-02T15:04:05", "2022-06-07T11:14:47", time.Local)
 	if err != nil {
 		panic(err)
 	}
