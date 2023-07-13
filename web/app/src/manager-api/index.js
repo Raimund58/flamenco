@@ -15,6 +15,7 @@
 import ApiClient from './ApiClient';
 import AssignedTask from './model/AssignedTask';
 import AvailableJobSetting from './model/AvailableJobSetting';
+import AvailableJobSettingEvalInfo from './model/AvailableJobSettingEvalInfo';
 import AvailableJobSettingSubtype from './model/AvailableJobSettingSubtype';
 import AvailableJobSettingType from './model/AvailableJobSettingType';
 import AvailableJobSettingVisibility from './model/AvailableJobSettingVisibility';
@@ -143,6 +144,12 @@ export {
      * @property {module:model/AvailableJobSetting}
      */
     AvailableJobSetting,
+
+    /**
+     * The AvailableJobSettingEvalInfo model constructor.
+     * @property {module:model/AvailableJobSettingEvalInfo}
+     */
+    AvailableJobSettingEvalInfo,
 
     /**
      * The AvailableJobSettingSubtype model constructor.
