@@ -15,7 +15,7 @@ import (
 	"github.com/glebarez/sqlite"
 )
 
-const vacuumPeriod = 1 * time.Hour
+const checkPeriod = 1 * time.Hour
 
 // DB provides the database interface.
 type DB struct {
@@ -40,11 +40,27 @@ func OpenDB(ctx context.Context, dsn string) (*DB, error) {
 		return nil, err
 	}
 
+	// Close the database connection if there was some error. This prevents
+	// leaking database connections & should remove any write-ahead-log files.
+	closeConnOnReturn := true
+	defer func() {
+		if !closeConnOnReturn {
+			return
+		}
+		if err := db.Close(); err != nil {
+			log.Debug().AnErr("cause", err).Msg("cannot close database connection")
+		}
+	}()
+
 	if err := setBusyTimeout(db.gormDB, 5*time.Second); err != nil {
 		return nil, err
 	}
 
 	// Perfom some maintenance at startup.
+	if !db.performIntegrityCheck(ctx) {
+		return nil, ErrIntegrity
+	}
+
 	db.vacuum()
 
 	if err := db.migrate(); err != nil {
@@ -52,6 +68,7 @@ func OpenDB(ctx context.Context, dsn string) (*DB, error) {
 	}
 	log.Debug().Msg("database automigration succesful")
 
+	closeConnOnReturn = false
 	return db, nil
 }
 
@@ -74,6 +91,22 @@ func openDBWithConfig(dsn string, config *gorm.Config) (*DB, error) {
 		return nil, err
 	}
 
+	db := DB{
+		gormDB: gormDB,
+	}
+
+	// Close the database connection if there was some error. This prevents
+	// leaking database connections & should remove any write-ahead-log files.
+	closeConnOnReturn := true
+	defer func() {
+		if !closeConnOnReturn {
+			return
+		}
+		if err := db.Close(); err != nil {
+			log.Debug().AnErr("cause", err).Msg("cannot close database connection")
+		}
+	}()
+
 	// Use the generic sql.DB interface to set some connection pool options.
 	sqlDB, err := gormDB.DB()
 	if err != nil {
@@ -84,17 +117,9 @@ func openDBWithConfig(dsn string, config *gorm.Config) (*DB, error) {
 	sqlDB.SetMaxIdleConns(1) // Max num of connections in the idle connection pool.
 	sqlDB.SetMaxOpenConns(1) // Max num of open connections to the database.
 
-	// Enable foreign key checks.
-	log.Trace().Msg("enabling SQLite foreign key checks")
-	if tx := gormDB.Exec("PRAGMA foreign_keys = 1"); tx.Error != nil {
-		return nil, fmt.Errorf("enabling foreign keys: %w", tx.Error)
-	}
-	var fkEnabled int
-	if tx := gormDB.Raw("PRAGMA foreign_keys").Scan(&fkEnabled); tx.Error != nil {
-		return nil, fmt.Errorf("checking whether the database has foreign key checks enabled: %w", tx.Error)
-	}
-	if fkEnabled == 0 {
-		log.Error().Msg("SQLite database does not want to enable foreign keys, this may cause data loss")
+	// Always enable foreign key checks, to make SQLite behave like a real database.
+	if err := db.pragmaForeignKeys(true); err != nil {
+		return nil, err
 	}
 
 	// Write-ahead-log journal may improve writing speed.
@@ -108,10 +133,7 @@ func openDBWithConfig(dsn string, config *gorm.Config) (*DB, error) {
 		return nil, fmt.Errorf("enabling SQLite 'normal' sync mode: %w", tx.Error)
 	}
 
-	db := DB{
-		gormDB: gormDB,
-	}
-
+	closeConnOnReturn = false
 	return &db, nil
 }
 
@@ -119,27 +141,6 @@ func openDBWithConfig(dsn string, config *gorm.Config) (*DB, error) {
 // deletedAt, updatedAt) are stored in UTC.
 func nowFunc() time.Time {
 	return time.Now().UTC()
-}
-
-// PeriodicMaintenanceLoop periodically vacuums the database.
-// This function only returns when the context is done.
-func (db *DB) PeriodicMaintenanceLoop(ctx context.Context) {
-	log.Debug().Msg("periodic database maintenance loop starting")
-	defer log.Debug().Msg("periodic database maintenance loop stopping")
-
-	var waitTime time.Duration
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(waitTime):
-			waitTime = vacuumPeriod
-		}
-
-		log.Debug().Msg("vacuuming database")
-		db.vacuum()
-	}
 }
 
 // vacuum executes the SQL "VACUUM" command, and logs any errors.
@@ -157,4 +158,37 @@ func (db *DB) Close() error {
 		return err
 	}
 	return sqldb.Close()
+}
+
+func (db *DB) pragmaForeignKeys(enabled bool) error {
+	var (
+		value int
+		noun  string
+	)
+	switch enabled {
+	case false:
+		value = 0
+		noun = "disabl"
+	case true:
+		value = 1
+		noun = "enabl"
+	}
+
+	log.Trace().Msgf("%sing SQLite foreign key checks", noun)
+
+	// SQLite doesn't seem to like SQL parameters for `PRAGMA`, so `PRAGMA foreign_keys = ?` doesn't work.
+	sql := fmt.Sprintf("PRAGMA foreign_keys = %d", value)
+
+	if tx := db.gormDB.Exec(sql); tx.Error != nil {
+		return fmt.Errorf("%sing foreign keys: %w", noun, tx.Error)
+	}
+	var fkEnabled int
+	if tx := db.gormDB.Raw("PRAGMA foreign_keys").Scan(&fkEnabled); tx.Error != nil {
+		return fmt.Errorf("checking whether the database has foreign key checks %sed: %w", noun, tx.Error)
+	}
+	if fkEnabled != value {
+		return fmt.Errorf("SQLite database does not want to %se foreign keys, this may cause data loss", noun)
+	}
+
+	return nil
 }
