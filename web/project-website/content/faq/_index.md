@@ -66,27 +66,13 @@ file][workercfg].
 When installing and starting the Flamenco Worker you may see a warning in the logs that says
 the Worker cannot find Blender.
 
-Example Flamenco Worker <=v3.2 log message...
-
 ```
-WRN Blender could not be found, Flamenco Manager will have to supply a full path
+WRN Blender could not be found. Flamenco Manager will have to supply the full path to Blender when Tasks are sent to this Worker. For more help see https://flamenco.blender.org/usage/variables/blender/
 ```
 
-There are two ways to resolve this problem:
-
-1. Blender be installed in [platform dependent paths][blenderpaths] using the Blender installer or 
-available in the environment $PATH.
-
-2. Use a [two-way variable named `blender`][blendervar] for each platform (eg: Windows, Linux or MacOS).
-
-For option (1), Flamenco will attempt to locate Blender by examining the system.
-
-In option (2) the `blender` path for the Worker is sent when a Render Job Task is enqueued. 
-The Worker will still show a warning on startup and expect the Flamenco Manager to send the Blender 
-path to use.
+If Flamenco cannot locate Blender on the system it is possible to use a [two-way variable named `blender`][blendervar] for each platform (eg: Windows, Linux or MacOS). The Flamenco Worker will still show the same WRN message on startup when you use the two-way `blender` variable. The path specified by the `blender` variable is sent with the render job is enqueued.
 
 [blendervar]: {{< ref "usage/variables/blender" >}}
-[blenderpath]: https://docs.blender.org/manual/en/latest/advanced/blender_directory_layout.html#platform-dependent-paths
 
 ## Can I change the paths/names of the rendered files?
 
