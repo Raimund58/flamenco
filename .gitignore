@@ -13,6 +13,7 @@
 /flamenco-worker_race
 /shaman-checkout-id-setter
 /stresser
+/job-creator
 /addon-packer
 flamenco-manager.yaml
 flamenco-worker.yaml
@@ -47,3 +48,4 @@ web/project-website/resources/_gen/
 # IDE related stuff
 *.DS_Store
 .vscode/settings.json
+.vscode/launch.json
