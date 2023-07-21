@@ -274,7 +274,6 @@ export default {
       this.$refs.jobsTable.onReconnected();
       if (this.$refs.tasksTable)
         this.$refs.tasksTable.onReconnected();
-
     },
     onSIODisconnected(reason) {
     },

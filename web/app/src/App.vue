@@ -14,7 +14,7 @@
         </li>
       </ul>
     </nav>
-    <api-spinner /> 
+    <api-spinner />
     <span class="app-version">
       <a :href="backendURL('/flamenco3-addon.zip')">add-on</a>
       | <a :href="backendURL('/api/v3/swagger-ui/')">API</a>
@@ -31,8 +31,6 @@ import { backendURL } from '@/urls';
 import { useSocketStatus } from '@/stores/socket-status';
 
 import ApiSpinner from '@/components/ApiSpinner.vue';
-import UpdateListener from '@/components/UpdateListener.vue';
-import ConnectionStatus from '@/components/ConnectionStatus.vue';
 
 const DEFAULT_FLAMENCO_NAME = "Flamenco";
 const DEFAULT_FLAMENCO_VERSION = "unknown";
@@ -41,15 +39,12 @@ export default {
   name: 'App',
   components: {
     ApiSpinner,
-    UpdateListener,
-    ConnectionStatus
   },
   data: () => ({
     flamencoName: DEFAULT_FLAMENCO_NAME,
     flamencoVersion: DEFAULT_FLAMENCO_VERSION,
     backendURL: backendURL,
   }),
-
   mounted() {
     window.app = this;
     this.fetchManagerInfo();
