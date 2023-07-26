@@ -58,12 +58,12 @@ export default {
 
   },
   methods: {
-    // TODO: also call this when SocketIO reconnects.
     fetchManagerInfo() {
       const metaAPI = new API.MetaApi(getAPIClient());
       metaAPI.getVersion().then((version) => {
         this.flamencoName = version.name;
         this.flamencoVersion = version.version;
+        document.title = version.name;
       })
     },
 
