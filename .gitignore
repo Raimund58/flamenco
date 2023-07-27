@@ -20,6 +20,10 @@ flamenco-worker.yaml
 flamenco-worker-credentials.yaml
 node_modules/
 
+# Directories used to store go and yarn dependencies for offline building
+/vendor
+/web/app/package-cache
+
 # Directory for custom job compiler scripts:
 /scripts/
 
