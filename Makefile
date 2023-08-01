@@ -91,7 +91,8 @@ shaman-checkout-id-setter:
 	go build -v ${BUILD_FLAGS} ${PKG}/cmd/shaman-checkout-id-setter
 
 webapp-deps:
-	yarn --cwd web/app install
+	# We have to use --force here to ensure that the offile package cache is up to date with no missing files
+	yarn --cwd web/app install --force
 
 webapp-static: addon-packer
 	$(MAKE) clean-webapp-static
