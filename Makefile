@@ -382,8 +382,8 @@ release-package-windows:
 release-package-source: vendor
 	mkdir -p dist
 	rm -f dist/${RELEASE_SOURCE_ARCHIVE_GZ}
-	git archive -o dist/${RELEASE_SOURCE_ARCHIVE} HEAD
-	tar -rvf dist/${RELEASE_SOURCE_ARCHIVE} vendor web/app/package-cache
+	git archive --prefix=flamenco-${VERSION}/ -o dist/${RELEASE_SOURCE_ARCHIVE} HEAD
+	tar --transform 's,^,flamenco-${VERSION}/,' -rvf dist/${RELEASE_SOURCE_ARCHIVE} vendor web/app/package-cache
 	gzip dist/${RELEASE_SOURCE_ARCHIVE}
 	@echo "Done! Created ${RELEASE_SOURCE_ARCHIVE_GZ}"
 
