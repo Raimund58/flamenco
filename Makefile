@@ -53,7 +53,7 @@ vet:
 	go vet ./...
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-application: webapp-deps flamenco-manager flamenco-worker
+application: flamenco-manager flamenco-worker
 
 flamenco-manager:
 	$(MAKE) webapp-static
@@ -91,10 +91,10 @@ shaman-checkout-id-setter:
 	go build -v ${BUILD_FLAGS} ${PKG}/cmd/shaman-checkout-id-setter
 
 webapp-deps:
-	# We have to use --force here to ensure that the offile package cache is up to date with no missing files
+	# We have to use --force here to ensure that the offline package cache is up to date with no missing files
 	yarn --cwd web/app install --force
 
-webapp-static: addon-packer
+webapp-static: webapp-deps addon-packer
 	$(MAKE) clean-webapp-static
 # When changing the base URL, also update the line
 # e.GET("/app/*", echo.WrapHandler(webAppHandler))
