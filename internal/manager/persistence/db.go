@@ -11,11 +11,9 @@ import (
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
 
-	// sqlite "git.blender.org/flamenco/pkg/gorm-modernc-sqlite"
+	// sqlite "projects.blender.org/studio/flamenco/pkg/gorm-modernc-sqlite"
 	"github.com/glebarez/sqlite"
 )
-
-const checkPeriod = 1 * time.Hour
 
 // DB provides the database interface.
 type DB struct {
