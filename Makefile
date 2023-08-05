@@ -1,6 +1,6 @@
 -include .env
 
-PKG := git.blender.org/flamenco
+PKG := projects.blender.org/studio/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
 # variable below and run `make update-version`.
@@ -10,14 +10,17 @@ RELEASE_CYCLE := alpha
 # _GIT_DESCRIPTION_OR_TAG is either something like '16-123abc' (when we're 16
 # commits since the last tag) or it's something like `v3.0-beta2` (when exactly
 # on a tagged version).
-_GIT_DESCRIPTION_OR_TAG := $(subst v${VERSION}-,,$(shell git describe --tag --dirty --always))
+_GIT_DESCRIPTION_OR_TAG := $(subst v${VERSION}-,,$(shell git describe --tag --dirty --always --abbrev=9))
 # In the above cases, GITHASH is either `16-123abc` (in the same case above) or
 # `123abc` (when the tag matches the current commit exactly) or `dirty` (when
 # the tag matches the current commit exactly, and there are subsequent
 # uncommitted changes). This is done to prevent repetition of the same tag
 # in the "extended version" of Flamenco, which combines ${VERSION} and
 # ${GITHASH}.
-GITHASH := $(subst v${VERSION},$(shell git rev-parse --short HEAD),${_GIT_DESCRIPTION_OR_TAG})
+GITHASH := $(subst v${VERSION},$(shell git rev-parse --short=9 HEAD),${_GIT_DESCRIPTION_OR_TAG})
+ifeq (${GITHASH},dirty)
+GITHASH := $(shell git rev-parse --short=9 HEAD)
+endif
 
 LDFLAGS := ${LDFLAGS} -X ${PKG}/internal/appinfo.ApplicationVersion=${VERSION} \
 	-X ${PKG}/internal/appinfo.ApplicationGitHash=${GITHASH} \
@@ -37,11 +40,6 @@ WEB_STATIC=web/static
 
 # Prevent any dependency that requires a C compiler, i.e. only work with pure-Go libraries.
 export CGO_ENABLED=0
-
-# FFmpeg version to bundle.
-FFMPEG_VERSION=5.0.1
-TOOLS=./tools
-TOOLS_DOWNLOAD=./tools/download
 
 all: application
 
@@ -96,7 +94,7 @@ webapp-static: addon-packer
 # in `cmd/flamenco-manager/main.go`
 	yarn --cwd web/app build --outDir ../static --base=/app/ --logLevel warn
 # yarn --cwd web/app build --outDir ../static --base=/app/ --minify false
-	./addon-packer -filename ${WEB_STATIC}/flamenco3-addon.zip
+	./addon-packer -filename ${WEB_STATIC}/flamenco-addon.zip
 	@echo "Web app has been installed into ${WEB_STATIC}"
 
 generate:
@@ -264,18 +262,29 @@ tools:
 	$(MAKE) -s tools-darwin
 	$(MAKE) -s tools-windows
 
-FFMPEG_PACKAGE_LINUX=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION)-linux-amd64-static.tar.xz
-FFMPEG_PACKAGE_DARWIN=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION)-darwin-amd64.zip
-FFMPEG_PACKAGE_WINDOWS=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION)-windows-amd64.zip
+
+# FFmpeg version to bundle.
+# Version 5.1.3 is the last release in the 5.x series, but binaries have not
+# been made available. And then there are different 'latest' binaries for the
+# different platforms.
+FFMPEG_VERSION_LINUX=5.1.1
+FFMPEG_VERSION_WINDOWS=5.1.2
+FFMPEG_VERSION_DARWIN=5.1.2
+TOOLS=./tools
+TOOLS_DOWNLOAD=./tools/download
+
+FFMPEG_PACKAGE_LINUX=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION_LINUX)-linux-amd64-static.tar.xz
+FFMPEG_PACKAGE_DARWIN=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION_DARWIN)-darwin-amd64.zip
+FFMPEG_PACKAGE_WINDOWS=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION_WINDOWS)-windows-amd64.zip
 
 .PHONY: tools-linux
 tools-linux:
 	[ -e $(FFMPEG_PACKAGE_LINUX) ] || curl \
 		--create-dirs -o $(FFMPEG_PACKAGE_LINUX) \
-		https://johnvansickle.com/ffmpeg/releases/ffmpeg-$(FFMPEG_VERSION)-amd64-static.tar.xz
+		https://www.johnvansickle.com/ffmpeg/old-releases/ffmpeg-$(FFMPEG_VERSION_LINUX)-amd64-static.tar.xz
 	tar xvf \
 		$(FFMPEG_PACKAGE_LINUX) \
-		ffmpeg-$(FFMPEG_VERSION)-amd64-static/ffmpeg \
+		ffmpeg-$(FFMPEG_VERSION_LINUX)-amd64-static/ffmpeg \
 		--strip-components=1
 	mv ffmpeg $(TOOLS)/ffmpeg-linux-amd64
 
@@ -283,7 +292,7 @@ tools-linux:
 tools-darwin:
 	[ -e $(FFMPEG_PACKAGE_DARWIN) ] || curl \
 		--create-dirs -o $(FFMPEG_PACKAGE_DARWIN) \
-		https://evermeet.cx/ffmpeg/ffmpeg-$(FFMPEG_VERSION).zip
+		https://evermeet.cx/ffmpeg/ffmpeg-$(FFMPEG_VERSION_DARWIN).zip
 	unzip $(FFMPEG_PACKAGE_DARWIN)
 	mv ffmpeg $(TOOLS)/ffmpeg-darwin-amd64
 
@@ -291,8 +300,8 @@ tools-darwin:
 tools-windows:
 	[ -e $(FFMPEG_PACKAGE_WINDOWS) ] || curl \
 		--create-dirs -o $(FFMPEG_PACKAGE_WINDOWS) \
-		https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$(FFMPEG_VERSION)-essentials_build.zip
-	unzip -j $(FFMPEG_PACKAGE_WINDOWS) ffmpeg-5.0.1-essentials_build/bin/ffmpeg.exe -d .
+		https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$(FFMPEG_VERSION_WINDOWS)-essentials_build.zip
+	unzip -j $(FFMPEG_PACKAGE_WINDOWS) ffmpeg-$(FFMPEG_VERSION_WINDOWS)-essentials_build/bin/ffmpeg.exe -d .
 	mv ffmpeg.exe $(TOOLS)/ffmpeg-windows-amd64.exe
 
 
