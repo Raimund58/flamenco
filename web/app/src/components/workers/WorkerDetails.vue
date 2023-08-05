@@ -125,7 +125,7 @@
         </template>
         <template v-else>
           <template v-if="workerData.status == 'error'">
-          in <span class="worker-status">error state</span> 
+          in <span class="worker-status">error</span> state
           </template>
           <template v-else>
             <span class="worker-status">{{ workerData.status }}</span>
