@@ -13,12 +13,12 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/rs/zerolog"
 
-	"git.blender.org/flamenco/internal/manager/last_rendered"
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/internal/manager/task_state_machine"
-	"git.blender.org/flamenco/internal/manager/webupdates"
-	"git.blender.org/flamenco/internal/uuid"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/internal/manager/task_state_machine"
+	"projects.blender.org/studio/flamenco/internal/manager/webupdates"
+	"projects.blender.org/studio/flamenco/internal/uuid"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 // rememberableWorkerStates contains those worker statuses that should be
@@ -28,6 +28,13 @@ import (
 var rememberableWorkerStates = map[api.WorkerStatus]bool{
 	api.WorkerStatusAsleep: true,
 	api.WorkerStatusAwake:  true,
+}
+
+// offlineWorkerStates contains worker statuses that are automatically
+// acknowledged on sign-off.
+var offlineWorkerStates = map[api.WorkerStatus]bool{
+	api.WorkerStatusOffline: true,
+	api.WorkerStatusRestart: true,
 }
 
 // RegisterWorker registers a new worker and stores it in the database.
@@ -137,6 +144,7 @@ func (f *Flamenco) workerUpdateAfterSignOn(e echo.Context, update api.SignOnJSON
 	w.Address = e.RealIP()
 	w.Name = update.Name
 	w.Software = update.SoftwareVersion
+	w.CanRestart = update.CanRestart != nil && *update.CanRestart
 
 	// Remove trailing spaces from task types, and convert to lower case.
 	for idx := range update.SupportedTaskTypes {
@@ -168,7 +176,7 @@ func (f *Flamenco) SignOff(e echo.Context) error {
 	w := requestWorkerOrPanic(e)
 	prevStatus := w.Status
 	w.Status = api.WorkerStatusOffline
-	if w.StatusRequested == api.WorkerStatusOffline {
+	if offlineWorkerStates[w.StatusRequested] {
 		w.StatusChangeClear()
 	}
 
