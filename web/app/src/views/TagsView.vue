@@ -82,8 +82,8 @@ export default {
       ],
       layout: "fitData",
       layoutColumnsOnNewData: true,
-      height: "525px", // Must be set in order for the virtual DOM to function correctly.
-      selectable: true, // The active worker is tracked by click events, not row selection.
+      height: "525px",
+      selectable: true,
     };
 
     this.tabulator = new Tabulator("#tag-table-container", tag_options);
@@ -124,7 +124,7 @@ export default {
         .createWorkerTag(newTag)
         .then(() => {
           this.fetchTags(); // Refresh table data
-          //TODO: Clear the tab as well
+          this.newTagName = "";
         })
         .catch((error) => {
           const errorMsg = JSON.stringify(error);
