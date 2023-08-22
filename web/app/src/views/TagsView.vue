@@ -88,7 +88,7 @@ export default {
       ],
       layout: "fitData",
       layoutColumnsOnNewData: true,
-      height: "525px",
+      height: "82%",
       selectable: true,
     };
 
