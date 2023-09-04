@@ -2,12 +2,6 @@
   <div class="col col-tags-list">
     <h2 class="column-title">Available Tags</h2>
 
-    <div class="action-buttons btn-bar-group">
-      <div class="btn-bar">
-        <button @click="deleteTag" :disabled="!selectedTag">Delete Tag</button>
-      </div>
-    </div>
-
     <div class="action-buttons btn-bar">
       <form @submit="createTag">
         <div class="create-tag-container">
@@ -251,16 +245,16 @@ export default {
         });
     },
 
-    deleteTag() {
-      if (!this.selectedTag) {
+    deleteTag(tag) {
+      if (!tag) {
         return;
       }
 
       const api = new WorkerMgtApi(getAPIClient());
       api
-        .deleteWorkerTag(this.selectedTag.id)
+        .deleteWorkerTag(tag.id)
         .then(() => {
-          this.selectedTag = null;
+          this.tags = this.tags.filter((t) => t.id !== tag.id);
           this.tabulator.setData(this.tags);
         })
         .catch((error) => {
