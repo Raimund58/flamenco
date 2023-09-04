@@ -178,11 +178,10 @@ export default {
       layout: "fitData",
       layoutColumnsOnNewData: true,
       height: "82%",
-      selectable: true,
+      selectable: false,
     };
 
     this.tabulator = new Tabulator("#tag-table-container", tag_options);
-    this.tabulator.on("rowClick", this.onRowClick);
     this.tabulator.on("tableBuilt", () => {
       this.fetchTags();
     });
@@ -261,17 +260,6 @@ export default {
           const errorMsg = JSON.stringify(error);
           useNotifs().add(`Error: ${errorMsg}`);
         });
-    },
-
-    onRowClick(event, row) {
-      const tag = row.getData();
-      const rowIndex = row.getIndex();
-
-      this.tabulator.deselectRow();
-      this.tabulator.selectRow(rowIndex);
-
-      this.selectedTag = tag;
-      this.activeRowIndex = rowIndex;
     },
 
     // SocketIO connection event handlers:
