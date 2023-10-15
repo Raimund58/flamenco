@@ -5,16 +5,8 @@ package sysinfo
 import (
 	"fmt"
 
-	"github.com/rs/zerolog/log"
 	"golang.org/x/sys/windows/registry"
 )
-
-// editionCanSymlink maps the EditionID key in the registry to a boolean indicating whether
-// symlinks are available.
-var editionCanSymlink = map[string]bool{
-	"Core":         false, // Windows Home misses the tool to allow symlinking to a user.
-	"Professional": true,  // Still requires explicit right to be assigned to the user.
-}
 
 // canSymlink tries to determine whether the running system can use symbolic
 // links, based on information from the Windows registry.
@@ -24,13 +16,16 @@ func canSymlink() (bool, error) {
 		return false, fmt.Errorf("determining edition of Windows: %w", err)
 	}
 
-	canSymlink, found := editionCanSymlink[editionID]
-	if !found {
-		log.Warn().Str("editionID", editionID).Msg("unknown Windows edition, assuming it can use symlinks")
+	switch editionID {
+	case "Core":
+		return isDeveloperModeActive(), nil
+	default:
+		// Other editions of Windows 10 need the `SeCreateSymbolicLinkPrivilege`
+		// security policy enabled. I don't now how to check for this though. See
+		// for more info:
+		// https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/create-symbolic-links
 		return true, nil
 	}
-
-	return canSymlink, nil
 }
 
 func description() (string, error) {
@@ -77,4 +72,25 @@ func registryReadString(keyPath, valueName string) (string, error) {
 	}
 
 	return value, nil
+}
+
+// isDeveloperModeActive checks whether or not the developer mode is active on Windows 10.
+// Returns false for prior Windows versions.
+// see https://docs.microsoft.com/en-us/windows/uwp/get-started/enable-your-device-for-development
+// Copied from https://github.com/golang/go/pull/24307/files
+func isDeveloperModeActive() bool {
+	key, err := registry.OpenKey(
+		registry.LOCAL_MACHINE,
+		`SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock`,
+		registry.READ)
+	if err != nil {
+		return false
+	}
+
+	val, _, err := key.GetIntegerValue("AllowDevelopmentWithoutDevLicense")
+	if err != nil {
+		return false
+	}
+
+	return val != 0
 }
