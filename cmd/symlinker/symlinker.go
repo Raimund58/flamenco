@@ -194,6 +194,7 @@ func checkPolicies() error {
 	libKernel32, closelibKernel32 := openDLL("Kernel32.dll")
 	defer closelibKernel32()
 
+	// Source: https://github.com/dra27/opam-experiments/blob/master/symlinks/symlink.c
 	GetCurrentProcess := findFunc(libKernel32, "GetCurrentProcess")
 	OpenProcessToken := findFunc(libKernel32, "OpenProcessToken")
 	LookupPrivilegeValue := findFunc(libAdvapi32, "LookupPrivilegeValueW")
