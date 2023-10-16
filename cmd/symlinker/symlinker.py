@@ -2,8 +2,8 @@
 import ctypes
 from ctypes import wintypes, windll
 
-libKernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-libAdvapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+libKernel32 = ctypes.WinDLL("kernel32")
+libAdvapi32 = ctypes.WinDLL("advapi32")
 
 GetCurrentProcess = windll.kernel32.GetCurrentProcess
 OpenProcessToken = windll.kernel32.OpenProcessToken
