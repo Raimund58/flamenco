@@ -110,8 +110,8 @@ unix extensions = no
 allow insecure wide links = no
 ```
 
-You may also try adding these parameters to your share sub-section only if you need a more
-restricted configuration.
+You may try adding these parameters to your share sub-section only insteadm,
+if you need a more restricted configuration.
 
 ```
 [global]
