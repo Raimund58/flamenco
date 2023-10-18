@@ -123,6 +123,9 @@ follow symlinks = yes
 wide links = yes
 ```
 
+This configuration has been tested with both Windows and Linux clients working together
+over the same shared storage.
+
 The following info was obtained from [UNIX Stack Exchange](https://unix.stackexchange.com/questions/5120/how-do-you-make-samba-follow-symlink-outside-the-shared-path)
 
 ## Enabling Shaman
