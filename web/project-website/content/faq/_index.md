@@ -94,19 +94,12 @@ If you have made a custom job type that does this, please contact us to get it
 added to the [third-party jobs section][thirdpartyjobs].
 
 
-## Can I use the Compositor to output multiple EXR files or Passes?
+## Can I use the Compositor to output multiple files?
 
-This is possible with Flamenco, but it takes a bit of work. Although it's not
-managed by Flamenco's default job types, you can use a [custom job type][jobtypes]
-for this.
+Yes, Flamenco will produce images from any Output File nodes that are setup in the compositor.
+However each Output File node must have its path and image format specified manually because the Flamenco render path in the Output Menu only sets the image format and path for the main composite node output (when 'use nodes' is enabled in the compositor interface).
 
-With that, you have control over the arguments that get used before and/or after
-the filename on the CLI.
-
-There are Flamenco jobs out there that support compositor nodes,
-multi-platform, and multiple pass outputs. You can check our [third-party jobs
-section][thirdpartyjobs].
-
+Creating custom Flamenco job scripts is reasonably straightforward for people with some scripting experience.
 If you wish to contribute to the project, you're invited to
 [get involved with Flamenco][getinvolved]!
 
