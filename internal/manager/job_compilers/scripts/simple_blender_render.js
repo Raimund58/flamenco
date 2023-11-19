@@ -2,6 +2,7 @@
 
 const JOB_TYPE = {
     label: "Simple Blender Render",
+    description: "Render a Blender file to images, and optionally create a video from them",
     settings: [
         // Settings for artists to determine:
         { key: "frames", type: "string", required: true,
