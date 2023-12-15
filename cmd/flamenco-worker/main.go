@@ -48,7 +48,8 @@ var cliArgs struct {
 	manager  string
 	register bool
 
-	forcedShutdownTimeout time.Duration
+	finishWorkBeforeShutdown bool
+	forcedShutdownTimeout    time.Duration
 
 	restartExitCode int
 }
@@ -157,7 +158,12 @@ func main() {
 
 	// Handle Ctrl+C
 	process.InstallTerminationHandler(func() {
-		w.ShutdownRequested(workerCtx)
+		if cliArgs.finishWorkBeforeShutdown {
+			w.ShutdownRequested(workerCtx)
+		} else {
+			workerCtxCancel()
+			go shutdown()
+		}
 	})
 
 	wg := sync.WaitGroup{}
@@ -248,6 +254,9 @@ func parseCliArgs() {
 
 	flag.IntVar(&cliArgs.restartExitCode, "restart-exit-code", 0,
 		"Mark this Worker as restartable. It will exit with this code to signify it needs to be restarted.")
+
+	flag.BoolVar(&cliArgs.finishWorkBeforeShutdown, "finish-work-before-shutdown", false,
+		"Worker will not exit until current work-in-progress is finished.")
 
 	flag.DurationVar(&cliArgs.forcedShutdownTimeout, "forced-shutdown-timeout", time.Second*20,
 		"Timeout from shutdown request after which the shutdown will be forced."+
