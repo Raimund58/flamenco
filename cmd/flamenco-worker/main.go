@@ -158,8 +158,6 @@ func main() {
 	// Handle Ctrl+C
 	process.InstallTerminationHandler(func() {
 		w.ShutdownRequested(workerCtx)
-		// workerCtxCancel()
-		// go shutdown()
 	})
 
 	wg := sync.WaitGroup{}
