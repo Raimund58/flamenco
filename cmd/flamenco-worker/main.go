@@ -180,7 +180,8 @@ func main() {
 
 	log.Debug().Msg("process shutting down")
 	config, _ := configWrangler.WorkerConfig()
-	stopProcess(config, shutdownReason)
+
+	os.Exit(toExitCode(config, shutdownReason))
 }
 
 func shutdown() {
@@ -219,14 +220,16 @@ func shutdown() {
 	close(shutdownComplete)
 }
 
-func stopProcess(config worker.WorkerConfig, shutdownReason worker.ShutdownReason) {
+func toExitCode(config worker.WorkerConfig, shutdownReason worker.ShutdownReason) int {
 	switch shutdownReason {
 	case worker.ReasonContextClosed:
-		os.Exit(1)
+		return 1
 	case worker.ReasonShutdownReq:
-		os.Exit(0)
+		return 0
 	case worker.ReasonRestartReq:
-		os.Exit(config.RestartExitCode)
+		return config.RestartExitCode
+	default:
+		return 2
 	}
 }
 
@@ -247,7 +250,8 @@ func parseCliArgs() {
 		"Mark this Worker as restartable. It will exit with this code to signify it needs to be restarted.")
 
 	flag.DurationVar(&cliArgs.forcedShutdownTimeout, "forced-shutdown-timeout", time.Second*20,
-		"Timeout from shutdown request after which the shutdown will be forced. Set to 0 to turn this feature off and rely on SIGKILL.")
+		"Timeout from shutdown request after which the shutdown will be forced."+
+			" Set to 0 to turn this feature off.")
 
 	flag.Parse()
 
