@@ -31,6 +31,8 @@ type Worker struct {
 
 type StateStarter func(context.Context)
 
+//go:generate go run github.com/golang/mock/mockgen -destination mocks/worker.gen.go -package mocks projects.blender.org/studio/flamenco/internal/worker TaskRunner
+
 type TaskRunner interface {
 	Run(ctx context.Context, task api.AssignedTask) error
 }

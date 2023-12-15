@@ -16,7 +16,6 @@ func (w *Worker) gotoStateOffline(context.Context) {
 	defer w.stateMutex.Unlock()
 
 	if w.state == api.WorkerStatusOffline {
-		// TODO: add tests to ensure that multiple calls are ok
 		return
 	}
 
