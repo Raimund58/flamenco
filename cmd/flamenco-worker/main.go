@@ -212,10 +212,7 @@ func shutdown() {
 		if timeoutChan != nil {
 			log.Error().Str("timeout", cliArgs.forcedShutdownTimeout.String()).Msg("shutdown forced, stopping process.")
 			os.Exit(-2)
-		} else {
-			log.Error().Msg("WUT WUT WUT")
 		}
-
 	}
 
 	log.Warn().Msg("shutdown complete, stopping process.")
