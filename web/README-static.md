@@ -3,6 +3,7 @@
 Files in the `static` directory will get embedded into the Flamenco Manager
 executable, and served as static files via its web server.
 
+- `make webapp` installs dependencies for building.
 - `make webapp-static` clears it out and builds the webapp there. It also ZIPs
   the Blender add-on, and places it in there as well.
 - `make clean-webapp-static` just does the clearing of the files.

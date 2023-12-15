@@ -10,10 +10,8 @@ import (
 	"net"
 	"net/url"
 	"os"
-	"os/signal"
 	"runtime"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/benbjohnson/clock"
@@ -37,6 +35,7 @@ import (
 	"projects.blender.org/studio/flamenco/internal/manager/timeout_checker"
 	"projects.blender.org/studio/flamenco/internal/manager/webupdates"
 	"projects.blender.org/studio/flamenco/internal/own_url"
+	"projects.blender.org/studio/flamenco/internal/process"
 	"projects.blender.org/studio/flamenco/internal/upnp_ssdp"
 	"projects.blender.org/studio/flamenco/pkg/shaman"
 	"projects.blender.org/studio/flamenco/pkg/sysinfo"
@@ -181,7 +180,7 @@ func runFlamencoManager() bool {
 	// once it closes.
 	mainCtx, mainCtxCancel := context.WithCancel(context.Background())
 
-	installSignalHandler(mainCtxCancel)
+	process.InstallTerminationHandler(mainCtxCancel)
 
 	// Before doing anything new, clean up in case we made a mess in an earlier run.
 	taskStateMachine.CheckStuck(mainCtx)
@@ -348,19 +347,6 @@ func openDB(configService config.Service) *persistence.DB {
 	}
 
 	return persist
-}
-
-// installSignalHandler spawns a goroutine that handles incoming POSIX signals.
-func installSignalHandler(cancelFunc context.CancelFunc) {
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt)
-	signal.Notify(signals, syscall.SIGTERM)
-	go func() {
-		for signum := range signals {
-			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down")
-			cancelFunc()
-		}
-	}()
 }
 
 func makeAutoDiscoverable(urls []url.URL) *upnp_ssdp.Server {

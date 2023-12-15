@@ -6,9 +6,7 @@ import (
 	"context"
 	"flag"
 	"os"
-	"os/signal"
 	"runtime"
-	"syscall"
 	"time"
 
 	"github.com/mattn/go-colorable"
@@ -16,6 +14,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"projects.blender.org/studio/flamenco/internal/appinfo"
+	"projects.blender.org/studio/flamenco/internal/process"
 	"projects.blender.org/studio/flamenco/internal/stresser"
 )
 
@@ -43,15 +42,7 @@ func main() {
 	mainCtx, mainCtxCancel := context.WithCancel(context.Background())
 
 	// Handle Ctrl+C
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt)
-	signal.Notify(c, syscall.SIGTERM)
-	go func() {
-		for signum := range c {
-			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down.")
-			mainCtxCancel()
-		}
-	}()
+	process.InstallTerminationHandler(mainCtxCancel)
 
 	config := stresser.NewFakeConfig(cliArgs.workerID, cliArgs.secret)
 	client := stresser.GetFlamencoClient(mainCtx, config)

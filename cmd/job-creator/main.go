@@ -7,10 +7,7 @@ import (
 	"errors"
 	"flag"
 	"io/fs"
-	"os"
-	"os/signal"
 	"runtime"
-	"syscall"
 	"time"
 
 	"github.com/benbjohnson/clock"
@@ -22,6 +19,7 @@ import (
 	"projects.blender.org/studio/flamenco/internal/manager/config"
 	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
 	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/internal/process"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
@@ -82,7 +80,7 @@ func main() {
 	mainCtx, mainCtxCancel := context.WithCancel(context.Background())
 	defer mainCtxCancel()
 
-	installSignalHandler(mainCtxCancel)
+	process.InstallTerminationHandler(mainCtxCancel)
 
 	recompile(mainCtx, cliArgs.jobUUID, persist, compiler)
 }
@@ -245,17 +243,4 @@ func openDB(configService config.Service) *persistence.DB {
 	}
 
 	return persist
-}
-
-// installSignalHandler spawns a goroutine that handles incoming POSIX signals.
-func installSignalHandler(cancelFunc context.CancelFunc) {
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt)
-	signal.Notify(signals, syscall.SIGTERM)
-	go func() {
-		for signum := range signals {
-			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down")
-			cancelFunc()
-		}
-	}()
 }

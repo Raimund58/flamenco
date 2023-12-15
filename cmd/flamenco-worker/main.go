@@ -9,10 +9,8 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"os/signal"
 	"runtime"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/benbjohnson/clock"
@@ -21,6 +19,7 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"projects.blender.org/studio/flamenco/internal/appinfo"
+	"projects.blender.org/studio/flamenco/internal/process"
 	"projects.blender.org/studio/flamenco/internal/worker"
 	"projects.blender.org/studio/flamenco/internal/worker/cli_runner"
 	"projects.blender.org/studio/flamenco/pkg/sysinfo"
@@ -155,18 +154,10 @@ func main() {
 	w = worker.NewWorker(client, taskRunner)
 
 	// Handle Ctrl+C
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt)
-	signal.Notify(c, syscall.SIGTERM)
-	go func() {
-		for signum := range c {
-			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down.")
-
-			// Run the shutdown sequence in a goroutine, so that multiple Ctrl+C presses can be handled in parallel.
-			workerCtxCancel()
-			go shutdown()
-		}
-	}()
+	process.InstallTerminationHandler(func() {
+		workerCtxCancel()
+		go shutdown()
+	})
 
 	wg := sync.WaitGroup{}
 	wg.Add(1)
