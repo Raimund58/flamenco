@@ -48,6 +48,8 @@ var cliArgs struct {
 	manager  string
 	register bool
 
+	forcedShutdownTimeout time.Duration
+
 	restartExitCode int
 }
 
@@ -155,8 +157,9 @@ func main() {
 
 	// Handle Ctrl+C
 	process.InstallTerminationHandler(func() {
-		workerCtxCancel()
-		go shutdown()
+		w.ShutdownRequested(workerCtx)
+		// workerCtxCancel()
+		// go shutdown()
 	})
 
 	wg := sync.WaitGroup{}
@@ -199,12 +202,22 @@ func shutdown() {
 		close(done)
 	}()
 
+	var timeoutChan <-chan time.Time
+	if cliArgs.forcedShutdownTimeout > 0 {
+		timeoutChan = time.After(cliArgs.forcedShutdownTimeout)
+	}
+
 	select {
 	case <-done:
 		log.Debug().Msg("shutdown OK")
-	case <-time.After(20 * time.Second):
-		log.Error().Msg("shutdown forced, stopping process.")
-		os.Exit(-2)
+	case <-timeoutChan:
+		if timeoutChan != nil {
+			log.Error().Str("timeout", cliArgs.forcedShutdownTimeout.String()).Msg("shutdown forced, stopping process.")
+			os.Exit(-2)
+		} else {
+			log.Error().Msg("WUT WUT WUT")
+		}
+
 	}
 
 	log.Warn().Msg("shutdown complete, stopping process.")
@@ -237,6 +250,9 @@ func parseCliArgs() {
 
 	flag.IntVar(&cliArgs.restartExitCode, "restart-exit-code", 0,
 		"Mark this Worker as restartable. It will exit with this code to signify it needs to be restarted.")
+
+	flag.DurationVar(&cliArgs.forcedShutdownTimeout, "forced-shutdown-timeout", time.Second*20,
+		"Timeout from shutdown request after which the shutdown will be forced. Set to 0 to turn this feature off and rely on SIGKILL.")
 
 	flag.Parse()
 

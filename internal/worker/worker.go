@@ -63,6 +63,12 @@ func (w *Worker) Start(ctx context.Context, state api.WorkerStatus) {
 	w.changeState(ctx, state)
 }
 
+// ShutdownRequested informs the worker that it should finish work-in-progress and then terminate
+func (w *Worker) ShutdownRequested(ctx context.Context) {
+	log.Debug().Msg("worker will shut down once all in-progress work is complete.")
+	w.gotoStateOffline(ctx)
+}
+
 // Close gracefully shuts down the Worker.
 func (w *Worker) Close() {
 	log.Debug().Msg("worker gracefully shutting down")
