@@ -8,6 +8,7 @@ import (
 	"context"
 	"os/exec"
 	"regexp"
+	"slices"
 	"sync"
 
 	"github.com/google/shlex"
@@ -19,6 +20,8 @@ import (
 )
 
 var regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
+
+var writeMetadataToOutput = false
 
 type BlenderParameters struct {
 	exe        string   // Expansion of `{blender}`: the executable path defined by the Manager.
@@ -50,6 +53,10 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 			ce.processLineBlender(ctx, logger, taskID, line)
 		}
 	}()
+
+	if writeMetadataToOutput {
+		lineChannel <- "Task ID: " + taskID
+	}
 
 	// Run the subprocess.
 	subprocessErr := ce.cli.RunWithTextOutput(ctx,
@@ -139,6 +146,10 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 	if parameters.args, ok = cmdParameterAsStrings(cmd, "args"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")
 		return parameters, NewParameterInvalidError("args", cmd, "cannot convert to list of strings")
+	}
+
+	if slices.Contains(parameters.args, "--write-metadata-to-output") {
+		writeMetadataToOutput = true
 	}
 
 	// Split the exeArgs string into separate parts, and prepend them to `argsBefore`.
