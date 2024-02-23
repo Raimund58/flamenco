@@ -129,15 +129,17 @@ function authorCreateVideoTask(settings, renderDir) {
         return;
     }
 
-    const stem = path.stem(settings.blendfile).replace('.flamenco', '');
-    var outfile = path.join(renderDir, `${stem}-${settings.frames}.mp4`);
-    if (outfile.search(',') != -1) {
+    var frames = `${settings.frames}`;
+    if (frames.search(',') != -1) {
         // Get the first and last frame from the list
         const chunks = frameChunker(settings.frames, 1);
         const firstFrame = chunks[0];
         const lastFrame = chunks.slice(-1)[0];
-        outfile = path.join(renderDir, `${stem}-${firstFrame}-${lastFrame}.mp4`);
+        frames = `${firstFrame}-${lastFrame}`;
     }
+
+    const stem = path.stem(settings.blendfile).replace('.flamenco', '');
+    const outfile = path.join(renderDir, `${stem}-${frames}.mp4`);
     const outfileExt = needsPreviews ? ".jpg" : settings.image_file_extension;
 
     const task = author.Task('preview-video', 'ffmpeg');
