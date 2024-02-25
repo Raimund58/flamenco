@@ -1505,6 +1505,8 @@ components:
         - path_envvar
         # The input path was used as-is, as it points to an existing binary.
         - input_path
+        # The input path was found in the $FLAMENCO_BLENDER_PATH environment variable.
+        - env_variable
 
     WorkerRegistration:
       type: object
