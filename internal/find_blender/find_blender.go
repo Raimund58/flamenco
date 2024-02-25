@@ -53,8 +53,24 @@ func FileAssociation() (string, error) {
 }
 
 // EnvironmentVariable returns the full path of a Blender executable, by checking the environment.
-func EnvironmentVariable() string {
-	return os.Getenv(BlenderPathEnvVariable)
+func EnvironmentVariable() (string, string, error) {
+
+	// Check the environment for a full path
+	fullPath := os.Getenv(BlenderPathEnvVariable)
+	if fullPath == "" {
+		return BlenderPathEnvVariable, "", nil
+	}
+
+	// Make sure the path exists and is not a directory
+	stat, err := os.Stat(fullPath)
+	if err != nil {
+		return BlenderPathEnvVariable, fullPath, err
+	}
+	if stat.IsDir() {
+		return BlenderPathEnvVariable, fullPath, fmt.Errorf("Path from environment is a directory: %s", fullPath)
+	}
+
+	return BlenderPathEnvVariable, fullPath, nil
 }
 
 func CheckBlender(ctx context.Context, exename string) (CheckBlenderResult, error) {
@@ -66,10 +82,12 @@ func CheckBlender(ctx context.Context, exename string) (CheckBlenderResult, erro
 	}
 
 	// Check the environment for a full path
-	envFullPath := EnvironmentVariable()
+	_, envFullPath, err := EnvironmentVariable()
+	if err != nil {
+		return CheckBlenderResult{}, err
+	}
 	if envFullPath != "" {
-		// The full path was found in the environment, report the Blender version.
-		return getResultWithVersion(ctx, exename, envFullPath, api.BlenderPathSourceInputPath)
+		return getResultWithVersion(ctx, exename, envFullPath, api.BlenderPathSourceEnvVariable)
 	}
 
 	if exename == "" {

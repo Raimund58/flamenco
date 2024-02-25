@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"os"
+	"runtime"
 	"testing"
 
 	"github.com/golang/mock/gomock"
@@ -87,7 +88,10 @@ func TestCmdBlenderFromEnvironment(t *testing.T) {
 
 	ce, mocks := testCommandExecutor(t, mockCtrl)
 
-	envExe := `D:\Blender_3.2_stable\blender.exe`
+	// We pass this file as blender executable because it must exist
+	// envExe := `D:\Blender_3.2_stable\blender.exe`
+	_, myFilename, _, _ := runtime.Caller(0)
+	envExe := myFilename
 
 	err := os.Setenv(find_blender.BlenderPathEnvVariable, envExe)
 	assert.NoError(t, err, "Could not set blender executable in environment")
