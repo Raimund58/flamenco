@@ -48,6 +48,8 @@ const (
 
 // Defines values for BlenderPathSource.
 const (
+	BlenderPathSourceEnvVariable BlenderPathSource = "env_variable"
+
 	BlenderPathSourceFileAssociation BlenderPathSource = "file_association"
 
 	BlenderPathSourceInputPath BlenderPathSource = "input_path"

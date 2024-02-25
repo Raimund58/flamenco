@@ -40,6 +40,13 @@ export default class BlenderPathSource {
         "input_path" = "input_path";
 
     
+        /**
+         * value: "env_variable"
+         * @const
+         */
+        "env_variable" = "env_variable";
+
+    
 
     /**
     * Returns a <code>BlenderPathSource</code> enum value from a Javascript object name.
