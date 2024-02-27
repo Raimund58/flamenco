@@ -12,6 +12,7 @@
  */
 
 import ApiClient from '../ApiClient';
+import AvailableJobSettingEvalInfo from './AvailableJobSettingEvalInfo';
 import AvailableJobSettingSubtype from './AvailableJobSettingSubtype';
 import AvailableJobSettingType from './AvailableJobSettingType';
 import AvailableJobSettingVisibility from './AvailableJobSettingVisibility';
@@ -79,6 +80,9 @@ class AvailableJobSetting {
             if (data.hasOwnProperty('eval')) {
                 obj['eval'] = ApiClient.convertToType(data['eval'], 'String');
             }
+            if (data.hasOwnProperty('evalInfo')) {
+                obj['evalInfo'] = AvailableJobSettingEvalInfo.constructFromObject(data['evalInfo']);
+            }
             if (data.hasOwnProperty('visible')) {
                 obj['visible'] = AvailableJobSettingVisibility.constructFromObject(data['visible']);
             }
@@ -140,6 +144,11 @@ AvailableJobSetting.prototype['default'] = undefined;
  * @member {String} eval
  */
 AvailableJobSetting.prototype['eval'] = undefined;
+
+/**
+ * @member {module:model/AvailableJobSettingEvalInfo} evalInfo
+ */
+AvailableJobSetting.prototype['evalInfo'] = undefined;
 
 /**
  * @member {module:model/AvailableJobSettingVisibility} visible

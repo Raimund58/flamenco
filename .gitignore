@@ -5,6 +5,7 @@
 *.db
 *.blend[0-9]
 *.flamenco.blend
+.env
 
 /flamenco-manager
 /flamenco-worker
@@ -12,11 +13,13 @@
 /flamenco-worker_race
 /shaman-checkout-id-setter
 /stresser
+/job-creator
 /addon-packer
 flamenco-manager.yaml
 flamenco-worker.yaml
 flamenco-worker-credentials.yaml
 node_modules/
+/vendor/
 
 # Directory for custom job compiler scripts:
 /scripts/
@@ -45,3 +48,5 @@ web/project-website/resources/_gen/
 
 # IDE related stuff
 *.DS_Store
+.vscode/settings.json
+.vscode/launch.json

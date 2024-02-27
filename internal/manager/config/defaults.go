@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"time"
 
-	shaman_config "git.blender.org/flamenco/pkg/shaman/config"
+	shaman_config "projects.blender.org/studio/flamenco/pkg/shaman/config"
 )
 
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -16,10 +16,11 @@ var defaultConfig = Conf{
 	Base: Base{
 		Meta: ConfMeta{Version: latestConfigVersion},
 
-		ManagerName: "Flamenco Manager",
+		ManagerName: "Flamenco",
 		Listen:      ":8080",
 		// ListenHTTPS:   ":8433",
 		DatabaseDSN:             "flamenco-manager.sqlite",
+		DBIntegrityCheck:        1 * time.Hour,
 		SSDPDiscovery:           true,
 		LocalManagerStoragePath: "./flamenco-manager-storage",
 		SharedStoragePath:       "", // Empty string means "first run", and should trigger the config setup assistant.

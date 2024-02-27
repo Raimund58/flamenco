@@ -8,15 +8,17 @@ import (
 	"net/http"
 	"os"
 	"testing"
+	"time"
 
-	"git.blender.org/flamenco/internal/manager/config"
-	"git.blender.org/flamenco/internal/manager/job_compilers"
-	"git.blender.org/flamenco/internal/manager/last_rendered"
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/pkg/moremock"
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"projects.blender.org/studio/flamenco/internal/manager/config"
+	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
+	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/moremock"
 )
 
 func ptr[T any](value T) *T {
@@ -72,7 +74,7 @@ func TestSubmitJobWithoutSettings(t *testing.T) {
 	mf.persistence.EXPECT().FetchJob(gomock.Any(), queuedJob.JobID).Return(&dbJob, nil)
 
 	// Expect the new job to be broadcast.
-	jobUpdate := api.SocketIOJobUpdate{
+	jobUpdate := api.EventJobUpdate{
 		Id:       dbJob.UUID,
 		Name:     &dbJob.Name,
 		Priority: dbJob.Priority,
@@ -161,7 +163,7 @@ func TestSubmitJobWithSettings(t *testing.T) {
 	mf.persistence.EXPECT().FetchJob(gomock.Any(), queuedJob.JobID).Return(&dbJob, nil)
 
 	// Expect the new job to be broadcast.
-	jobUpdate := api.SocketIOJobUpdate{
+	jobUpdate := api.EventJobUpdate{
 		Id:       dbJob.UUID,
 		Name:     &dbJob.Name,
 		Priority: dbJob.Priority,
@@ -302,7 +304,7 @@ func TestSubmitJobWithShamanCheckoutID(t *testing.T) {
 	mf.persistence.EXPECT().FetchJob(gomock.Any(), queuedJob.JobID).Return(&dbJob, nil)
 
 	// Expect the new job to be broadcast.
-	jobUpdate := api.SocketIOJobUpdate{
+	jobUpdate := api.EventJobUpdate{
 		Id:       dbJob.UUID,
 		Name:     &dbJob.Name,
 		Priority: dbJob.Priority,
@@ -317,6 +319,103 @@ func TestSubmitJobWithShamanCheckoutID(t *testing.T) {
 	requestWorkerStore(echoCtx, &worker)
 	err := mf.flamenco.SubmitJob(echoCtx)
 	assert.NoError(t, err)
+}
+
+func TestSubmitJobWithWorkerTag(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	mf := newMockedFlamenco(mockCtrl)
+	worker := testWorker()
+
+	workerTagUUID := "04435762-9dc8-4f13-80b7-643a6fa5b6fd"
+	tag := persistence.WorkerTag{
+		Model:       persistence.Model{ID: 47},
+		UUID:        workerTagUUID,
+		Name:        "first tag",
+		Description: "my first tag",
+	}
+
+	submittedJob := api.SubmittedJob{
+		Name:              "поднео посао",
+		Type:              "test",
+		Priority:          50,
+		SubmitterPlatform: worker.Platform,
+		WorkerTag:         &workerTagUUID,
+	}
+
+	mf.expectConvertTwoWayVariables(t,
+		config.VariableAudienceWorkers,
+		config.VariablePlatform(worker.Platform),
+		map[string]string{},
+	)
+
+	// Expect the job compiler to be called.
+	authoredJob := job_compilers.AuthoredJob{
+		JobID:         "afc47568-bd9d-4368-8016-e91d945db36d",
+		WorkerTagUUID: workerTagUUID,
+
+		Name:     submittedJob.Name,
+		JobType:  submittedJob.Type,
+		Priority: submittedJob.Priority,
+		Status:   api.JobStatusUnderConstruction,
+		Created:  mf.clock.Now(),
+	}
+	mf.jobCompiler.EXPECT().Compile(gomock.Any(), submittedJob).Return(&authoredJob, nil)
+
+	// Expect the job to be saved with 'queued' status:
+	queuedJob := authoredJob
+	queuedJob.Status = api.JobStatusQueued
+	mf.persistence.EXPECT().StoreAuthoredJob(gomock.Any(), queuedJob).Return(nil)
+
+	// Expect the job to be fetched from the database again:
+	dbJob := persistence.Job{
+		Model: persistence.Model{
+			ID:        47,
+			CreatedAt: mf.clock.Now(),
+			UpdatedAt: mf.clock.Now(),
+		},
+		UUID:     queuedJob.JobID,
+		Name:     queuedJob.Name,
+		JobType:  queuedJob.JobType,
+		Priority: queuedJob.Priority,
+		Status:   queuedJob.Status,
+		Settings: persistence.StringInterfaceMap{},
+		Metadata: persistence.StringStringMap{},
+
+		WorkerTagID: &tag.ID,
+		WorkerTag:   &tag,
+	}
+	mf.persistence.EXPECT().FetchJob(gomock.Any(), queuedJob.JobID).Return(&dbJob, nil)
+
+	// Expect the new job to be broadcast.
+	jobUpdate := api.EventJobUpdate{
+		Id:       dbJob.UUID,
+		Name:     &dbJob.Name,
+		Priority: dbJob.Priority,
+		Status:   dbJob.Status,
+		Type:     dbJob.JobType,
+		Updated:  dbJob.UpdatedAt,
+	}
+	mf.broadcaster.EXPECT().BroadcastNewJob(jobUpdate)
+
+	// Do the call.
+	echoCtx := mf.prepareMockedJSONRequest(submittedJob)
+	requestWorkerStore(echoCtx, &worker)
+	require.NoError(t, mf.flamenco.SubmitJob(echoCtx))
+
+	submittedJob.Metadata = new(api.JobMetadata)
+	submittedJob.Settings = new(api.JobSettings)
+	submittedJob.SubmitterPlatform = "" // Not persisted in the database.
+	assertResponseJSON(t, echoCtx, http.StatusOK, api.Job{
+		SubmittedJob:      submittedJob,
+		Id:                dbJob.UUID,
+		Created:           dbJob.CreatedAt,
+		Updated:           dbJob.UpdatedAt,
+		DeleteRequestedAt: nil,
+		Activity:          "",
+		Status:            api.JobStatusQueued,
+	})
 }
 
 func TestGetJobTypeHappy(t *testing.T) {
@@ -524,7 +623,7 @@ func TestSetJobPrio(t *testing.T) {
 	mf.persistence.EXPECT().SaveJobPriority(gomock.Not(ctx), &jobWithNewPrio)
 
 	// Expect the change to be broadcast over SocketIO.
-	expectUpdate := api.SocketIOJobUpdate{
+	expectUpdate := api.EventJobUpdate{
 		Id:           dbJob.UUID,
 		Name:         &dbJob.Name,
 		RefreshTasks: false,
@@ -831,4 +930,55 @@ func TestDeleteJob(t *testing.T) {
 	assert.NoError(t, err)
 
 	assertResponseNoContent(t, echoCtx)
+}
+
+func TestDeleteJobMass(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	mf := newMockedFlamenco(mockCtrl)
+
+	withFracionalSecs, err := time.Parse(time.RFC3339Nano, "2023-12-01T09:17:34.275+02:00")
+	require.NoError(t, err)
+
+	roundedUp, err := time.Parse(time.RFC3339Nano, "2023-12-01T09:17:35+02:00")
+	require.NoError(t, err)
+
+	body := api.DeleteJobMassJSONBody{
+		LastUpdatedMax: &withFracionalSecs,
+	}
+
+	{ // Happy flow.
+		echoCtx := mf.prepareMockedJSONRequest(body)
+		mf.jobDeleter.EXPECT().QueueMassJobDeletion(gomock.Any(), roundedUp.UTC())
+
+		err := mf.flamenco.DeleteJobMass(echoCtx)
+		require.NoError(t, err)
+
+		assertResponseNoContent(t, echoCtx)
+	}
+
+	{ // No jobs found.
+		echoCtx := mf.prepareMockedJSONRequest(body)
+		mf.jobDeleter.EXPECT().QueueMassJobDeletion(gomock.Any(), roundedUp.UTC()).
+			Return(persistence.ErrJobNotFound)
+
+		err := mf.flamenco.DeleteJobMass(echoCtx)
+		require.NoError(t, err)
+
+		assertResponseAPIError(t, echoCtx,
+			http.StatusRequestedRangeNotSatisfiable,
+			"no jobs modified before timestamp")
+	}
+}
+
+func TestTimestampRoundUp(t *testing.T) {
+	withFracionalSecs, err := time.Parse(time.RFC3339Nano, "2023-12-01T09:17:34.275+00:00")
+	require.NoError(t, err)
+
+	roundedUp, err := time.Parse(time.RFC3339Nano, "2023-12-01T09:17:35+00:00")
+	require.NoError(t, err)
+
+	assert.Equal(t, roundedUp, timestampRoundUp(withFracionalSecs))
+	assert.Equal(t, roundedUp, timestampRoundUp(roundedUp))
 }

@@ -5,9 +5,9 @@ package timeout_checker
 import (
 	"context"
 
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/pkg/api"
 	"github.com/rs/zerolog/log"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 func (ttc *TimeoutChecker) checkWorkers(ctx context.Context) {
@@ -60,7 +60,7 @@ func (ttc *TimeoutChecker) timeoutWorker(ctx context.Context, worker *persistenc
 	}
 
 	// Broadcast worker change via SocketIO
-	ttc.broadcaster.BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	ttc.broadcaster.BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           worker.Name,
 		PreviousStatus: &prevStatus,

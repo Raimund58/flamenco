@@ -1,25 +1,45 @@
 <template>
   <div class="col col-1">
-    <jobs-table ref="jobsTable" :activeJobID="jobID" @tableRowClicked="onTableJobClicked"
+    <jobs-table
+      ref="jobsTable"
+      :activeJobID="jobID"
+      @tableRowClicked="onTableJobClicked"
       @activeJobDeleted="onActiveJobDeleted" />
   </div>
   <div class="col col-2 job-details-column" id="col-job-details">
     <get-the-addon v-if="jobs.isJobless" />
     <template v-else>
-      <job-details ref="jobDetails" :jobData="jobs.activeJob" @reshuffled="_recalcTasksTableHeight" />
-      <tasks-table v-if="hasJobData" ref="tasksTable" :jobID="jobID" :taskID="taskID"
+      <job-details
+        ref="jobDetails"
+        :jobData="jobs.activeJob"
+        @reshuffled="_recalcTasksTableHeight" />
+      <tasks-table
+        v-if="hasJobData"
+        ref="tasksTable"
+        :jobID="jobID"
+        :taskID="taskID"
         @tableRowClicked="onTableTaskClicked" />
     </template>
   </div>
   <div class="col col-3">
-    <task-details v-if="hasJobData" :taskData="tasks.activeTask" @showTaskLogTail="showTaskLogTail" />
+    <task-details
+      v-if="hasJobData"
+      :taskData="tasks.activeTask"
+      @showTaskLogTail="showTaskLogTail" />
   </div>
 
   <footer class="app-footer" v-if="!showFooterPopup" @click="showFooterPopup = true">
     <notification-bar />
     <div class="app-footer-expand">
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round">
         <line x1="12" y1="19" x2="12" y2="5"></line>
         <polyline points="5 12 12 5 19 12"></polyline>
       </svg>
@@ -27,9 +47,17 @@
   </footer>
   <footer-popup v-if="showFooterPopup" ref="footerPopup" @clickClose="showFooterPopup = false" />
 
-  <update-listener ref="updateListener" mainSubscription="allJobs" :subscribedJobID="jobID" :subscribedTaskID="taskID"
-    @jobUpdate="onSioJobUpdate" @taskUpdate="onSioTaskUpdate" @taskLogUpdate="onSioTaskLogUpdate"
-    @lastRenderedUpdate="onSioLastRenderedUpdate" @message="onChatMessage" @sioReconnected="onSIOReconnected"
+  <update-listener
+    ref="updateListener"
+    mainSubscription="allJobs"
+    :subscribedJobID="jobID"
+    :subscribedTaskID="taskID"
+    @jobUpdate="onSioJobUpdate"
+    @taskUpdate="onSioTaskUpdate"
+    @taskLogUpdate="onSioTaskLogUpdate"
+    @lastRenderedUpdate="onSioLastRenderedUpdate"
+    @message="onChatMessage"
+    @sioReconnected="onSIOReconnected"
     @sioDisconnected="onSIODisconnected" />
 </template>
 
@@ -37,22 +65,22 @@
 import * as API from '@/manager-api';
 import { useJobs } from '@/stores/jobs';
 import { useTasks } from '@/stores/tasks';
-import { useNotifs } from '@/stores/notifications'
-import { useTaskLog } from '@/stores/tasklog'
-import { getAPIClient } from "@/api-client";
+import { useNotifs } from '@/stores/notifications';
+import { useTaskLog } from '@/stores/tasklog';
+import { getAPIClient } from '@/api-client';
 
-import FooterPopup from '@/components/footer/FooterPopup.vue'
-import GetTheAddon from '@/components/GetTheAddon.vue'
-import JobDetails from '@/components/jobs/JobDetails.vue'
-import JobsTable from '@/components/jobs/JobsTable.vue'
-import NotificationBar from '@/components/footer/NotificationBar.vue'
-import TaskDetails from '@/components/jobs/TaskDetails.vue'
-import TasksTable from '@/components/jobs/TasksTable.vue'
-import UpdateListener from '@/components/UpdateListener.vue'
+import FooterPopup from '@/components/footer/FooterPopup.vue';
+import GetTheAddon from '@/components/GetTheAddon.vue';
+import JobDetails from '@/components/jobs/JobDetails.vue';
+import JobsTable from '@/components/jobs/JobsTable.vue';
+import NotificationBar from '@/components/footer/NotificationBar.vue';
+import TaskDetails from '@/components/jobs/TaskDetails.vue';
+import TasksTable from '@/components/jobs/TasksTable.vue';
+import UpdateListener from '@/components/UpdateListener.vue';
 
 export default {
   name: 'JobsView',
-  props: ["jobID", "taskID"], // provided by Vue Router.
+  props: ['jobID', 'taskID'], // provided by Vue Router.
   components: {
     FooterPopup,
     GetTheAddon,
@@ -70,7 +98,7 @@ export default {
     tasks: useTasks(),
     notifs: useNotifs(),
     taskLog: useTaskLog(),
-    showFooterPopup: !!localStorage.getItem("footer-popover-visible"),
+    showFooterPopup: !!localStorage.getItem('footer-popover-visible'),
   }),
   computed: {
     hasJobData() {
@@ -90,10 +118,10 @@ export default {
     this._fetchJob(this.jobID);
     this._fetchTask(this.taskID);
 
-    window.addEventListener("resize", this._recalcTasksTableHeight);
+    window.addEventListener('resize', this._recalcTasksTableHeight);
   },
   unmounted() {
-    window.removeEventListener("resize", this._recalcTasksTableHeight);
+    window.removeEventListener('resize', this._recalcTasksTableHeight);
   },
   watch: {
     jobID(newJobID, oldJobID) {
@@ -103,8 +131,8 @@ export default {
       this._fetchTask(newTaskID);
     },
     showFooterPopup(shown) {
-      if (shown) localStorage.setItem("footer-popover-visible", "true");
-      else localStorage.removeItem("footer-popover-visible");
+      if (shown) localStorage.setItem('footer-popover-visible', 'true');
+      else localStorage.removeItem('footer-popover-visible');
       this._recalcTasksTableHeight();
     },
   },
@@ -122,26 +150,25 @@ export default {
     },
 
     onSelectedTaskChanged(taskSummary) {
-      if (!taskSummary) { // There is no active task.
+      if (!taskSummary) {
+        // There is no active task.
         this.tasks.deselectAllTasks();
         return;
       }
 
       const jobsAPI = new API.JobsApi(getAPIClient());
-      jobsAPI.fetchTask(taskSummary.id)
-        .then((task) => {
-          this.tasks.setActiveTask(task);
-          // Forward the full task to Tabulator, so that that gets updated too.
-          if (this.$refs.tasksTable)
-            this.$refs.tasksTable.processTaskUpdate(task);
-        });
+      jobsAPI.fetchTask(taskSummary.id).then((task) => {
+        this.tasks.setActiveTask(task);
+        // Forward the full task to Tabulator, so that that gets updated too.
+        if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
+      });
     },
 
     showTaskLogTail() {
       this.showFooterPopup = true;
       this.$nextTick(() => {
         this.$refs.footerPopup.showTaskLogTail();
-      })
+      });
     },
 
     // SocketIO data event handlers:
@@ -158,27 +185,24 @@ export default {
 
       this._fetchJob(this.jobID);
       if (jobUpdate.refresh_tasks) {
-        if (this.$refs.tasksTable)
-          this.$refs.tasksTable.fetchTasks();
+        if (this.$refs.tasksTable) this.$refs.tasksTable.fetchTasks();
         this._fetchTask(this.taskID);
       }
     },
 
     /**
      * Event handler for SocketIO task updates.
-     * @param {API.SocketIOTaskUpdate} taskUpdate
+     * @param {API.EventTaskUpdate} taskUpdate
      */
     onSioTaskUpdate(taskUpdate) {
-      if (this.$refs.tasksTable)
-        this.$refs.tasksTable.processTaskUpdate(taskUpdate);
-      if (this.taskID == taskUpdate.id)
-        this._fetchTask(this.taskID);
+      if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(taskUpdate);
+      if (this.taskID == taskUpdate.id) this._fetchTask(this.taskID);
       this.notifs.addTaskUpdate(taskUpdate);
     },
 
     /**
      * Event handler for SocketIO task log updates.
-     * @param {API.SocketIOTaskLogUpdate} taskLogUpdate
+     * @param {API.EventTaskLogUpdate} taskLogUpdate
      */
     onSioTaskLogUpdate(taskLogUpdate) {
       this.taskLog.addTaskLogUpdate(taskLogUpdate);
@@ -186,7 +210,7 @@ export default {
 
     /**
      * Event handler for SocketIO "last-rendered" updates.
-     * @param {API.SocketIOLastRenderedUpdate} lastRenderedUpdate
+     * @param {API.EventLastRenderedUpdate} lastRenderedUpdate
      */
     onSioLastRenderedUpdate(lastRenderedUpdate) {
       this.$refs.jobDetails.refreshLastRenderedImage(lastRenderedUpdate);
@@ -226,7 +250,8 @@ export default {
       }
 
       const jobsAPI = new API.JobsApi(getAPIClient());
-      return jobsAPI.fetchJob(jobID)
+      return jobsAPI
+        .fetchJob(jobID)
         .then((job) => {
           this.jobs.setActiveJob(job);
           // Forward the full job to Tabulator, so that that gets updated too.
@@ -240,8 +265,7 @@ export default {
             return;
           }
           console.log(`Unable to fetch job ${jobID}:`, err);
-        })
-        ;
+        });
     },
 
     /**
@@ -255,28 +279,24 @@ export default {
       }
 
       const jobsAPI = new API.JobsApi(getAPIClient());
-      return jobsAPI.fetchTask(taskID)
-        .then((task) => {
-          this.tasks.setActiveTask(task);
-          // Forward the full task to Tabulator, so that that gets updated too.\
-          if (this.$refs.tasksTable)
-            this.$refs.tasksTable.processTaskUpdate(task);
-        });
+      return jobsAPI.fetchTask(taskID).then((task) => {
+        this.tasks.setActiveTask(task);
+        // Forward the full task to Tabulator, so that that gets updated too.\
+        if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
+      });
     },
 
     onChatMessage(message) {
-      console.log("chat message received:", message);
+      console.log('chat message received:', message);
       this.messages.push(`${message.text}`);
     },
 
     // SocketIO connection event handlers:
     onSIOReconnected() {
       this.$refs.jobsTable.onReconnected();
-      if (this.$refs.tasksTable)
-        this.$refs.tasksTable.onReconnected();
+      if (this.$refs.tasksTable) this.$refs.tasksTable.onReconnected();
     },
-    onSIODisconnected(reason) {
-    },
+    onSIODisconnected(reason) {},
 
     _recalcTasksTableHeight() {
       if (!this.$refs.tasksTable) return;
@@ -284,7 +304,7 @@ export default {
       this.$nextTick(this.$refs.tasksTable.recalcTableHeight);
     },
   },
-}
+};
 </script>
 
 <style scoped>

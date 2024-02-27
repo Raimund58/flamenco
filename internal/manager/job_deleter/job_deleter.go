@@ -16,12 +16,12 @@ import (
 	"fmt"
 	"time"
 
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/internal/manager/webupdates"
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/pkg/shaman"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/shaman"
 )
 
 // jobDeletionQueueSize determines how many job deletion requests can be kept in
@@ -76,7 +76,7 @@ func (s *Service) QueueJobDeletion(ctx context.Context, job *persistence.Job) er
 	}
 
 	// Broadcast that this job was queued for deleted.
-	jobUpdate := webupdates.NewJobUpdate(job)
+	jobUpdate := eventbus.NewJobUpdate(job)
 	s.changeBroadcaster.BroadcastJobUpdate(jobUpdate)
 
 	// Let the Run() goroutine know this job is ready for deletion.
@@ -87,6 +87,50 @@ func (s *Service) QueueJobDeletion(ctx context.Context, job *persistence.Job) er
 		logger.Debug().Msg("job deleter: job deletion queue is full")
 	}
 	return nil
+}
+
+func (s *Service) QueueMassJobDeletion(ctx context.Context, lastUpdatedMax time.Time) error {
+	logger := log.With().Time("lastUpdatedMax", lastUpdatedMax).Logger()
+
+	uuids, err := s.persist.RequestJobMassDeletion(ctx, lastUpdatedMax)
+	if err != nil {
+		return fmt.Errorf("requesting mass job deletion: %w", err)
+	}
+
+	logger.Info().
+		Int("numjobs", len(uuids)).
+		Msg("job deleter: queueing multiple jobs for deletion")
+
+	// Do the poking of the job deleter, and broadcasting of the job deletion, in
+	// the background. The main work is done, and the rest can be done asynchronously.
+	bgCtx := context.Background()
+	go s.broadcastAndQueueMassJobDeletion(bgCtx, uuids, logger)
+
+	return nil
+}
+
+func (s *Service) broadcastAndQueueMassJobDeletion(ctx context.Context, jobUUIDs []string, logger zerolog.Logger) {
+	for _, uuid := range jobUUIDs {
+		// Let the Run() goroutine know this job is ready for deletion.
+		select {
+		case s.queue <- uuid:
+			logger.Debug().Msg("job deleter: job succesfully queued for deletion")
+		case <-time.After(100 * time.Millisecond):
+			logger.Trace().Msg("job deleter: job deletion queue is full")
+		}
+
+		// Broadcast that the jobs were queued for deletion.
+		job, err := s.persist.FetchJob(ctx, uuid)
+		if err != nil {
+			logger.Debug().
+				Str("uuid", uuid).
+				Err(err).
+				Msg("job deleter: unable to fetch job to send updates")
+			continue
+		}
+		jobUpdate := eventbus.NewJobUpdate(job)
+		s.changeBroadcaster.BroadcastJobUpdate(jobUpdate)
+	}
 }
 
 func (s *Service) WhatWouldBeDeleted(job *persistence.Job) api.JobDeletionInfo {
@@ -174,13 +218,18 @@ func (s *Service) deleteJob(ctx context.Context, jobUUID string) error {
 	// "was deleted" flag, because there's nothing else left. And I don't want to
 	// do a full database query for something we'll delete anyway.
 	wasDeleted := true
-	jobUpdate := api.SocketIOJobUpdate{
+	jobUpdate := api.EventJobUpdate{
 		Id:         jobUUID,
 		WasDeleted: &wasDeleted,
 	}
 	s.changeBroadcaster.BroadcastJobUpdate(jobUpdate)
 
 	logger.Info().Msg("job deleter: job removal complete")
+
+	// Request a consistency check on the database. In the past there have been
+	// some issues after deleting a job.
+	s.persist.RequestIntegrityCheck()
+
 	return nil
 }
 

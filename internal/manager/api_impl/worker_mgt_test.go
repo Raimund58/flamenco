@@ -10,9 +10,10 @@ import (
 
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 func TestFetchWorkers(t *testing.T) {
@@ -164,7 +165,7 @@ func TestDeleteWorker(t *testing.T) {
 	mf.persistence.EXPECT().DeleteWorker(gomock.Any(), workerUUID).Return(nil)
 
 	mockedNow := mf.clock.Now()
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		DeletedAt: &mockedNow,
 		Id:        worker.UUID,
 		Name:      worker.Name,
@@ -196,7 +197,7 @@ func TestRequestWorkerStatusChange(t *testing.T) {
 	mf.persistence.EXPECT().SaveWorker(gomock.Any(), &savedWorker).Return(nil)
 
 	// Expect a broadcast of the change
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:      worker.UUID,
 		Name:    worker.Name,
 		Status:  prevStatus,
@@ -240,7 +241,7 @@ func TestRequestWorkerStatusChangeRevert(t *testing.T) {
 	mf.persistence.EXPECT().SaveWorker(gomock.Any(), &savedWorker).Return(nil)
 
 	// Expect a broadcast of the change
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:           worker.UUID,
 		Name:         worker.Name,
 		Status:       currentStatus,
@@ -260,3 +261,119 @@ func TestRequestWorkerStatusChangeRevert(t *testing.T) {
 	assert.NoError(t, err)
 	assertResponseNoContent(t, echo)
 }
+
+func TestWorkerTagCRUDHappyFlow(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	mf := newMockedFlamenco(mockCtrl)
+
+	// Create a tag.
+	UUID := "18d9234e-5135-458f-a1ba-a350c3d4e837"
+	apiTag := api.WorkerTag{
+		Id:          &UUID,
+		Name:        "ʻO nā manu ʻino",
+		Description: ptr("Ke aloha"),
+	}
+	expectDBTag := persistence.WorkerTag{
+		UUID:        UUID,
+		Name:        apiTag.Name,
+		Description: *apiTag.Description,
+	}
+	mf.persistence.EXPECT().CreateWorkerTag(gomock.Any(), &expectDBTag)
+	mf.broadcaster.EXPECT().BroadcastNewWorkerTag(api.EventWorkerTagUpdate{
+		Tag: apiTag,
+	})
+	echo := mf.prepareMockedJSONRequest(apiTag)
+	require.NoError(t, mf.flamenco.CreateWorkerTag(echo))
+	assertResponseJSON(t, echo, http.StatusOK, &apiTag)
+
+	// Fetch the tag
+	mf.persistence.EXPECT().FetchWorkerTag(gomock.Any(), UUID).Return(&expectDBTag, nil)
+	echo = mf.prepareMockedRequest(nil)
+	require.NoError(t, mf.flamenco.FetchWorkerTag(echo, UUID))
+	assertResponseJSON(t, echo, http.StatusOK, &apiTag)
+
+	// Update & save.
+	newUUID := "60442762-83d3-4fc3-bf75-6ab5799cdbaa"
+	newAPITag := api.WorkerTag{
+		Id:   &newUUID, // Intentionally change the UUID. This should just be ignored.
+		Name: "updated name",
+	}
+	expectNewDBTag := persistence.WorkerTag{
+		UUID:        UUID,
+		Name:        newAPITag.Name,
+		Description: *apiTag.Description, // Not mentioning new description should keep old one.
+	}
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
+		Tag: api.WorkerTag{
+			Id:          &UUID,
+			Name:        newAPITag.Name,
+			Description: apiTag.Description,
+		},
+	})
+	mf.persistence.EXPECT().FetchWorkerTag(gomock.Any(), UUID).Return(&expectDBTag, nil)
+	mf.persistence.EXPECT().SaveWorkerTag(gomock.Any(), &expectNewDBTag)
+	echo = mf.prepareMockedJSONRequest(newAPITag)
+	require.NoError(t, mf.flamenco.UpdateWorkerTag(echo, UUID))
+	assertResponseNoContent(t, echo)
+
+	// Update both description + name & save.
+	newAPITag = api.WorkerTag{
+		Name:        "updated name",
+		Description: ptr(""),
+	}
+	expectNewDBTag = persistence.WorkerTag{
+		UUID:        UUID,
+		Name:        newAPITag.Name,
+		Description: "",
+	}
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
+		Tag: api.WorkerTag{
+			Id:          &UUID,
+			Name:        newAPITag.Name,
+			Description: newAPITag.Description,
+		},
+	})
+	mf.persistence.EXPECT().FetchWorkerTag(gomock.Any(), UUID).Return(&expectDBTag, nil)
+	mf.persistence.EXPECT().SaveWorkerTag(gomock.Any(), &expectNewDBTag)
+	echo = mf.prepareMockedJSONRequest(newAPITag)
+	require.NoError(t, mf.flamenco.UpdateWorkerTag(echo, UUID))
+	assertResponseNoContent(t, echo)
+
+	// Update both description + name & save.
+	newAPITag = api.WorkerTag{
+		Name:        "updated name",
+		Description: ptr("New Description"),
+	}
+	expectNewDBTag = persistence.WorkerTag{
+		UUID:        UUID,
+		Name:        newAPITag.Name,
+		Description: *newAPITag.Description,
+	}
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
+		Tag: api.WorkerTag{
+			Id:          &UUID,
+			Name:        newAPITag.Name,
+			Description: newAPITag.Description,
+		},
+	})
+	mf.persistence.EXPECT().FetchWorkerTag(gomock.Any(), UUID).Return(&expectDBTag, nil)
+	mf.persistence.EXPECT().SaveWorkerTag(gomock.Any(), &expectNewDBTag)
+	echo = mf.prepareMockedJSONRequest(newAPITag)
+	require.NoError(t, mf.flamenco.UpdateWorkerTag(echo, UUID))
+	assertResponseNoContent(t, echo)
+
+	// Delete.
+	mf.persistence.EXPECT().FetchWorkerTag(gomock.Any(), UUID).Return(&expectDBTag, nil)
+	mf.persistence.EXPECT().DeleteWorkerTag(gomock.Any(), UUID)
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
+		Tag:        api.WorkerTag{Id: &UUID},
+		WasDeleted: ptr(true),
+	})
+	echo = mf.prepareMockedJSONRequest(newAPITag)
+	require.NoError(t, mf.flamenco.DeleteWorkerTag(echo, UUID))
+	assertResponseNoContent(t, echo)
+}
+
+// TODO: add test for creation of already-existing tag.

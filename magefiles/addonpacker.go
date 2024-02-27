@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"git.blender.org/flamenco/internal/appinfo"
+	"projects.blender.org/studio/flamenco/internal/appinfo"
 )
 
 func packAddon(filename string) error {

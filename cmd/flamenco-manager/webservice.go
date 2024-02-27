@@ -19,20 +19,20 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/ziflex/lecho/v3"
 
-	"git.blender.org/flamenco/internal/manager/api_impl"
-	"git.blender.org/flamenco/internal/manager/local_storage"
-	"git.blender.org/flamenco/internal/manager/swagger_ui"
-	"git.blender.org/flamenco/internal/manager/webupdates"
-	"git.blender.org/flamenco/internal/upnp_ssdp"
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/web"
+	"projects.blender.org/studio/flamenco/internal/manager/api_impl"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/local_storage"
+	"projects.blender.org/studio/flamenco/internal/manager/swagger_ui"
+	"projects.blender.org/studio/flamenco/internal/upnp_ssdp"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/web"
 )
 
 func buildWebService(
 	flamenco api.ServerInterface,
 	persist api_impl.PersistenceService,
 	ssdp *upnp_ssdp.Server,
-	webUpdater *webupdates.BiDirComms,
+	socketio *eventbus.SocketIOForwarder,
 	ownURLs []url.URL,
 	localStorage local_storage.StorageInfo,
 ) *echo.Echo {
@@ -112,7 +112,7 @@ func buildWebService(
 
 	// Register routes.
 	api.RegisterHandlers(e, flamenco)
-	webUpdater.RegisterHandlers(e)
+	socketio.RegisterHandlers(e)
 	swagger_ui.RegisterSwaggerUIStaticFiles(e)
 	e.GET("/api/v3/openapi3.json", func(c echo.Context) error {
 		return c.JSON(http.StatusOK, swagger)
@@ -136,7 +136,11 @@ func buildWebService(
 	})
 
 	// Serve the Blender add-on. It's contained in the static files of the webapp.
-	e.GET("/flamenco3-addon.zip", echo.WrapHandler(webAppHandler))
+	e.GET("/flamenco-addon.zip", echo.WrapHandler(webAppHandler))
+	e.GET("/flamenco3-addon.zip", func(c echo.Context) error {
+		return c.Redirect(http.StatusPermanentRedirect, "/flamenco-addon.zip")
+	})
+
 	// The favicons are also in the static files of the webapp.
 	e.GET("/favicon.png", echo.WrapHandler(webAppHandler))
 	e.GET("/favicon.ico", echo.WrapHandler(webAppHandler))

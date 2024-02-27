@@ -34,11 +34,13 @@ def lazy_import():
     from flamenco.manager.model.worker_status import WorkerStatus
     from flamenco.manager.model.worker_status_change_request import WorkerStatusChangeRequest
     from flamenco.manager.model.worker_summary import WorkerSummary
+    from flamenco.manager.model.worker_tag import WorkerTag
     from flamenco.manager.model.worker_task import WorkerTask
     globals()['WorkerAllOf'] = WorkerAllOf
     globals()['WorkerStatus'] = WorkerStatus
     globals()['WorkerStatusChangeRequest'] = WorkerStatusChangeRequest
     globals()['WorkerSummary'] = WorkerSummary
+    globals()['WorkerTag'] = WorkerTag
     globals()['WorkerTask'] = WorkerTask
 
 
@@ -99,12 +101,14 @@ class Worker(ModelComposed):
             'name': (str,),  # noqa: E501
             'status': (WorkerStatus,),  # noqa: E501
             'version': (str,),  # noqa: E501
+            'can_restart': (bool,),  # noqa: E501
             'ip_address': (str,),  # noqa: E501
             'platform': (str,),  # noqa: E501
             'supported_task_types': ([str],),  # noqa: E501
             'status_change': (WorkerStatusChangeRequest,),  # noqa: E501
             'last_seen': (datetime,),  # noqa: E501
             'task': (WorkerTask,),  # noqa: E501
+            'tags': ([WorkerTag],),  # noqa: E501
         }
 
     @cached_property
@@ -117,12 +121,14 @@ class Worker(ModelComposed):
         'name': 'name',  # noqa: E501
         'status': 'status',  # noqa: E501
         'version': 'version',  # noqa: E501
+        'can_restart': 'can_restart',  # noqa: E501
         'ip_address': 'ip_address',  # noqa: E501
         'platform': 'platform',  # noqa: E501
         'supported_task_types': 'supported_task_types',  # noqa: E501
         'status_change': 'status_change',  # noqa: E501
         'last_seen': 'last_seen',  # noqa: E501
         'task': 'task',  # noqa: E501
+        'tags': 'tags',  # noqa: E501
     }
 
     read_only_vars = {
@@ -138,6 +144,7 @@ class Worker(ModelComposed):
             name (str):
             status (WorkerStatus):
             version (str): Version of Flamenco this Worker is running
+            can_restart (bool): Whether this worker can auto-restart.
             ip_address (str): IP address of the Worker
             platform (str): Operating system of the Worker
             supported_task_types ([str]):
@@ -174,6 +181,7 @@ class Worker(ModelComposed):
             status_change (WorkerStatusChangeRequest): [optional]  # noqa: E501
             last_seen (datetime): Last time this worker was seen by the Manager.. [optional]  # noqa: E501
             task (WorkerTask): [optional]  # noqa: E501
+            tags ([WorkerTag]): Tags of which this Worker is a member.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -247,6 +255,7 @@ class Worker(ModelComposed):
             name (str):
             status (WorkerStatus):
             version (str): Version of Flamenco this Worker is running
+            can_restart (bool): Whether this worker can auto-restart.
             ip_address (str): IP address of the Worker
             platform (str): Operating system of the Worker
             supported_task_types ([str]):
@@ -283,6 +292,7 @@ class Worker(ModelComposed):
             status_change (WorkerStatusChangeRequest): [optional]  # noqa: E501
             last_seen (datetime): Last time this worker was seen by the Manager.. [optional]  # noqa: E501
             task (WorkerTask): [optional]  # noqa: E501
+            tags ([WorkerTag]): Tags of which this Worker is a member.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)

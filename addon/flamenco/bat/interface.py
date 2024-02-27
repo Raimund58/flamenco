@@ -147,7 +147,8 @@ class PackThread(threading.Thread):
         try:
             self._run()
         except BaseException as ex:
-            log.error("Error packing with BAT: %s", ex)
+            self._set_bat_status("ABORTED")
+            log.exception("Error packing with BAT: %s", ex)
             self.queue.put(MsgException(ex=ex))
         finally:
             with _packer_lock:
@@ -222,6 +223,11 @@ def copy(  # type: ignore
     # common for the Blender Animation Studio to get crashes of BAT. To avoid
     # these, Strict Pointer Mode is disabled.
     submodules.blendfile.set_strict_pointer_mode(False)
+
+    log.info("BAT pack parameters:")
+    log.info("base_blendfile = %r", base_blendfile)
+    log.info("project        = %r", project)
+    log.info("target         = %r", target)
 
     if packer_kwargs is None:
         packer_kwargs = {}

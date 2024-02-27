@@ -6,7 +6,6 @@ package worker
 
 import (
 	"context"
-	"fmt"
 	"os/exec"
 	"regexp"
 	"sync"
@@ -14,9 +13,9 @@ import (
 	"github.com/google/shlex"
 	"github.com/rs/zerolog"
 
-	"git.blender.org/flamenco/internal/find_blender"
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/pkg/crosspath"
+	"projects.blender.org/studio/flamenco/internal/find_blender"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/crosspath"
 )
 
 var regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
@@ -71,7 +70,6 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 		return subprocessErr
 	}
 
-	logger.Info().Msg("command exited succesfully")
 	return nil
 }
 
@@ -103,7 +101,12 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 
 	cliArgs := make([]string, 0)
 	cliArgs = append(cliArgs, parameters.argsBefore...)
-	cliArgs = append(cliArgs, parameters.blendfile)
+	if parameters.blendfile != "" {
+		// Only include the blendfile if the parameter is not empty. This makes it
+		// possible to pass a Python script that loads/constructs the blend file,
+		// instead of loading one explicitly here.
+		cliArgs = append(cliArgs, parameters.blendfile)
+	}
 	cliArgs = append(cliArgs, parameters.args...)
 	execCmd := ce.cli.CommandContext(ctx, parameters.exe, cliArgs...)
 	if execCmd == nil {
@@ -111,14 +114,6 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 			Str("cmdName", cmd.Name).
 			Msg("unable to create command executor")
 		return nil, ErrNoExecCmd
-	}
-	logger.Info().
-		Str("cmdName", cmd.Name).
-		Str("execCmd", execCmd.String()).
-		Msg("going to execute Blender")
-
-	if err := ce.listener.LogProduced(ctx, taskID, fmt.Sprintf("going to run: %s %q", parameters.exe, cliArgs)); err != nil {
-		return nil, err
 	}
 
 	return execCmd, nil
@@ -142,9 +137,9 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 		logger.Warn().Interface("command", cmd).Msg("invalid 'argsBefore' parameter")
 		return parameters, NewParameterInvalidError("argsBefore", cmd, "cannot convert to list of strings")
 	}
-	if parameters.blendfile, ok = cmdParameter[string](cmd, "blendfile"); !ok || parameters.blendfile == "" {
-		logger.Warn().Interface("command", cmd).Msg("missing 'blendfile' parameter")
-		return parameters, NewParameterMissingError("blendfile", cmd)
+	if parameters.blendfile, ok = cmdParameter[string](cmd, "blendfile"); !ok {
+		logger.Warn().Interface("command", cmd).Msg("invalid 'blendfile' parameter")
+		return parameters, NewParameterInvalidError("blendfile", cmd, "cannot convert to string")
 	}
 	if parameters.args, ok = cmdParameterAsStrings(cmd, "args"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")

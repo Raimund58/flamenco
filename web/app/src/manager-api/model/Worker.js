@@ -16,6 +16,7 @@ import WorkerAllOf from './WorkerAllOf';
 import WorkerStatus from './WorkerStatus';
 import WorkerStatusChangeRequest from './WorkerStatusChangeRequest';
 import WorkerSummary from './WorkerSummary';
+import WorkerTag from './WorkerTag';
 import WorkerTask from './WorkerTask';
 
 /**
@@ -34,13 +35,14 @@ class Worker {
      * @param name {String} 
      * @param status {module:model/WorkerStatus} 
      * @param version {String} Version of Flamenco this Worker is running
+     * @param canRestart {Boolean} Whether this worker can auto-restart.
      * @param ipAddress {String} IP address of the Worker
      * @param platform {String} Operating system of the Worker
      * @param supportedTaskTypes {Array.<String>} 
      */
-    constructor(id, name, status, version, ipAddress, platform, supportedTaskTypes) { 
-        WorkerSummary.initialize(this, id, name, status, version);WorkerAllOf.initialize(this, ipAddress, platform, supportedTaskTypes);
-        Worker.initialize(this, id, name, status, version, ipAddress, platform, supportedTaskTypes);
+    constructor(id, name, status, version, canRestart, ipAddress, platform, supportedTaskTypes) { 
+        WorkerSummary.initialize(this, id, name, status, version, canRestart);WorkerAllOf.initialize(this, ipAddress, platform, supportedTaskTypes);
+        Worker.initialize(this, id, name, status, version, canRestart, ipAddress, platform, supportedTaskTypes);
     }
 
     /**
@@ -48,11 +50,12 @@ class Worker {
      * This method is used by the constructors of any subclasses, in order to implement multiple inheritance (mix-ins).
      * Only for internal use.
      */
-    static initialize(obj, id, name, status, version, ipAddress, platform, supportedTaskTypes) { 
+    static initialize(obj, id, name, status, version, canRestart, ipAddress, platform, supportedTaskTypes) { 
         obj['id'] = id;
         obj['name'] = name;
         obj['status'] = status;
         obj['version'] = version;
+        obj['can_restart'] = canRestart;
         obj['ip_address'] = ipAddress;
         obj['platform'] = platform;
         obj['supported_task_types'] = supportedTaskTypes;
@@ -89,6 +92,9 @@ class Worker {
             if (data.hasOwnProperty('version')) {
                 obj['version'] = ApiClient.convertToType(data['version'], 'String');
             }
+            if (data.hasOwnProperty('can_restart')) {
+                obj['can_restart'] = ApiClient.convertToType(data['can_restart'], 'Boolean');
+            }
             if (data.hasOwnProperty('ip_address')) {
                 obj['ip_address'] = ApiClient.convertToType(data['ip_address'], 'String');
             }
@@ -100,6 +106,9 @@ class Worker {
             }
             if (data.hasOwnProperty('task')) {
                 obj['task'] = WorkerTask.constructFromObject(data['task']);
+            }
+            if (data.hasOwnProperty('tags')) {
+                obj['tags'] = ApiClient.convertToType(data['tags'], [WorkerTag]);
             }
         }
         return obj;
@@ -141,6 +150,12 @@ Worker.prototype['last_seen'] = undefined;
 Worker.prototype['version'] = undefined;
 
 /**
+ * Whether this worker can auto-restart.
+ * @member {Boolean} can_restart
+ */
+Worker.prototype['can_restart'] = undefined;
+
+/**
  * IP address of the Worker
  * @member {String} ip_address
  */
@@ -161,6 +176,12 @@ Worker.prototype['supported_task_types'] = undefined;
  * @member {module:model/WorkerTask} task
  */
 Worker.prototype['task'] = undefined;
+
+/**
+ * Tags of which this Worker is a member.
+ * @member {Array.<module:model/WorkerTag>} tags
+ */
+Worker.prototype['tags'] = undefined;
 
 
 // Implement WorkerSummary interface:
@@ -190,6 +211,11 @@ WorkerSummary.prototype['last_seen'] = undefined;
  * @member {String} version
  */
 WorkerSummary.prototype['version'] = undefined;
+/**
+ * Whether this worker can auto-restart.
+ * @member {Boolean} can_restart
+ */
+WorkerSummary.prototype['can_restart'] = undefined;
 // Implement WorkerAllOf interface:
 /**
  * IP address of the Worker
@@ -209,6 +235,11 @@ WorkerAllOf.prototype['supported_task_types'] = undefined;
  * @member {module:model/WorkerTask} task
  */
 WorkerAllOf.prototype['task'] = undefined;
+/**
+ * Tags of which this Worker is a member.
+ * @member {Array.<module:model/WorkerTag>} tags
+ */
+WorkerAllOf.prototype['tags'] = undefined;
 
 
 

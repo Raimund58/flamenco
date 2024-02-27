@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"git.blender.org/flamenco/internal/manager/webupdates"
-	"git.blender.org/flamenco/pkg/api"
 	"github.com/benbjohnson/clock"
 	"github.com/rs/zerolog"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 const (
@@ -35,7 +35,7 @@ type Storage struct {
 }
 
 // Generate mock implementations of these interfaces.
-//go:generate go run github.com/golang/mock/mockgen -destination mocks/interfaces_mock.gen.go -package mocks git.blender.org/flamenco/internal/manager/task_logs LocalStorage,ChangeBroadcaster
+//go:generate go run github.com/golang/mock/mockgen -destination mocks/interfaces_mock.gen.go -package mocks projects.blender.org/studio/flamenco/internal/manager/task_logs LocalStorage,ChangeBroadcaster
 
 type LocalStorage interface {
 	// ForJob returns the absolute directory path for storing job-related files.
@@ -44,11 +44,11 @@ type LocalStorage interface {
 
 type ChangeBroadcaster interface {
 	// BroadcastTaskLogUpdate sends the task log update to SocketIO clients.
-	BroadcastTaskLogUpdate(taskLogUpdate api.SocketIOTaskLogUpdate)
+	BroadcastTaskLogUpdate(taskLogUpdate api.EventTaskLogUpdate)
 }
 
-// ChangeBroadcaster should be a subset of webupdates.BiDirComms
-var _ ChangeBroadcaster = (*webupdates.BiDirComms)(nil)
+// ChangeBroadcaster should be a subset of eventbus.Broker
+var _ ChangeBroadcaster = (*eventbus.Broker)(nil)
 
 // NewStorage creates a new log storage rooted at `basePath`.
 func NewStorage(
@@ -72,7 +72,7 @@ func (s *Storage) Write(logger zerolog.Logger, jobID, taskID string, logText str
 	}
 
 	// Broadcast the task log to SocketIO clients.
-	taskUpdate := webupdates.NewTaskLogUpdate(taskID, logText)
+	taskUpdate := eventbus.NewTaskLogUpdate(taskID, logText)
 	s.broadcaster.BroadcastTaskLogUpdate(taskUpdate)
 	return nil
 }

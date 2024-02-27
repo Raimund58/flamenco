@@ -19,8 +19,8 @@ import (
 	"github.com/dop251/goja_nodejs/require"
 	"github.com/rs/zerolog/log"
 
-	"git.blender.org/flamenco/internal/uuid"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/uuid"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 var ErrJobTypeUnknown = errors.New("job type unknown")
@@ -127,6 +127,10 @@ func (s *Service) Compile(ctx context.Context, sj api.SubmittedJob) (*AuthoredJo
 		aj.Storage.ShamanCheckoutID = *sj.Storage.ShamanCheckoutId
 	}
 
+	if sj.WorkerTag != nil {
+		aj.WorkerTagUUID = *sj.WorkerTag
+	}
+
 	compiler, err := vm.getCompileJob()
 	if err != nil {
 		return nil, err
@@ -139,12 +143,13 @@ func (s *Service) Compile(ctx context.Context, sj api.SubmittedJob) (*AuthoredJo
 		Int("num_tasks", len(aj.Tasks)).
 		Str("name", aj.Name).
 		Str("jobtype", aj.JobType).
+		Str("job", aj.JobID).
 		Msg("job compiled")
 
 	return &aj, nil
 }
 
-//  ListJobTypes returns the list of available job types.
+// ListJobTypes returns the list of available job types.
 func (s *Service) ListJobTypes() api.AvailableJobTypes {
 	jobTypes := make([]api.AvailableJobType, 0)
 

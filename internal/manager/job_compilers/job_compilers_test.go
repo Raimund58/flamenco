@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 // The example job is expected to result in these arguments for FFmpeg.
@@ -45,18 +45,19 @@ func exampleSubmittedJob() api.SubmittedJob {
 			"user.name":  "Sybren Stüvel",
 		}}
 	sj := api.SubmittedJob{
-		Name:     "3Д рендеринг",
-		Priority: 50,
-		Type:     "simple-blender-render",
-		Settings: &settings,
-		Metadata: &metadata,
+		Name:      "3Д рендеринг",
+		Priority:  50,
+		Type:      "simple-blender-render",
+		Settings:  &settings,
+		Metadata:  &metadata,
+		WorkerTag: ptr("acce9983-e663-4210-b3cc-f7bfa629cb21"),
 	}
 	return sj
 }
 
 func mockedClock(t *testing.T) clock.Clock {
 	c := clock.NewMock()
-	now, err := time.Parse(time.RFC3339, "2006-01-02T15:04:05+07:00")
+	now, err := time.ParseInLocation("2006-01-02T15:04:05", "2006-01-02T15:04:05", time.Local)
 	assert.NoError(t, err)
 	c.Set(now)
 	return c
@@ -79,6 +80,7 @@ func TestSimpleBlenderRenderHappy(t *testing.T) {
 
 	// Properties should be copied as-is.
 	assert.Equal(t, sj.Name, aj.Name)
+	assert.Equal(t, *sj.WorkerTag, aj.WorkerTagUUID)
 	assert.Equal(t, sj.Type, aj.JobType)
 	assert.Equal(t, sj.Priority, aj.Priority)
 	assert.EqualValues(t, sj.Settings.AdditionalProperties, aj.Settings)
@@ -135,6 +137,35 @@ func TestSimpleBlenderRenderHappy(t *testing.T) {
 		&aj.Tasks[0], &aj.Tasks[1], &aj.Tasks[2], &aj.Tasks[3],
 	}
 	assert.Equal(t, expectDeps, tVideo.Dependencies)
+}
+
+func TestJobWithoutTag(t *testing.T) {
+	c := mockedClock(t)
+
+	s, err := Load(c)
+	require.NoError(t, err)
+
+	// Compiling a job should be really fast.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+
+	sj := exampleSubmittedJob()
+
+	// Try with nil WorkerTag.
+	{
+		sj.WorkerTag = nil
+		aj, err := s.Compile(ctx, sj)
+		require.NoError(t, err)
+		assert.Zero(t, aj.WorkerTagUUID)
+	}
+
+	// Try with empty WorkerTag.
+	{
+		sj.WorkerTag = ptr("")
+		aj, err := s.Compile(ctx, sj)
+		require.NoError(t, err)
+		assert.Zero(t, aj.WorkerTagUUID)
+	}
 }
 
 func TestSimpleBlenderRenderWindowsPaths(t *testing.T) {
@@ -219,13 +250,13 @@ func TestSimpleBlenderRenderOutputPathFieldReplacement(t *testing.T) {
 	require.NotNil(t, aj)
 
 	// The job compiler should have replaced the {timestamp} and {ext} fields.
-	assert.Equal(t, "/root/2006-01-02_090405/jobname/######", aj.Settings["render_output_path"])
+	assert.Equal(t, "/root/2006-01-02_150405/jobname/######", aj.Settings["render_output_path"])
 
 	// Tasks should have been created to render the frames: 1-3, 4-6, 7-9, 10, and video-encoding
 	require.Len(t, aj.Tasks, 5)
 	t0 := aj.Tasks[0]
 	expectCliArgs := []interface{}{ // They are strings, but Goja doesn't know that and will produce an []interface{}.
-		"--render-output", "/root/2006-01-02_090405/jobname/######",
+		"--render-output", "/root/2006-01-02_150405/jobname/######",
 		"--render-format", sj.Settings.AdditionalProperties["format"].(string),
 		"--render-frame", "1..3",
 	}
@@ -240,8 +271,8 @@ func TestSimpleBlenderRenderOutputPathFieldReplacement(t *testing.T) {
 	tVideo := aj.Tasks[4] // This should be a video encoding task
 	assert.EqualValues(t, AuthoredCommandParameters{
 		"exe":        "ffmpeg",
-		"inputGlob":  "/root/2006-01-02_090405/jobname/*.png",
-		"outputFile": "/root/2006-01-02_090405/jobname/scene123-1-10.mp4",
+		"inputGlob":  "/root/2006-01-02_150405/jobname/*.png",
+		"outputFile": "/root/2006-01-02_150405/jobname/scene123-1-10.mp4",
 		"fps":        int64(24),
 		"args":       expectedFramesToVideoArgs,
 	}, tVideo.Commands[0].Parameters)
@@ -294,6 +325,65 @@ func TestEtag(t *testing.T) {
 			assert.NotNil(t, aj)
 		}
 	}
+}
+
+func TestComplexFrameRange(t *testing.T) {
+	s, err := Load(mockedClock(t))
+	require.NoError(t, err)
+
+	// Compiling a job should be really fast.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+
+	sj := exampleSubmittedJob()
+
+	// Use a series of ranges, where each range is smaller than the chunk size.
+	sj.Settings.AdditionalProperties["frames"] = "0-12,34-56,78-90"
+	sj.Settings.AdditionalProperties["chunk_size"] = 20
+
+	aj, err := s.Compile(ctx, sj)
+	require.NoError(t, err)
+	require.NotNil(t, aj)
+
+	// Expected chunks:
+	// - 0-12, 34-40
+	// - 41-56, 78-81
+	// - 82-90
+	taskNames := []string{}
+	for _, task := range aj.Tasks {
+		taskNames = append(taskNames, task.Name)
+	}
+	require.Equal(t, []string{
+		"render-0-12,34-40",
+		"render-41-56,78-81",
+		"render-82-90",
+		"preview-video",
+	}, taskNames)
+
+	// Check the Blender CLI matches the expected frame ranges.
+	frameRangesFromCLI := []string{}
+	for _, task := range aj.Tasks[0:3] {
+		args := task.Commands[0].Parameters["args"].([]interface{})
+		require.Equal(t, "--render-frame", args[4])
+		frameRangesFromCLI = append(frameRangesFromCLI, args[5].(string))
+	}
+
+	assert.Equal(t,
+		[]string{
+			"0..12,34..40",
+			"41..56,78..81",
+			"82..90",
+		},
+		frameRangesFromCLI,
+	)
+
+	// Check the FFmpeg output. The frame range should have been simplified to
+	// `first-last` due to the comma in the input range.
+	videoTask := aj.Tasks[3]
+	require.Equal(t, "ffmpeg", videoTask.Type)
+	assert.Equal(t,
+		"/render/sprites/farm_output/promo/square_ellie/square_ellie.lighting_light_breakdown2/scene123-0-90.mp4",
+		videoTask.Commands[0].Parameters["outputFile"])
 }
 
 func ptr[T any](value T) *T {

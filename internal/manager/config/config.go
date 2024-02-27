@@ -20,14 +20,18 @@ import (
 	"github.com/rs/zerolog/log"
 	yaml "gopkg.in/yaml.v2"
 
-	"git.blender.org/flamenco/internal/appinfo"
-	"git.blender.org/flamenco/pkg/crosspath"
-	shaman_config "git.blender.org/flamenco/pkg/shaman/config"
+	"projects.blender.org/studio/flamenco/internal/appinfo"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/pkg/crosspath"
+	shaman_config "projects.blender.org/studio/flamenco/pkg/shaman/config"
 )
 
-const (
-	configFilename = "flamenco-manager.yaml"
+// configFilename is used to specify where flamenco will write its config file.
+// If the path is not absolute, it will use the flamenco binary location as the
+// relative root path. This is not intended to be changed during runtime.
+var configFilename = "flamenco-manager.yaml"
 
+const (
 	latestConfigVersion = 3
 
 	// // relative to the Flamenco Server Base URL:
@@ -70,8 +74,11 @@ type Base struct {
 	Meta ConfMeta `yaml:"_meta"`
 
 	ManagerName string `yaml:"manager_name"`
-	DatabaseDSN string `yaml:"database"`
-	Listen      string `yaml:"listen"`
+
+	DatabaseDSN      string        `yaml:"database"`
+	DBIntegrityCheck time.Duration `yaml:"database_check_period"`
+
+	Listen string `yaml:"listen"`
 
 	SSDPDiscovery bool `yaml:"autodiscoverable"`
 
@@ -95,6 +102,8 @@ type Base struct {
 	// When this many workers have tried the task and failed, it will be hard-failed
 	// (even when there are workers left that could technically retry the task).
 	TaskFailAfterSoftFailCount int `yaml:"task_fail_after_softfail_count"`
+
+	MQTT MQTTConfig `yaml:"mqtt"`
 }
 
 // GarbageCollect contains the config options for the GC.
@@ -109,6 +118,11 @@ type ShamanGarbageCollect struct {
 	// Used by the -gc CLI arg to silently disable the garbage collector
 	// while we're performing a manual sweep.
 	SilentlyDisable bool `yaml:"-"`
+}
+
+// MQTTConfig contains the configuration options for MQTT broker (idea for the future) and client.
+type MQTTConfig struct {
+	Client eventbus.MQTTClientConfig `yaml:"client"`
 }
 
 // Conf is the latest version of the configuration.
@@ -464,57 +478,6 @@ func (c *Conf) ExpandVariables(inputChannel <-chan string, outputChannel chan<- 
 	for valueToExpand := range inputChannel {
 		outputChannel <- doValueReplacement(valueToExpand)
 	}
-}
-
-// ConvertTwoWayVariables converts the value of a variable with "{variable
-// name}", but only for two-way variables. The function iterates over all
-// strings provided by the input channel, and sends the expanded result into the
-// output channel. It will return when the input channel is closed.
-func (c *Conf) ConvertTwoWayVariables(inputChannel <-chan string, outputChannel chan<- string,
-	audience VariableAudience, platform VariablePlatform) {
-
-	// Get the variables for the given audience & platform.
-	twoWayVars := c.GetTwoWayVariables(audience, platform)
-	if len(twoWayVars) == 0 {
-		log.Debug().
-			Str("audience", string(audience)).
-			Str("platform", string(platform)).
-			Msg("no two-way variables defined for this platform given this audience")
-	}
-
-	doValueReplacement := func(valueToConvert string) string {
-		for varName, varValue := range twoWayVars {
-			if !isValueMatch(valueToConvert, varValue) {
-				continue
-			}
-			valueToConvert = fmt.Sprintf("{%s}%s", varName, valueToConvert[len(varValue):])
-		}
-
-		return valueToConvert
-	}
-
-	for valueToExpand := range inputChannel {
-		outputChannel <- doValueReplacement(valueToExpand)
-	}
-}
-
-// isValueMatch returns whether `valueToMatch` starts with `variableValue`.
-// When `variableValue` is a Windows path (with backslash separators), it is
-// also tested with forward slashes against `valueToMatch`.
-func isValueMatch(valueToMatch, variableValue string) bool {
-	if strings.HasPrefix(valueToMatch, variableValue) {
-		return true
-	}
-
-	// If the variable value has a backslash, assume it is a Windows path.
-	// Convert it to slash notation just to see if that would provide a
-	// match.
-	if strings.ContainsRune(variableValue, '\\') {
-		slashedValue := crosspath.ToSlash(variableValue)
-		return strings.HasPrefix(valueToMatch, slashedValue)
-	}
-
-	return false
 }
 
 // getVariables returns the variable values for this (audience, platform) combination.

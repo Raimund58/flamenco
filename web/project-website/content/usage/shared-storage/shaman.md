@@ -2,6 +2,8 @@
 title: Shaman Storage System
 ---
 
+{{< toc >}}
+
 Flamenco comes with a storage system named *Shaman*. It makes it possible to
 have independence of render jobs, as well as as-fast-as-possible uploads to the
 farm. Shaman is built into Flamenco Manager.
@@ -53,13 +55,33 @@ Because of the use of *symbolic links* (also known as *symlinks*), using Shaman
 is only possible on systems that support those. These should be supported by the
 computers running Flamenco Manager and Workers.
 
-
 ### Windows
 
 The Shaman storage system uses _symbolic links_. On Windows the creation of
-symbolic links requires a change in security policy. Unfortunately, *Home*
-editions of Windows do not have a policy editor, but the freely available
-[Polsedit][polsedit] can be used on these editions.
+symbolic links requires a change in security policy. This can be done as
+follows:
+
+{{< tabs "shaman-windows" >}}
+{{< tab "Windows Home / Core" >}}
+
+On Windows Home (also known as "core"), you'll need to enable Developer Mode:
+
+1. Press the Windows key, type "*Developer settings*", and click Open or press
+   Enter.
+2. Click the slider under "*Developer Mode*" to turn it ON.
+
+See [Developer Mode][devmode] for more information, including some security implications.
+
+Alternatively you can use the freely available [Polsedit][polsedit] to enable
+the *Create Symbolic Links* security policy.
+
+[devmode]: https://learn.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+[polsedit]: https://www.southsoftware.com/polsedit.html
+
+{{< /tab >}}
+{{< tab "Windows Pro / Enterprise" >}}
+
+On Windows Pro & Enterprise you need to enable a security policy.
 
 1. Press Win+R, in the popup type `secpol.msc`. Then click OK.
 2. In the _Local Security Policy_ window that opens, go to _Security Settings_ > _Local Policies_ > _User Rights Assignment_.
@@ -67,8 +89,12 @@ editions of Windows do not have a policy editor, but the freely available
 4. Double-click the item and add yourself (or the user running Flamenco Manager or the whole users group) to the list.
 5. Log out & back in again, or reboot the machine.
 
-[polsedit]: https://www.southsoftware.com/polsedit.html
+For more info see [the Microsoft documentation][secpol].
 
+[secpol]: https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/create-symbolic-links
+
+{{< /tab >}}
+{{< /tabs >}}
 
 ### Linux
 
@@ -93,14 +119,64 @@ Finally `mkdir /media/flamenco` and `sudo mount /media/flamenco` should get thin
 
 The above info was obtained from [Ask Ubuntu](https://askubuntu.com/a/157140).
 
-## Enabling Shaman
+## Enabling Symlinks on SAMBA
 
-In `flamenco-manager.yaml`, set `shaman.enabled: true` like this:
+If you're using SAMBA to host your Shared Storage, you'll also need to enable symlinks
+on your `/etc/samba/smb.conf` file.
+
+To do this you must add the `follow symlinks` and `wide links` options to your globals,
+as exemplified below.
+
+```
+[global]
+# Symlink Parameters
+follow symlinks = yes
+wide links = yes
+unix extensions = no
+allow insecure wide links = no
+```
+
+You may try adding these parameters to your share sub-section only insteadm,
+if you need a more restricted configuration.
+
+```
+[global]
+allow insecure wide links = yes
+unix extensions = no
+
+[share]
+follow symlinks = yes
+wide links = yes
+```
+
+This configuration has been tested with both Windows and Linux clients working together
+over the same shared storage.
+
+The above information was obtained from [UNIX Stack Exchange](https://unix.stackexchange.com/q/5120)
+
+## Enabling or Disabling Shaman
+
+Shaman is enabled by default on Linux and macOS. Since on Windows symbolic links
+are not that commonly used, and require some additional system permission (see
+[Windows](#windows)), Shaman is disabled by default there.
+
+To enable Shaman, edit `flamenco-manager.yaml` and set `shaman.enabled: true`
+like this:
 
 ```yaml
 shaman:
   enabled: true
 ```
+
+Similarly, it can be disabled by setting it to `false`.
+
+{{< hint type=warning >}}
+
+After changing this setting, be sure to **restart** Flamenco Manager, and
+**refresh** the connection in the Blender add-on preferences. The last step is
+necessary to make Blender fetch the updated configuration.
+
+{{< /hint >}}
 
 
 ## Garbage Collection

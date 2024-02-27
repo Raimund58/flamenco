@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # <pep8 compliant>
 
+from pathlib import Path
+
 import bpy
+
+from . import projects
 
 
 def discard_flamenco_client(context):
@@ -34,6 +38,17 @@ def _manager_url_updated(prefs, context):
     comms.ping_manager_with_report(context.window_manager, api_client, prefs)
 
 
+_project_finder_enum_items = [
+    (key, info.label, info.description) for key, info in projects.finders.items()
+]
+
+
+class WorkerTag(bpy.types.PropertyGroup):
+    id: bpy.props.StringProperty(name="id")  # type: ignore
+    name: bpy.props.StringProperty(name="Name")  # type: ignore
+    description: bpy.props.StringProperty(name="Description")  # type: ignore
+
+
 class FlamencoPreferences(bpy.types.AddonPreferences):
     bl_idname = "flamenco"
 
@@ -42,6 +57,13 @@ class FlamencoPreferences(bpy.types.AddonPreferences):
         description="Location of the Manager",
         default="http://localhost:8080/",
         update=_manager_url_updated,
+    )
+
+    project_finder: bpy.props.EnumProperty(  # type: ignore
+        name="Project Finder",
+        description="Strategy for Flamenco to find the top level directory of your project",
+        default=_project_finder_enum_items[0][0],
+        items=_project_finder_enum_items,
     )
 
     is_shaman_enabled: bpy.props.BoolProperty(  # type: ignore
@@ -69,6 +91,13 @@ class FlamencoPreferences(bpy.types.AddonPreferences):
         options={"SKIP_SAVE"},
         description="Directory where blend files are stored when submitting them to Flamenco. This value is determined by Flamenco Manager",
         get=lambda prefs: prefs.job_storage,
+    )
+
+    worker_tags: bpy.props.CollectionProperty(  # type: ignore
+        type=WorkerTag,
+        name="Worker Tags",
+        description="Cache for the worker tags available on the configured Manager",
+        options={"HIDDEN"},
     )
 
     def draw(self, context: bpy.types.Context) -> None:
@@ -101,6 +130,28 @@ class FlamencoPreferences(bpy.types.AddonPreferences):
             text_row(col, "Shaman enabled")
         col.prop(self, "job_storage_for_gui", text="Job Storage")
 
+        # Project Root
+        col = layout.column(align=True)
+        col.prop(self, "project_finder")
+        try:
+            project_root = self.project_root()
+        except ValueError:
+            pass
+        else:
+            text_row(col, str(project_root))
+
+    def project_root(self) -> Path:
+        """Use the configured project finder to find the project root directory."""
+
+        if not self.project_finder:
+            # Just a sanity fallback for missing preferences. It should be
+            # covered by the 'default=...' of the property, but just to be sure.
+            self.project_finder = "BLENDER_PROJECT"
+
+        # It is assumed that the blendfile is saved.
+        blendfile = Path(bpy.data.filepath)
+        return projects.for_blendfile(blendfile, self.project_finder)
+
 
 def get(context: bpy.types.Context) -> FlamencoPreferences:
     """Return the add-on preferences."""
@@ -117,7 +168,10 @@ def manager_url(context: bpy.types.Context) -> str:
     return str(prefs.manager_url)
 
 
-classes = (FlamencoPreferences,)
+classes = (
+    WorkerTag,
+    FlamencoPreferences,
+)
 _register, _unregister = bpy.utils.register_classes_factory(classes)
 
 

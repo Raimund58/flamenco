@@ -13,10 +13,10 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
 
-	"git.blender.org/flamenco/internal/manager/config"
-	"git.blender.org/flamenco/internal/manager/last_rendered"
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/config"
+	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 func TestTaskScheduleHappy(t *testing.T) {
@@ -187,7 +187,7 @@ func TestWorkerSignOn(t *testing.T) {
 	mf.sleepScheduler.EXPECT().WorkerStatus(gomock.Any(), worker.UUID).
 		Return(api.WorkerStatusAsleep, nil)
 
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           "Lazy Boi",
 		PreviousStatus: &prevStatus,
@@ -239,13 +239,17 @@ func TestWorkerSignoffTaskRequeue(t *testing.T) {
 		})
 
 	prevStatus := api.WorkerStatusAwake
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           worker.Name,
 		PreviousStatus: &prevStatus,
 		Status:         api.WorkerStatusOffline,
-		Updated:        worker.UpdatedAt,
-		Version:        worker.Software,
+		StatusChange: &api.WorkerStatusChangeRequest{
+			IsLazy: false,
+			Status: api.WorkerStatusAwake,
+		},
+		Updated: worker.UpdatedAt,
+		Version: worker.Software,
 	})
 
 	err := mf.flamenco.SignOff(echo)
@@ -255,34 +259,73 @@ func TestWorkerSignoffTaskRequeue(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, resp.StatusCode)
 }
 
-func TestWorkerSignoffStatusChangeRequest(t *testing.T) {
+func TestWorkerRememberPreviousStatus(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
-
 	mf := newMockedFlamenco(mockCtrl)
+
 	worker := testWorker()
 	worker.Status = api.WorkerStatusAwake
 	worker.StatusChangeRequest(api.WorkerStatusOffline, true)
 
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           worker.Name,
 		PreviousStatus: ptr(api.WorkerStatusAwake),
 		Status:         api.WorkerStatusOffline,
+		StatusChange: &api.WorkerStatusChangeRequest{
+			IsLazy: false,
+			Status: api.WorkerStatusAwake,
+		},
+		Updated: worker.UpdatedAt,
+		Version: worker.Software,
+	})
+
+	savedWorker := worker
+	savedWorker.Status = api.WorkerStatusOffline
+	savedWorker.StatusRequested = api.WorkerStatusAwake
+	savedWorker.LazyStatusRequest = false
+	mf.persistence.EXPECT().SaveWorkerStatus(gomock.Any(), &savedWorker).Return(nil)
+	mf.stateMachine.EXPECT().RequeueActiveTasksOfWorker(gomock.Any(), &worker, "worker signed off").Return(nil)
+	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), &worker)
+
+	echo := mf.prepareMockedRequest(nil)
+	requestWorkerStore(echo, &worker)
+	err := mf.flamenco.SignOff(echo)
+	assert.NoError(t, err)
+	assertResponseNoContent(t, echo)
+
+	assert.Equal(t, api.WorkerStatusAwake, worker.StatusRequested)
+	assert.Equal(t, false, worker.LazyStatusRequest)
+}
+
+// Test that certain statuses (like 'starting') are not remembered.
+func TestWorkerDontRememberPreviousStatus(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+	mf := newMockedFlamenco(mockCtrl)
+
+	worker := testWorker()
+	worker.Status = api.WorkerStatusError
+	worker.StatusChangeRequest(api.WorkerStatusOffline, true)
+
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
+		Id:             worker.UUID,
+		Name:           worker.Name,
+		PreviousStatus: ptr(api.WorkerStatusError),
+		Status:         api.WorkerStatusOffline,
+		StatusChange:   nil,
 		Updated:        worker.UpdatedAt,
 		Version:        worker.Software,
 	})
 
-	// Expect the Worker to be saved with the status change removed.
 	savedWorker := worker
 	savedWorker.Status = api.WorkerStatusOffline
-	savedWorker.StatusChangeClear()
+	savedWorker.StatusChangeClear() // No status change should be queued.
 	mf.persistence.EXPECT().SaveWorkerStatus(gomock.Any(), &savedWorker).Return(nil)
-
 	mf.stateMachine.EXPECT().RequeueActiveTasksOfWorker(gomock.Any(), &worker, "worker signed off").Return(nil)
 	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), &worker)
 
-	// Perform the request
 	echo := mf.prepareMockedRequest(nil)
 	requestWorkerStore(echo, &worker)
 	err := mf.flamenco.SignOff(echo)
@@ -336,7 +379,7 @@ func TestWorkerStateChanged(t *testing.T) {
 	prevStatus := worker.Status
 
 	// Expect a broadcast of the change
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           worker.Name,
 		PreviousStatus: &prevStatus,
@@ -376,7 +419,7 @@ func TestWorkerStateChangedAfterChangeRequest(t *testing.T) {
 		// Expect a broadcast of the change, even though it's not the state that was requested.
 		// This is to allow some flexibility, for example when a worker has to go
 		// asleep but would do so via `offline → starting → asleep`.
-		mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+		mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 			Id:             worker.UUID,
 			Name:           worker.Name,
 			PreviousStatus: ptr(api.WorkerStatusOffline),
@@ -409,7 +452,7 @@ func TestWorkerStateChangedAfterChangeRequest(t *testing.T) {
 	// Do another status change, which does meet the requested state.
 	{
 		// Expect a broadcast.
-		mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+		mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 			Id:             worker.UUID,
 			Name:           worker.Name,
 			PreviousStatus: ptr(api.WorkerStatusStarting),
@@ -651,7 +694,7 @@ func TestTaskOutputProduced(t *testing.T) {
 			ctx := context.Background()
 			mf.persistence.EXPECT().SetLastRendered(ctx, &job)
 
-			expectBroadcast := api.SocketIOLastRenderedUpdate{
+			expectBroadcast := api.EventLastRenderedUpdate{
 				JobId: job.UUID,
 				Thumbnail: api.JobLastRenderedImageInfo{
 					Base:     "/job-files/relative/path/to/job",

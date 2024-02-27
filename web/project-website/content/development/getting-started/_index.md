@@ -18,7 +18,7 @@ Then follow the steps below to get everything up & running.
 
 Most of Flamenco is made in Go.
 
-1. Install [Go 1.20 or newer](https://go.dev/).
+1. Install [Go 1.21 or newer](https://go.dev/).
 2. Optional: set the environment variable `GOPATH` to where you want Go to put its packages. Go will use `$HOME/go` by default.
 3. Ensure `$GOPATH/bin` is included in your `$PATH` environment variable. Run `go env GOPATH` if you're not sure what path to use.
 
@@ -33,7 +33,7 @@ and build the frontend files.
 It's recommended to install Node via Snap:
 
 ```
-sudo snap install node --classic --channel=16
+sudo snap install node --classic --channel=18
 ```
 
 If you install NodeJS in a different way, it may not be bundled with Yarn. In that case, run:
@@ -44,7 +44,7 @@ sudo npm install --global yarn
 
 {{< /tab >}}
 {{< tab "Windows" >}}
-Install [Node v16 LTS](https://nodejs.org/en/download/). Be sure to enable the "Automatically install the necessary tools" checkbox.
+Install [Node v18 LTS](https://nodejs.org/en/download/). Be sure to enable the "Automatically install the necessary tools" checkbox.
 
 Then install Yarn via:
 
@@ -56,7 +56,7 @@ npm install --global yarn
 {{< tab "macOS" >}}
 **Option 1** (Native install)
 
-Install [Node v16 LTS](https://nodejs.org/en/download/) and then install Yarn via:
+Install [Node v18 LTS](https://nodejs.org/en/download/) and then install Yarn via:
 
 ```
 npm install --global yarn
@@ -66,10 +66,10 @@ npm install --global yarn
 
 **Option 2** (Homebrew)
 
-Install Node 16 via homebrew:
+Install Node 18 via homebrew:
 
 ```
-brew install node@16
+brew install node@18
 ```
 
 Then install yarn:
@@ -126,3 +126,33 @@ enable the race condition checker, and all other kinds of useful things.
 If you're interested in helping out with Flamenco development, please read [Get Involved][get-involved]!
 
 [get-involved]: {{<ref "development/get-involved" >}}
+
+
+## Software Design
+
+The Flamenco software follows an **API-first** approach. All the functionality
+of Flamenco Manager is exposed via [the OpenAPI interface][openapi] ([more
+info](openapi-info)). The web interface is no exception; anything you can do
+with the web interface, you can do with any other OpenAPI client.
+
+- The API can be browsed by following the 'API' link in the top-right corner of
+  the Flamenco Manager web interface. That's a link to
+  `http://your.manager.address/api/v3/swagger-ui/`
+- The web interface, Flamenco Worker, and the Blender add-on are all using that
+  same API.
+
+[openapi]: https://projects.blender.org/studio/flamenco/src/branch/main/pkg/api/flamenco-openapi.yaml
+[openapi-info]: https://www.openapis.org/
+
+## New Features
+
+To add a new feature to Flamenco, these steps are recommended:
+
+1. Define which changes to the API are necessary, and update the [flamenco-openapi.yaml][openapi] file for this.
+1. Run `go generate ./pkg/...` to generate the OpenAPI Go code.
+1. Implement any new operations in a minimal way, so that the code compiles (but doesn't do anything else).
+1. Run `make generate` to regenerate all the code (so also the JavaScript and Python client, and Go mocks).
+1. Write unit tests that test the new functionality.
+1. Write the code necessary to make the unit tests pass.
+1. Now that you know how it can work, refactor to clean it up.
+1. Send in a pull request!

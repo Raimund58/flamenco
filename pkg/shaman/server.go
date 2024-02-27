@@ -25,15 +25,18 @@ package shaman
 import (
 	"context"
 	"io"
+	"runtime"
 	"sync"
 
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/pkg/shaman/checkout"
-	"git.blender.org/flamenco/pkg/shaman/config"
-	"git.blender.org/flamenco/pkg/shaman/fileserver"
-	"git.blender.org/flamenco/pkg/shaman/filestore"
-	"git.blender.org/flamenco/pkg/shaman/jwtauth"
 	"github.com/rs/zerolog/log"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/shaman/checkout"
+	"projects.blender.org/studio/flamenco/pkg/shaman/config"
+	"projects.blender.org/studio/flamenco/pkg/shaman/fileserver"
+	"projects.blender.org/studio/flamenco/pkg/shaman/filestore"
+	"projects.blender.org/studio/flamenco/pkg/shaman/jwtauth"
+	"projects.blender.org/studio/flamenco/pkg/sysinfo"
+	"projects.blender.org/studio/flamenco/pkg/website"
 )
 
 var ErrDoesNotExist = checkout.ErrDoesNotExist
@@ -58,6 +61,8 @@ func NewServer(conf config.Config, auther jwtauth.Authenticator) *Server {
 		return nil
 	}
 
+	checkPlatformSymlinkSupport()
+
 	if conf.StoragePath == "" {
 		log.Error().Interface("config", conf).Msg("shaman: no checkout path configured, unable to start")
 		return nil
@@ -79,6 +84,34 @@ func NewServer(conf config.Config, auther jwtauth.Authenticator) *Server {
 	}
 
 	return shamanServer
+}
+
+func checkPlatformSymlinkSupport() {
+	canSymlink, err := sysinfo.CanSymlink()
+	switch {
+	case err != nil:
+		log.Warn().AnErr("cause", err).
+			Msgf("unable to determine whether this platform can use symlinks. "+
+				"Please report a bug about this: %s", website.BugReportURL)
+		return
+	case canSymlink:
+		return
+	}
+
+	osDetail, err := sysinfo.Description()
+	if err != nil {
+		log.Warn().AnErr("cause", err).
+			Msgf("unable to find details of your operating system. "+
+				"Please report a bug about this: %s", website.BugReportURL)
+		return
+	}
+
+	log.Warn().
+		Str("os", runtime.GOOS).
+		Str("arch", runtime.GOARCH).
+		Str("osDetail", osDetail).
+		Msgf("this platform does not reliably support symbolic links, "+
+			"see %s", website.ShamanRequirementsURL)
 }
 
 // Go starts goroutines for background operations.

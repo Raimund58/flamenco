@@ -15,8 +15,8 @@ import (
 
 	"github.com/rs/zerolog/log"
 
-	"git.blender.org/flamenco/internal/appinfo"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/appinfo"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 const workerNameEnvVariable = "FLAMENCO_WORKER_NAME"
@@ -92,7 +92,7 @@ func register(ctx context.Context, cfg WorkerConfig, client FlamencoClient) Work
 	secretKey := hex.EncodeToString(secret)
 
 	req := api.RegisterWorkerJSONRequestBody{
-		Name:               workerName(),
+		Name:               workerName(cfg),
 		Platform:           runtime.GOOS,
 		Secret:             secretKey,
 		SupportedTaskTypes: cfg.TaskTypes,
@@ -150,10 +150,12 @@ func repeatSignOnUntilAnswer(ctx context.Context, cfg WorkerConfig, client Flame
 func signOn(ctx context.Context, cfg WorkerConfig, client FlamencoClient) (api.WorkerStatus, error) {
 	logger := log.With().Str("manager", cfg.ManagerURL).Logger()
 
+	canRestart := cfg.RestartExitCode != 0
 	req := api.SignOnJSONRequestBody{
-		Name:               workerName(),
+		Name:               workerName(cfg),
 		SupportedTaskTypes: cfg.TaskTypes,
 		SoftwareVersion:    appinfo.ExtendedVersion(),
+		CanRestart:         &canRestart,
 	}
 
 	logger.Info().
@@ -187,7 +189,14 @@ func signOn(ctx context.Context, cfg WorkerConfig, client FlamencoClient) (api.W
 }
 
 // workerName returns a suitable name for  the worker. Errors are fatal.
-func workerName() string {
+func workerName(cfg WorkerConfig) string {
+	name := strings.TrimSpace(cfg.WorkerName)
+	if name != "" {
+		log.Info().
+			Str("name", name).
+			Msg("worker name obtained from worker configuration instead of using the hostname")
+		return name
+	}
 	name, ok := os.LookupEnv(workerNameEnvVariable)
 	if ok && name != "" {
 		name = strings.TrimSpace(name)

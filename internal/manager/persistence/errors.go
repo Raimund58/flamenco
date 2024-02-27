@@ -9,9 +9,12 @@ import (
 )
 
 var (
-	ErrJobNotFound    = PersistenceError{Message: "job not found", Err: gorm.ErrRecordNotFound}
-	ErrTaskNotFound   = PersistenceError{Message: "task not found", Err: gorm.ErrRecordNotFound}
-	ErrWorkerNotFound = PersistenceError{Message: "worker not found", Err: gorm.ErrRecordNotFound}
+	ErrJobNotFound       = PersistenceError{Message: "job not found", Err: gorm.ErrRecordNotFound}
+	ErrTaskNotFound      = PersistenceError{Message: "task not found", Err: gorm.ErrRecordNotFound}
+	ErrWorkerNotFound    = PersistenceError{Message: "worker not found", Err: gorm.ErrRecordNotFound}
+	ErrWorkerTagNotFound = PersistenceError{Message: "worker tag not found", Err: gorm.ErrRecordNotFound}
+
+	ErrDeletingWithoutFK = errors.New("refusing to delete a job when foreign keys are not enabled on the database")
 )
 
 type PersistenceError struct {
@@ -37,6 +40,10 @@ func taskError(errorToWrap error, message string, msgArgs ...interface{}) error 
 
 func workerError(errorToWrap error, message string, msgArgs ...interface{}) error {
 	return wrapError(translateGormWorkerError(errorToWrap), message, msgArgs...)
+}
+
+func workerTagError(errorToWrap error, message string, msgArgs ...interface{}) error {
+	return wrapError(translateGormWorkerTagError(errorToWrap), message, msgArgs...)
 }
 
 func wrapError(errorToWrap error, message string, format ...interface{}) error {
@@ -77,6 +84,15 @@ func translateGormTaskError(gormError error) error {
 func translateGormWorkerError(gormError error) error {
 	if errors.Is(gormError, gorm.ErrRecordNotFound) {
 		return ErrWorkerNotFound
+	}
+	return gormError
+}
+
+// translateGormWorkerTagError translates a Gorm error to a persistence layer error.
+// This helps to keep Gorm as "implementation detail" of the persistence layer.
+func translateGormWorkerTagError(gormError error) error {
+	if errors.Is(gormError, gorm.ErrRecordNotFound) {
+		return ErrWorkerTagNotFound
 	}
 	return gormError
 }

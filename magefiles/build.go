@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	goPkg = "git.blender.org/flamenco"
+	goPkg = "projects.blender.org/studio/flamenco"
 )
 
 var (

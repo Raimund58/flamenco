@@ -1,23 +1,29 @@
-PKG := git.blender.org/flamenco
+-include .env
+
+PKG := projects.blender.org/studio/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
 # variable below and run `make update-version`.
-VERSION := 3.3-alpha0
+VERSION := 3.5-alpha1
+# "alpha", "beta", or "release".
 RELEASE_CYCLE := alpha
 
 # _GIT_DESCRIPTION_OR_TAG is either something like '16-123abc' (when we're 16
 # commits since the last tag) or it's something like `v3.0-beta2` (when exactly
 # on a tagged version).
-_GIT_DESCRIPTION_OR_TAG := $(subst v${VERSION}-,,$(shell git describe --tag --dirty --always))
+_GIT_DESCRIPTION_OR_TAG := $(subst v${VERSION}-,,$(shell git describe --tag --dirty --always --abbrev=9))
 # In the above cases, GITHASH is either `16-123abc` (in the same case above) or
 # `123abc` (when the tag matches the current commit exactly) or `dirty` (when
 # the tag matches the current commit exactly, and there are subsequent
 # uncommitted changes). This is done to prevent repetition of the same tag
 # in the "extended version" of Flamenco, which combines ${VERSION} and
 # ${GITHASH}.
-GITHASH := $(subst v${VERSION},$(shell git rev-parse --short HEAD),${_GIT_DESCRIPTION_OR_TAG})
+GITHASH := $(subst v${VERSION},$(shell git rev-parse --short=9 HEAD),${_GIT_DESCRIPTION_OR_TAG})
+ifeq (${GITHASH},dirty)
+GITHASH := $(shell git rev-parse --short=9 HEAD)
+endif
 
-LDFLAGS := -X ${PKG}/internal/appinfo.ApplicationVersion=${VERSION} \
+LDFLAGS := ${LDFLAGS} -X ${PKG}/internal/appinfo.ApplicationVersion=${VERSION} \
 	-X ${PKG}/internal/appinfo.ApplicationGitHash=${GITHASH} \
 	-X ${PKG}/internal/appinfo.ReleaseCycle=${RELEASE_CYCLE}
 BUILD_FLAGS = -ldflags="${LDFLAGS}"
@@ -33,17 +39,11 @@ JS_API_PKG_NAME=manager
 # ANY ABSOLUTE PATH.
 WEB_STATIC=web/static
 
+# The Hugo package + its version.
+HUGO_PKG := github.com/gohugoio/hugo@v0.121.2
+
 # Prevent any dependency that requires a C compiler, i.e. only work with pure-Go libraries.
 export CGO_ENABLED=0
-
-# FFmpeg version to bundle.
-FFMPEG_VERSION=5.0.1
-TOOLS=./tools
-TOOLS_DOWNLOAD=./tools/download
-
-# SSH account & hostname for publishing.
-WEBSERVER_SSH=flamenco@flamenco.blender.org
-WEBSERVER_ROOT=/var/www/flamenco.blender.org
 
 all: application
 
@@ -51,8 +51,11 @@ all: application
 with-deps:
 	go install github.com/deepmap/oapi-codegen/cmd/oapi-codegen@v1.9.0
 	go install github.com/golang/mock/mockgen@v1.6.0
-	go install github.com/gohugoio/hugo@v0.101.0
 	$(MAKE) application
+
+vet:
+	go vet ./...
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 application: webapp flamenco-manager flamenco-worker
 
@@ -67,9 +70,31 @@ flamenco-manager-without-webapp:
 flamenco-worker:
 	go build -v ${BUILD_FLAGS} ${PKG}/cmd/flamenco-worker
 
+
+# NOTE: these database migration commands are just for reference / debugging /
+# development purposes. Flamenco Manager and Worker each perform their own
+# migration at startup. In normal use, you'll never need those commands. This is
+# also why the `with-deps` target doesn't install the Goose CLI program.
+#
+# Run `go install github.com/pressly/goose/v3/cmd/goose@latest` to install.
+db-migrate-status:
+	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite status
+db-migrate-up:
+	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite up
+db-migrate-down:
+	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite down
+.PHONY: db-migrate-status db-migrate-up db-migrate-down
+
 .PHONY: stresser
 stresser:
 	go build -v ${BUILD_FLAGS} ${PKG}/cmd/stresser
+
+.PHONY: job-creator
+job-creator:
+	go build -v ${BUILD_FLAGS} ${PKG}/cmd/job-creator
+
+flamenco-addon.zip: addon-packer
+	./addon-packer -filename ./flamenco-addon.zip
 
 addon-packer: cmd/addon-packer/addon-packer.go
 	go build -v ${BUILD_FLAGS} ${PKG}/cmd/addon-packer
@@ -92,9 +117,9 @@ webapp-static: addon-packer
 # When changing the base URL, also update the line
 # e.GET("/app/*", echo.WrapHandler(webAppHandler))
 # in `cmd/flamenco-manager/main.go`
-	yarn --cwd web/app build --outDir ../static --base=/app/ --logLevel warn
+	MSYS2_ARG_CONV_EXCL="*" yarn --cwd web/app build --outDir ../static --base=/app/ --logLevel warn
 # yarn --cwd web/app build --outDir ../static --base=/app/ --minify false
-	./addon-packer -filename ${WEB_STATIC}/flamenco3-addon.zip
+	./addon-packer -filename ${WEB_STATIC}/flamenco-addon.zip
 	@echo "Web app has been installed into ${WEB_STATIC}"
 
 generate:
@@ -229,16 +254,37 @@ clean-webapp-static:
 	mkdir -p ./${WEB_STATIC}
 	touch ${WEB_STATIC}/emptyfile
 
-project-website:
+devserver-website:
+	go run ${HUGO_PKG} -s web/project-website serve
+
+devserver-webapp:
+	yarn --cwd web/app run dev --host
+
+deploy-website:
+	$(MAKE) -s check-environment
 	rm -rf web/project-website/public/
-	cd web/project-website; hugo --baseURL https://flamenco.blender.org/
+	go run ${HUGO_PKG} -s web/project-website --baseURL https://flamenco.blender.org/
 	rsync web/project-website/public/ ${WEBSERVER_SSH}:${WEBSERVER_ROOT}/ \
-		-va \
+		-e "ssh" \
+		-rl \
 		--exclude v2/ \
 		--exclude downloads/ \
 		--exclude .well-known/ \
 		--exclude .htaccess \
 		--delete-after
+
+# For production deployments: check variables stored in .env
+.PHONY: check-environment
+check-environment:
+ifndef WEBSERVER_SSH
+	@echo "WEBSERVER_SSH not found. Check .env or .env.example"
+	exit 1
+endif
+ifndef WEBSERVER_ROOT
+	@echo "WEBSERVER_ROOT not found. Check .env or .env.example"
+	exit 1
+endif
+
 
 # Download & install FFmpeg in the 'tools' directory for supported platforms.
 .PHONY: tools
@@ -247,18 +293,29 @@ tools:
 	$(MAKE) -s tools-darwin
 	$(MAKE) -s tools-windows
 
-FFMPEG_PACKAGE_LINUX=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION)-linux-amd64-static.tar.xz
-FFMPEG_PACKAGE_DARWIN=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION)-darwin-amd64.zip
-FFMPEG_PACKAGE_WINDOWS=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION)-windows-amd64.zip
+
+# FFmpeg version to bundle.
+# Version 5.1.3 is the last release in the 5.x series, but binaries have not
+# been made available. And then there are different 'latest' binaries for the
+# different platforms.
+FFMPEG_VERSION_LINUX=5.1.1
+FFMPEG_VERSION_WINDOWS=5.1.2
+FFMPEG_VERSION_DARWIN=5.1.2
+TOOLS=./tools
+TOOLS_DOWNLOAD=./tools/download
+
+FFMPEG_PACKAGE_LINUX=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION_LINUX)-linux-amd64-static.tar.xz
+FFMPEG_PACKAGE_DARWIN=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION_DARWIN)-darwin-amd64.zip
+FFMPEG_PACKAGE_WINDOWS=$(TOOLS_DOWNLOAD)/ffmpeg-$(FFMPEG_VERSION_WINDOWS)-windows-amd64.zip
 
 .PHONY: tools-linux
 tools-linux:
 	[ -e $(FFMPEG_PACKAGE_LINUX) ] || curl \
 		--create-dirs -o $(FFMPEG_PACKAGE_LINUX) \
-		https://johnvansickle.com/ffmpeg/releases/ffmpeg-$(FFMPEG_VERSION)-amd64-static.tar.xz
+		https://www.johnvansickle.com/ffmpeg/old-releases/ffmpeg-$(FFMPEG_VERSION_LINUX)-amd64-static.tar.xz
 	tar xvf \
 		$(FFMPEG_PACKAGE_LINUX) \
-		ffmpeg-$(FFMPEG_VERSION)-amd64-static/ffmpeg \
+		ffmpeg-$(FFMPEG_VERSION_LINUX)-amd64-static/ffmpeg \
 		--strip-components=1
 	mv ffmpeg $(TOOLS)/ffmpeg-linux-amd64
 
@@ -266,7 +323,7 @@ tools-linux:
 tools-darwin:
 	[ -e $(FFMPEG_PACKAGE_DARWIN) ] || curl \
 		--create-dirs -o $(FFMPEG_PACKAGE_DARWIN) \
-		https://evermeet.cx/ffmpeg/ffmpeg-$(FFMPEG_VERSION).zip
+		https://evermeet.cx/ffmpeg/ffmpeg-$(FFMPEG_VERSION_DARWIN).zip
 	unzip $(FFMPEG_PACKAGE_DARWIN)
 	mv ffmpeg $(TOOLS)/ffmpeg-darwin-amd64
 
@@ -274,8 +331,8 @@ tools-darwin:
 tools-windows:
 	[ -e $(FFMPEG_PACKAGE_WINDOWS) ] || curl \
 		--create-dirs -o $(FFMPEG_PACKAGE_WINDOWS) \
-		https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$(FFMPEG_VERSION)-essentials_build.zip
-	unzip -j $(FFMPEG_PACKAGE_WINDOWS) ffmpeg-5.0.1-essentials_build/bin/ffmpeg.exe -d .
+		https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-$(FFMPEG_VERSION_WINDOWS)-essentials_build.zip
+	unzip -j $(FFMPEG_PACKAGE_WINDOWS) ffmpeg-$(FFMPEG_VERSION_WINDOWS)-essentials_build/bin/ffmpeg.exe -d .
 	mv ffmpeg.exe $(TOOLS)/ffmpeg-windows-amd64.exe
 
 
@@ -284,6 +341,8 @@ RELEASE_PACKAGE_LINUX := ${RELEASE_PACKAGE_LINUX_BASE}.tar.gz
 
 RELEASE_PACKAGE_DARWIN_BASE := flamenco-${VERSION}-macos-amd64
 RELEASE_PACKAGE_DARWIN := ${RELEASE_PACKAGE_DARWIN_BASE}.tar.gz
+RELEASE_PACKAGE_DARWIN_ARM64_BASE := flamenco-${VERSION}-macos-arm64
+RELEASE_PACKAGE_DARWIN_ARM64 := ${RELEASE_PACKAGE_DARWIN_ARM64_BASE}.tar.gz
 
 RELEASE_PACKAGE_WINDOWS := flamenco-${VERSION}-windows-amd64.zip
 
@@ -292,6 +351,7 @@ RELEASE_PACKAGE_SHAFILE := flamenco-${VERSION}.sha256
 
 .PHONY: release-package
 release-package:
+	$(MAKE) -s vet
 	$(MAKE) -s release-package-linux
 	$(MAKE) -s release-package-darwin
 	$(MAKE) -s release-package-windows
@@ -314,6 +374,8 @@ release-package-linux:
 release-package-darwin:
 	$(MAKE) -s clean
 	$(MAKE) -s webapp-static
+
+# AMD64
 	$(MAKE) -s flamenco-manager-without-webapp GOOS=darwin GOARCH=amd64
 	$(MAKE) -s flamenco-worker GOOS=darwin GOARCH=amd64
 	$(MAKE) -s tools-darwin
@@ -322,7 +384,17 @@ release-package-darwin:
 	cp tools/*-darwin* dist/${RELEASE_PACKAGE_DARWIN_BASE}/tools
 	cd dist; tar zcvf ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_DARWIN_BASE}
 	rm -rf dist/${RELEASE_PACKAGE_DARWIN_BASE}
-	@echo "Done! Created ${RELEASE_PACKAGE_DARWIN}"
+
+# ARM64, without tools because ffmpeg.org doesn't link to any official ARM64 binary.
+	$(MAKE) -s flamenco-manager-without-webapp GOOS=darwin GOARCH=arm64
+	$(MAKE) -s flamenco-worker GOOS=darwin GOARCH=arm64
+	mkdir -p dist/${RELEASE_PACKAGE_DARWIN_ARM64_BASE}/tools
+	echo "Put an ffmpeg executable in this directory so that Flamenco Worker can find it" > dist/${RELEASE_PACKAGE_DARWIN_ARM64_BASE}/tools/put_ffmpeg_here.txt
+	cp flamenco-manager flamenco-worker ${RELEASE_PACKAGE_EXTRA_FILES} dist/${RELEASE_PACKAGE_DARWIN_ARM64_BASE}
+	cd dist; tar zcvf ${RELEASE_PACKAGE_DARWIN_ARM64} ${RELEASE_PACKAGE_DARWIN_ARM64_BASE}
+	rm -rf dist/${RELEASE_PACKAGE_DARWIN_ARM64_BASE}
+
+	@echo "Done! Created ${RELEASE_PACKAGE_DARWIN} and ${RELEASE_PACKAGE_DARWIN_ARM64}"
 
 .PHONY: release-package-windows
 release-package-windows:
@@ -338,9 +410,10 @@ release-package-windows:
 
 .PHONY: publish-release-packages
 publish-release-packages:
-	cd dist; sha256sum ${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_WINDOWS} > ${RELEASE_PACKAGE_SHAFILE}
+	$(MAKE) -s check-environment
+	cd dist; sha256sum ${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_DARWIN_ARM64} ${RELEASE_PACKAGE_WINDOWS} > ${RELEASE_PACKAGE_SHAFILE}
 	cd dist; rsync -va \
-		${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_WINDOWS} ${RELEASE_PACKAGE_SHAFILE} \
+		${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_DARWIN_ARM64} ${RELEASE_PACKAGE_WINDOWS} ${RELEASE_PACKAGE_SHAFILE} \
 		${WEBSERVER_SSH}:${WEBSERVER_ROOT}/downloads/
 
 .PHONY: application version flamenco-manager flamenco-worker flamenco-manager_race flamenco-worker_race webapp webapp-static generate generate-go generate-py with-deps swagger-ui list-embedded test clean clean-webapp-static

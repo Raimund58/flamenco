@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,11 +21,17 @@ const router = createRouter({
       props: true,
     },
     {
+      path: '/tags',
+      name: 'tags',
+      component: () => import('../views/TagsView.vue'),
+      props: true,
+    },
+    {
       path: '/last-rendered',
       name: 'last-rendered',
       component: () => import('../views/LastRenderedView.vue'),
     },
   ],
-})
+});
 
-export default router
+export default router;

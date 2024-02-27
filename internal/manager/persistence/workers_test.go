@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
-	"git.blender.org/flamenco/internal/uuid"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/uuid"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 func TestCreateFetchWorker(t *testing.T) {
@@ -316,4 +317,20 @@ func TestDeleteWorker(t *testing.T) {
 		assert.NotZero(t, fetchedTask.Worker.DeletedAt.Time)
 		assert.True(t, fetchedTask.Worker.DeletedAt.Valid)
 	}
+}
+
+func TestDeleteWorkerWithTagAssigned(t *testing.T) {
+	f := workerTestFixtures(t, 1*time.Second)
+	defer f.done()
+
+	// Assign the worker.
+	require.NoError(t, f.db.WorkerSetTags(f.ctx, f.worker, []string{f.tag.UUID}))
+
+	// Delete the Worker.
+	require.NoError(t, f.db.DeleteWorker(f.ctx, f.worker.UUID))
+
+	// Check the Worker has been unassigned from the tag.
+	tag, err := f.db.FetchWorkerTag(f.ctx, f.tag.UUID)
+	require.NoError(t, err)
+	assert.Empty(t, tag.Workers)
 }

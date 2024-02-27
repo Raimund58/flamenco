@@ -20,9 +20,9 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
-	"git.blender.org/flamenco/internal/find_ffmpeg"
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/pkg/crosspath"
+	"projects.blender.org/studio/flamenco/internal/find_ffmpeg"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/crosspath"
 )
 
 type CreateVideoParams struct {
@@ -56,7 +56,6 @@ func (ce *CommandExecutor) cmdFramesToVideo(ctx context.Context, logger zerolog.
 		return subprocessErr
 	}
 
-	logger.Info().Msg("command exited succesfully")
 	return nil
 }
 
@@ -97,14 +96,6 @@ func (ce *CommandExecutor) cmdFramesToVideoExeCommand(
 		runCleanup()
 		logger.Error().Msg("unable to create command executor")
 		return nil, nil, ErrNoExecCmd
-	}
-	logger.Info().
-		Str("execCmd", execCmd.String()).
-		Msg("going to execute FFmpeg")
-
-	if err := ce.listener.LogProduced(ctx, taskID, fmt.Sprintf("going to run: %s %q", parameters.exe, cliArgs)); err != nil {
-		runCleanup()
-		return nil, nil, err
 	}
 
 	return execCmd, cleanup, nil

@@ -8,6 +8,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"time"
 
@@ -15,8 +16,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"git.blender.org/flamenco/internal/manager/job_compilers"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 type Job struct {
@@ -35,6 +36,9 @@ type Job struct {
 	DeleteRequestedAt sql.NullTime
 
 	Storage JobStorageInfo `gorm:"embedded;embeddedPrefix:storage_"`
+
+	WorkerTagID *uint
+	WorkerTag   *WorkerTag `gorm:"foreignkey:WorkerTagID;references:ID;constraint:OnDelete:SET NULL"`
 }
 
 type StringInterfaceMap map[string]interface{}
@@ -145,66 +149,105 @@ func (db *DB) StoreAuthoredJob(ctx context.Context, authoredJob job_compilers.Au
 			},
 		}
 
+		// Find and assign the worker tag.
+		if authoredJob.WorkerTagUUID != "" {
+			dbTag, err := fetchWorkerTag(tx, authoredJob.WorkerTagUUID)
+			if err != nil {
+				return err
+			}
+			dbJob.WorkerTagID = &dbTag.ID
+			dbJob.WorkerTag = dbTag
+		}
+
 		if err := tx.Create(&dbJob).Error; err != nil {
 			return jobError(err, "storing job")
 		}
 
-		uuidToTask := make(map[string]*Task)
-		for _, authoredTask := range authoredJob.Tasks {
-			var commands []Command
-			for _, authoredCommand := range authoredTask.Commands {
-				commands = append(commands, Command{
-					Name:       authoredCommand.Name,
-					Parameters: StringInterfaceMap(authoredCommand.Parameters),
-				})
-			}
-
-			dbTask := Task{
-				Name:     authoredTask.Name,
-				Type:     authoredTask.Type,
-				UUID:     authoredTask.UUID,
-				Job:      &dbJob,
-				Priority: authoredTask.Priority,
-				Status:   api.TaskStatusQueued,
-				Commands: commands,
-				// dependencies are stored below.
-			}
-			if err := tx.Create(&dbTask).Error; err != nil {
-				return taskError(err, "storing task: %v", err)
-			}
-
-			uuidToTask[authoredTask.UUID] = &dbTask
-		}
-
-		// Store the dependencies between tasks.
-		for _, authoredTask := range authoredJob.Tasks {
-			if len(authoredTask.Dependencies) == 0 {
-				continue
-			}
-
-			dbTask, ok := uuidToTask[authoredTask.UUID]
-			if !ok {
-				return taskError(nil, "unable to find task %q in the database, even though it was just authored", authoredTask.UUID)
-			}
-
-			deps := make([]*Task, len(authoredTask.Dependencies))
-			for i, t := range authoredTask.Dependencies {
-				depTask, ok := uuidToTask[t.UUID]
-				if !ok {
-					return taskError(nil, "finding task with UUID %q; a task depends on a task that is not part of this job", t.UUID)
-				}
-				deps[i] = depTask
-			}
-
-			dbTask.Dependencies = deps
-			subQuery := tx.Model(dbTask).Updates(Task{Dependencies: deps})
-			if subQuery.Error != nil {
-				return taskError(subQuery.Error, "unable to store dependencies of task %q", authoredTask.UUID)
-			}
-		}
-
-		return nil
+		return db.storeAuthoredJobTaks(ctx, tx, &dbJob, &authoredJob)
 	})
+}
+
+// StoreAuthoredJobTaks is a low-level function that is only used for recreating an existing job's tasks.
+// It stores `authoredJob`'s tasks, but attaches them to the already-persisted `job`.
+func (db *DB) StoreAuthoredJobTaks(
+	ctx context.Context,
+	job *Job,
+	authoredJob *job_compilers.AuthoredJob,
+) error {
+	tx := db.gormDB.WithContext(ctx)
+	return db.storeAuthoredJobTaks(ctx, tx, job, authoredJob)
+}
+
+func (db *DB) storeAuthoredJobTaks(
+	ctx context.Context,
+	tx *gorm.DB,
+	dbJob *Job,
+	authoredJob *job_compilers.AuthoredJob,
+) error {
+
+	uuidToTask := make(map[string]*Task)
+	for _, authoredTask := range authoredJob.Tasks {
+		var commands []Command
+		for _, authoredCommand := range authoredTask.Commands {
+			commands = append(commands, Command{
+				Name:       authoredCommand.Name,
+				Parameters: StringInterfaceMap(authoredCommand.Parameters),
+			})
+		}
+
+		dbTask := Task{
+			Name:     authoredTask.Name,
+			Type:     authoredTask.Type,
+			UUID:     authoredTask.UUID,
+			Job:      dbJob,
+			Priority: authoredTask.Priority,
+			Status:   api.TaskStatusQueued,
+			Commands: commands,
+			// dependencies are stored below.
+		}
+		if err := tx.Create(&dbTask).Error; err != nil {
+			return taskError(err, "storing task: %v", err)
+		}
+
+		uuidToTask[authoredTask.UUID] = &dbTask
+	}
+
+	// Store the dependencies between tasks.
+	for _, authoredTask := range authoredJob.Tasks {
+		if len(authoredTask.Dependencies) == 0 {
+			continue
+		}
+
+		dbTask, ok := uuidToTask[authoredTask.UUID]
+		if !ok {
+			return taskError(nil, "unable to find task %q in the database, even though it was just authored", authoredTask.UUID)
+		}
+
+		deps := make([]*Task, len(authoredTask.Dependencies))
+		for i, t := range authoredTask.Dependencies {
+			depTask, ok := uuidToTask[t.UUID]
+			if !ok {
+				return taskError(nil, "finding task with UUID %q; a task depends on a task that is not part of this job", t.UUID)
+			}
+			deps[i] = depTask
+		}
+		dependenciesbatchsize := 1000
+		for j := 0; j < len(deps); j += dependenciesbatchsize {
+			end := j + dependenciesbatchsize
+			if end > len(deps) {
+				end = len(deps)
+			}
+			currentDeps := deps[j:end]
+			dbTask.Dependencies = currentDeps
+			tx.Model(&dbTask).Where("UUID = ?", dbTask.UUID)
+			subQuery := tx.Model(dbTask).Updates(Task{Dependencies: currentDeps})
+			if subQuery.Error != nil {
+				return taskError(subQuery.Error, "error with storing dependencies of task %q issue exists in dependencies %d to %d", authoredTask.UUID, j, end)
+			}
+		}
+	}
+
+	return nil
 }
 
 // FetchJob fetches a single job, without fetching its tasks.
@@ -212,6 +255,7 @@ func (db *DB) FetchJob(ctx context.Context, jobUUID string) (*Job, error) {
 	dbJob := Job{}
 	findResult := db.gormDB.WithContext(ctx).
 		Limit(1).
+		Preload("WorkerTag").
 		Find(&dbJob, "uuid = ?", jobUUID)
 	if findResult.Error != nil {
 		return nil, jobError(findResult.Error, "fetching job")
@@ -226,6 +270,15 @@ func (db *DB) FetchJob(ctx context.Context, jobUUID string) (*Job, error) {
 // DeleteJob deletes a job from the database.
 // The deletion cascades to its tasks and other job-related tables.
 func (db *DB) DeleteJob(ctx context.Context, jobUUID string) error {
+	// As a safety measure, refuse to delete jobs unless foreign key constraints are active.
+	fkEnabled, err := db.areForeignKeysEnabled()
+	if err != nil {
+		return fmt.Errorf("checking whether foreign keys are enabled: %w", err)
+	}
+	if !fkEnabled {
+		return ErrDeletingWithoutFK
+	}
+
 	tx := db.gormDB.WithContext(ctx).
 		Where("uuid = ?", jobUUID).
 		Delete(&Job{})
@@ -243,9 +296,50 @@ func (db *DB) RequestJobDeletion(ctx context.Context, j *Job) error {
 		Model(j).
 		Updates(Job{DeleteRequestedAt: j.DeleteRequestedAt})
 	if tx.Error != nil {
-		return jobError(tx.Error, "deleting job")
+		return jobError(tx.Error, "queueing job for deletion")
 	}
 	return nil
+}
+
+// RequestJobMassDeletion sets multiple job's "DeletionRequestedAt" field to "now".
+// The list of affected job UUIDs is returned.
+func (db *DB) RequestJobMassDeletion(ctx context.Context, lastUpdatedMax time.Time) ([]string, error) {
+	// In order to be able to report which jobs were affected, first fetch the
+	// list of jobs, then update them.
+	var jobs []*Job
+	selectResult := db.gormDB.WithContext(ctx).
+		Model(&Job{}).
+		Select("uuid").
+		Where("updated_at <= ?", lastUpdatedMax).
+		Scan(&jobs)
+	if selectResult.Error != nil {
+		return nil, jobError(selectResult.Error, "fetching jobs by last-modified timestamp")
+	}
+
+	if len(jobs) == 0 {
+		return nil, ErrJobNotFound
+	}
+
+	// Convert array of jobs to array of UUIDs.
+	uuids := make([]string, len(jobs))
+	for index := range jobs {
+		uuids[index] = jobs[index].UUID
+	}
+
+	// Update the selected jobs.
+	deleteRequestedAt := sql.NullTime{
+		Time:  db.gormDB.NowFunc(),
+		Valid: true,
+	}
+	tx := db.gormDB.WithContext(ctx).
+		Model(Job{}).
+		Where("uuid in ?", uuids).
+		Updates(Job{DeleteRequestedAt: deleteRequestedAt})
+	if tx.Error != nil {
+		return nil, jobError(tx.Error, "queueing jobs for deletion")
+	}
+
+	return uuids, nil
 }
 
 func (db *DB) FetchJobsDeletionRequested(ctx context.Context) ([]string, error) {
@@ -578,9 +672,9 @@ func (db *DB) AddWorkerToTaskFailedList(ctx context.Context, t *Task, w *Worker)
 
 	// Integer literals are of type `int`, so that's just a bit nicer to work with
 	// than `int64`.
-	if numFailed64 > math.MaxUint32 {
+	if numFailed64 > math.MaxInt32 {
 		log.Warn().Int64("numFailed", numFailed64).Msg("number of failed workers is crazy high, something is wrong here")
-		return math.MaxUint32, tx.Error
+		return math.MaxInt32, tx.Error
 	}
 	return int(numFailed64), tx.Error
 }

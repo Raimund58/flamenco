@@ -10,7 +10,7 @@ from urllib3.exceptions import HTTPError, MaxRetryError
 
 import bpy
 
-from . import job_types, job_submission, preferences
+from . import job_types, job_submission, preferences, worker_tags
 from .job_types_propgroup import JobTypePropertyGroup
 from .bat.submodules import bpathlib
 
@@ -76,10 +76,52 @@ class FLAMENCO_OT_fetch_job_types(FlamencoOpMixin, bpy.types.Operator):
             return {"CANCELLED"}
 
         if old_job_type_name:
-            # TODO: handle cases where the old job type no longer exists.
-            scene.flamenco_job_type = old_job_type_name
+            try:
+                scene.flamenco_job_type = old_job_type_name
+            except TypeError:  # Thrown when the old job type no longer exists.
+                # You cannot un-set an enum property, and 'empty string' is not
+                # a valid value either, so better to just remove the underlying
+                # ID property.
+                del scene["flamenco_job_type"]
+
+                self.report(
+                    {"WARNING"},
+                    "Job type %r no longer available, choose another one"
+                    % old_job_type_name,
+                )
 
         job_types.update_job_type_properties(scene)
+        return {"FINISHED"}
+
+
+class FLAMENCO_OT_fetch_worker_tags(FlamencoOpMixin, bpy.types.Operator):
+    bl_idname = "flamenco.fetch_worker_tags"
+    bl_label = "Fetch Worker Tags"
+    bl_description = "Query Flamenco Manager to obtain the available worker tags"
+
+    def execute(self, context: bpy.types.Context) -> set[str]:
+        api_client = self.get_api_client(context)
+
+        from flamenco.manager import ApiException
+
+        scene = context.scene
+        old_tag = getattr(scene, "flamenco_worker_tag", "")
+
+        try:
+            worker_tags.refresh(context, api_client)
+        except ApiException as ex:
+            self.report({"ERROR"}, "Error getting job types: %s" % ex)
+            return {"CANCELLED"}
+        except MaxRetryError as ex:
+            # This is the common error, when for example the port number is
+            # incorrect and nothing is listening.
+            self.report({"ERROR"}, "Unable to reach Manager")
+            return {"CANCELLED"}
+
+        if old_tag:
+            # TODO: handle cases where the old tag no longer exists.
+            scene.flamenco_worker_tag = old_tag
+
         return {"FINISHED"}
 
 
@@ -111,6 +153,14 @@ class FLAMENCO_OT_eval_setting(FlamencoOpMixin, bpy.types.Operator):
 
     setting_key: bpy.props.StringProperty(name="Setting Key")  # type: ignore
     setting_eval: bpy.props.StringProperty(name="Python Expression")  # type: ignore
+
+    eval_description: bpy.props.StringProperty(name="Description", options={"HIDDEN"})  # type: ignore
+
+    @classmethod
+    def description(cls, context, properties):
+        if not properties.eval_description:
+            return ""  # Causes bl_description to be shown.
+        return f"Set value to: {properties.eval_description}"
 
     def execute(self, context: bpy.types.Context) -> set[str]:
         job = job_submission.job_for_scene(context.scene)
@@ -165,7 +215,9 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
 
         if not context.blend_data.filepath:
             # The file path needs to be known before the file can be submitted.
-            self.report({"ERROR"}, "Please save your .blend file before submitting to Flamenco")
+            self.report(
+                {"ERROR"}, "Please save your .blend file before submitting to Flamenco"
+            )
             return {"CANCELLED"}
 
         filepath = self._save_blendfile(context)
@@ -331,7 +383,11 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
             self.log.info(
                 "File is not already in job storage location, copying it there"
             )
-            self.blendfile_on_farm = self._bat_pack_filesystem(context, blendfile)
+            try:
+                self.blendfile_on_farm = self._bat_pack_filesystem(context, blendfile)
+            except FileNotFoundError:
+                self._quit(context)
+                return {"CANCELLED"}
 
         context.window_manager.modal_handler_add(self)
         wm = context.window_manager
@@ -348,21 +404,20 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         """
         from .bat import interface as bat_interface
 
-        # TODO: get project path from addon preferences / project definition on Manager.
-        project_path = blendfile.parent
-        try:
-            project_path = Path(bpy.path.abspath(str(project_path))).resolve()
-        except FileNotFoundError:
-            # Path.resolve() will raise a FileNotFoundError if the project path doesn't exist.
+        # Get project path from addon preferences.
+        prefs = preferences.get(context)
+        project_path: Path = prefs.project_root()
+        project_path = bpathlib.make_absolute(Path(bpy.path.abspath(str(project_path))))
+
+        if not project_path.exists():
             self.report({"ERROR"}, "Project path %s does not exist" % project_path)
-            raise  # TODO: handle this properly.
+            raise FileNotFoundError()
 
         # Determine where the blend file will be stored.
         unique_dir = "%s-%s" % (
             datetime.datetime.now().isoformat("-").replace(":", ""),
             self.job_name,
         )
-        prefs = preferences.get(context)
         pack_target_dir = Path(prefs.job_storage) / unique_dir
 
         # TODO: this should take the blendfile location relative to the project path into account.
@@ -405,9 +460,12 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         assert self.job is not None
         self.log.info("Sending BAT pack to Shaman")
 
+        prefs = preferences.get(context)
+        project_path: Path = prefs.project_root()
+
         self.packthread = bat_interface.copy(
             base_blendfile=blendfile,
-            project=blendfile.parent,  # TODO: get from preferences/GUI.
+            project=project_path,
             target="/",  # Target directory irrelevant for Shaman transfers.
             exclusion_filter="",  # TODO: get from GUI.
             relative_only=True,  # TODO: get from GUI.
@@ -633,6 +691,7 @@ class FLAMENCO3_OT_explore_file_path(bpy.types.Operator):
 
 classes = (
     FLAMENCO_OT_fetch_job_types,
+    FLAMENCO_OT_fetch_worker_tags,
     FLAMENCO_OT_ping_manager,
     FLAMENCO_OT_eval_setting,
     FLAMENCO_OT_submit_job,

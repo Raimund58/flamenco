@@ -13,7 +13,10 @@ import (
 	"github.com/glebarez/sqlite"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
+	"projects.blender.org/studio/flamenco/internal/uuid"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 // Change this to a filename if you want to run a single test and inspect the
@@ -50,7 +53,9 @@ func CreateTestDB(t *testing.T) (db *DB, closer func()) {
 		t.Fatalf("opening DB: %v", err)
 	}
 
-	err = db.migrate()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	err = db.migrate(ctx)
 	if err != nil {
 		t.Fatalf("migrating DB: %v", err)
 	}
@@ -86,4 +91,45 @@ func persistenceTestFixtures(t *testing.T, testContextTimeout time.Duration) (co
 	}
 
 	return ctx, cancel, db
+}
+
+type WorkerTestFixture struct {
+	db   *DB
+	ctx  context.Context
+	done func()
+
+	worker *Worker
+	tag    *WorkerTag
+}
+
+func workerTestFixtures(t *testing.T, testContextTimeout time.Duration) WorkerTestFixture {
+	ctx, cancel, db := persistenceTestFixtures(t, testContextTimeout)
+
+	w := Worker{
+		UUID:               uuid.New(),
+		Name:               "дрон",
+		Address:            "fe80::5054:ff:fede:2ad7",
+		Platform:           "linux",
+		Software:           "3.0",
+		Status:             api.WorkerStatusAwake,
+		SupportedTaskTypes: "blender,ffmpeg,file-management",
+	}
+
+	wc := WorkerTag{
+		UUID:        uuid.New(),
+		Name:        "arbejdsklynge",
+		Description: "Worker tag in Danish",
+	}
+
+	require.NoError(t, db.CreateWorker(ctx, &w))
+	require.NoError(t, db.CreateWorkerTag(ctx, &wc))
+
+	return WorkerTestFixture{
+		db:   db,
+		ctx:  ctx,
+		done: cancel,
+
+		worker: &w,
+		tag:    &wc,
+	}
 }

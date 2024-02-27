@@ -81,6 +81,9 @@ class SubmittedJob {
             if (data.hasOwnProperty('storage')) {
                 obj['storage'] = JobStorageInfo.constructFromObject(data['storage']);
             }
+            if (data.hasOwnProperty('worker_tag')) {
+                obj['worker_tag'] = ApiClient.convertToType(data['worker_tag'], 'String');
+            }
         }
         return obj;
     }
@@ -131,6 +134,12 @@ SubmittedJob.prototype['submitter_platform'] = undefined;
  * @member {module:model/JobStorageInfo} storage
  */
 SubmittedJob.prototype['storage'] = undefined;
+
+/**
+ * Worker tag that should execute this job. When a tag ID is given, only Workers in that tag will be scheduled to work on it. If empty or ommitted, all workers can work on this job. 
+ * @member {String} worker_tag
+ */
+SubmittedJob.prototype['worker_tag'] = undefined;
 
 
 

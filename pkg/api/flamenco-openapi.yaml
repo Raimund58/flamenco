@@ -534,6 +534,33 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/v3/worker-mgt/workers/{worker_id}/settags:
+    summary: Update the tag membership of this Worker.
+    post:
+      operationId: setWorkerTags
+      tags: [worker-mgt]
+      parameters:
+        - name: worker_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        description: The list of worker tag IDs this worker should be a member of.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerTagChangeRequest"
+      responses:
+        "204":
+          description: Status change was accepted.
+        default:
+          description: Unexpected error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /api/v3/worker-mgt/workers/{worker_id}/sleep-schedule:
     summary: Get or update the worker's sleep schedule.
     get:
@@ -577,6 +604,91 @@ paths:
       responses:
         "204":
           description: The schedule has been stored.
+        default:
+          description: Unexpected error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/v3/worker-mgt/tags:
+    summary: Manage worker tags.
+    get:
+      operationId: fetchWorkerTags
+      summary: Get list of worker tags.
+      tags: [worker-mgt]
+      responses:
+        "200":
+          description: Worker tags.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkerTagList" }
+    post:
+      operationId: createWorkerTag
+      summary: Create a new worker tag.
+      tags: [worker-mgt]
+      requestBody:
+        description: The worker tag.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerTag"
+      responses:
+        "200":
+          description: The tag was created. The created tag is returned, so that the caller can know its UUID.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkerTag" }
+        default:
+          description: Error message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v3/worker-mgt/tag/{tag_id}:
+    summary: Get, update, or delete a worker tag.
+    parameters:
+      - name: tag_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: fetchWorkerTag
+      summary: Get a single worker tag.
+      tags: [worker-mgt]
+      responses:
+        "200":
+          description: The worker tag.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkerTag" }
+    put:
+      operationId: updateWorkerTag
+      summary: Update an existing worker tag.
+      tags: [worker-mgt]
+      requestBody:
+        description: The updated worker tag.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerTag"
+      responses:
+        "204":
+          description: The tag update has been stored.
+        default:
+          description: Error message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      operationId: deleteWorkerTag
+      summary: Remove this worker tag. This unassigns all workers from the tag and removes it.
+      tags: [worker-mgt]
+      responses:
+        "204":
+          description: The tag has been removed.
         default:
           description: Unexpected error.
           content:
@@ -641,6 +753,40 @@ paths:
             The given job type etag does not match the job type etag on the
             Manager. This is likely due to the client caching the job type for
             too long.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        default:
+          description: Error message
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/v3/jobs/mass-delete:
+    summary: >
+      Mark many jobs for deletion, based on certain criteria. This endpoint will
+      not actually delete the jobs, but just mark them for deletion. Flamenco
+      Manager will process the deletions in the background.
+
+      Note that the `last_updated_max` parameter is rounded up to entire
+      seconds. This may mark more jobs for deletion than you expect, if their
+      `updated_at` timestamps differ by less than a second.
+    delete:
+      operationId: deleteJobMass
+      summary: Mark jobs for deletion, based on certain criteria.
+      tags: [jobs]
+      requestBody:
+        description: Parameters to determine which jobs to delete.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobMassDeletionSelection"
+      responses:
+        "204":
+          description: Jobs were succesfully marked for deletion.
+        "416":
+          description: There were no jobs that match the request.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1222,14 +1368,21 @@ components:
     FlamencoVersion:
       type: object
       properties:
-        "version": { type: string }
+        "version":
+          type: string
+          description: >
+            Version of this Manager, meant for human consumption. For release
+            builds it is the same as `shortversion`, for other builds it also
+            includes the `git` version info.
         "shortversion": { type: string }
         "name": { type: string }
-      required: [version, shortversion, name]
+        "git": { type: string }
+      required: [version, shortversion, name, git]
       example:
-        version: 3.0-beta1-56-g4761e3d7-dirty
-        shortversion: 3.0-beta1
+        version: "3.3-alpha0 (v3.2-76-gdd34d538)"
+        shortversion: 3.3-alpha0
         name: Your Manager
+        git: v3.2-76-gdd34d538
 
     ManagerConfiguration:
       type: object
@@ -1363,6 +1516,12 @@ components:
           type: array
           items: { type: string }
         name: { type: string }
+      example:
+        "name": "example-worker"
+        "secret": "do-not-tell-anyone"
+        "platform": "linux"
+        "software": "3.2"
+        "supported_task_types": ["blender", "ffmpeg", "file-management", "misc"]
 
     RegisteredWorker:
       type: object
@@ -1388,7 +1547,7 @@ components:
 
     WorkerStatus:
       type: string
-      enum: [starting, awake, asleep, error, testing, offline]
+      enum: [starting, awake, asleep, error, testing, offline, restart]
 
     WorkerSignOn:
       type: object
@@ -1398,12 +1557,14 @@ components:
           type: array
           items: { type: string }
         software_version: { type: string }
+        can_restart: { type: boolean }
       required: [name, supported_task_types, software_version]
       example:
         # This example may be nice to use from the SwaggerUI interface.
         name: API user
         supported_task_types: [blender, ffmpeg, file-management, misc]
         software_version: swagger-ui
+        can_restart: false
 
     WorkerStateChange:
       type: object
@@ -1483,12 +1644,9 @@ components:
         - active
         - canceled
         - completed
-        - construction-failed
         - failed
         - paused
         - queued
-        - archived
-        - archiving
         - cancel-requested
         - requeueing
         - under-construction
@@ -1561,6 +1719,32 @@ components:
         "eval":
           type: string
           description: Python expression to be evaluated in order to determine the default value for this setting.
+        "evalInfo":
+          type: object
+          description: Meta-data for the 'eval' expression.
+          properties:
+            "showLinkButton":
+              type: boolean
+              default: false
+              description: >
+                Enables the 'eval on submit' toggle button behavior for this setting.
+                A toggle button will be shown in Blender's submission interface.
+                When toggled on, the `eval` expression will determine the setting's
+                value. Manually editing the setting is then no longer possible, and
+                instead of an input field, the 'description' string is shown.
+
+                An example use is the to-be-rendered frame range, which by default
+                automatically follows the scene range, but can be overridden
+                manually when desired.
+            "description":
+              type: string
+              default: ""
+              description: >
+                Description of what the 'eval' expression is doing.
+                It is also used as placeholder text to show when the manual
+                input field is hidden (because eval-on-submit has been toggled
+                on by the user).
+          required: [showLinkButton, description]
         "visible":
           $ref: "#/components/schemas/AvailableJobSettingVisibility"
         "required":
@@ -1636,6 +1820,13 @@ components:
             test/debug scripts easier, as they can use a static document on all
             platforms.
         "storage": { $ref: "#/components/schemas/JobStorageInfo" }
+        "worker_tag":
+          type: string
+          format: uuid
+          description: >
+            Worker tag that should execute this job. When a tag ID is
+            given, only Workers in that tag will be scheduled to work on it.
+            If empty or ommitted, all workers can work on this job.
       required: [name, type, priority, submitter_platform]
       example:
         type: "simple-blender-render"
@@ -1643,21 +1834,20 @@ components:
         priority: 50
         submitter_platform: linux
         settings:
-          blender_cmd: "{blender}"
-          filepath: "/render/sf/jobs/scene123.blend"
+          blendfile: "/render/sf/jobs/scene123.blend"
           render_output_root: "/render/sf/frames/scene123"
           render_output_path: "/render/sf/frames/scene123/3Д рендеринг/######"
           frames: "1-10"
           chunk_size: 3
           fps: 24
-          extract_audio: true
-          images_or_video: "images"
           format: "PNG"
-          output_file_extension: ".png"
+          has_previews: false
+          image_file_extension: ".png"
         metadata:
           "user.name": "Sybren Stüvel"
           "user.email": "sybren@blender.org"
           "project": "Sprite Fright"
+
     Job:
       allOf:
         - $ref: "#/components/schemas/SubmittedJob"
@@ -1722,6 +1912,17 @@ components:
           description: Whether the Shaman checkout directory will be removed along with the job.
       required: ["shaman_checkout"]
 
+    JobMassDeletionSelection:
+      type: object
+      description: Parameters to describe which jobs should be deleted.
+      properties:
+        "last_updated_max":
+          type: string
+          format: date-time
+          description: All jobs that were last updated before or on this timestamp will be deleted.
+      example:
+        "last_updated_max": "2023-06-01T13:14:15+02:00"
+
     JobsQuery:
       type: object
       properties:
@@ -1749,7 +1950,7 @@ components:
           description: Filter by job settings, using `LIKE` notation.
       example:
         "limit": 5
-        "order_by": ["updated", "status"]
+        "order_by": ["updated_at", "status"]
         "status_in": ["active", "queued", "failed"]
         "metadata": { project: "Sprite Fright" }
 
@@ -2043,14 +2244,14 @@ components:
         "status": { $ref: "#/components/schemas/ShamanFileStatus" }
       required: [status]
 
-    # SocketIO API. These types are not used in any HTTP operation defined in
+    # Events API. These types are not used in any HTTP operation defined in
     # the 'paths' section of this document, so some code generators may choose
     # to skip these.
 
-    SocketIOJobUpdate:
+    EventJobUpdate:
       type: object
       description: >
-        Subset of a Job, sent over SocketIO when a job changes.
+        Subset of a Job, sent over SocketIO/MQTT when a job changes.
         For new jobs, `previous_status` will be excluded.
       properties:
         "id":
@@ -2087,10 +2288,10 @@ components:
             If this is specified, only the 'id' field is set, the rest will be empty.
       required: [id, updated, status, type, priority, refresh_tasks]
 
-    SocketIOTaskUpdate:
+    EventTaskUpdate:
       type: object
       description: >
-        Subset of a Task, sent over SocketIO when a task changes.
+        Subset of a Task, sent over SocketIO/MQTT when a task changes.
         For new tasks, `previous_status` will be excluded.
       properties:
         "id":
@@ -2108,11 +2309,11 @@ components:
         "activity": { type: string }
       required: [id, job_id, name, updated, status, activity]
 
-    SocketIOTaskLogUpdate:
+    EventTaskLogUpdate:
       type: object
       description: >
-        Task log chunk, sent to a SocketIO room dedicated to a single task, to
-        avoid sending too many updates.
+        Task log chunk, sent to a MQTT topic/SocketIO room dedicated to a single
+        task, to avoid sending too many updates.
       properties:
         "task_id":
           type: string
@@ -2123,7 +2324,7 @@ components:
           description: Chunk of the task log. May contain multiple lines of text.
       required: [task_id, log]
 
-    SocketIOLastRenderedUpdate:
+    EventLastRenderedUpdate:
       type: object
       description: Indicator that the last-rendered image of this job was updated.
       properties:
@@ -2131,10 +2332,10 @@ components:
         "thumbnail": { $ref: "#/components/schemas/JobLastRenderedImageInfo" }
       required: [job_id, task_id, thumbnail]
 
-    SocketIOWorkerUpdate:
+    EventWorkerUpdate:
       type: object
       description: >
-        Subset of a Worker, sent over SocketIO when a worker changes.
+        Subset of a Worker, sent over SocketIO/MQTT when a worker changes.
       properties:
         "id":
           type: string
@@ -2158,7 +2359,33 @@ components:
           type: string
           format: date-time
           description: This is only set when the worker was deleted.
-      required: [id, name, updated, status, version]
+        "can_restart":
+          type: boolean
+          description: Whether this Worker can auto-restart.
+      required: [id, name, updated, status, version, can_restart]
+
+    EventWorkerTagUpdate:
+      type: object
+      description: >
+        Worker Tag, sent over SocketIO/MQTT when it changes.
+      properties:
+        "tag": { $ref: "#/components/schemas/WorkerTag" }
+        "was_deleted":
+          type: boolean
+          description: When a tag was just deleted, this is set to `true`.
+      required: [tag]
+
+    EventLifeCycle:
+      type: object
+      description: >
+        Flamenco life-cycle event, for things like shutting down, starting up, etc.
+      properties:
+        "type": { $ref: "#/components/schemas/LifeCycleEventType" }
+      required: [type]
+
+    LifeCycleEventType:
+      type: string
+      enum: [manager-startup, manager-shutdown]
 
     SocketIOSubscription:
       type: object
@@ -2168,6 +2395,9 @@ components:
         task updates or task logs they need to explicitly subscribe. For
         simplicity, clients can only subscribe to one job (to get task updates
         for that job) and one task's log at a time.
+
+        This is not used by MQTT, as with that protocol the subscriptions are
+        managed by the MQTT broker, not Flamenco.
       properties:
         "op": { $ref: "#/components/schemas/SocketIOSubscriptionOperation" }
         "type": { $ref: "#/components/schemas/SocketIOSubscriptionType" }
@@ -2183,7 +2413,7 @@ components:
 
     SocketIOSubscriptionType:
       type: string
-      enum: [allJobs, allWorkers, job, tasklog, allLastRendered]
+      enum: [allJobs, allWorkers, job, tasklog, allLastRendered, allWorkerTags]
       description: What kind of thing to subscribe to / unsubscribe from.
 
     # Worker Management
@@ -2218,7 +2448,10 @@ components:
         "version":
           type: string
           description: Version of Flamenco this Worker is running
-      required: [id, name, status, version]
+        "can_restart":
+          type: boolean
+          description: Whether this worker can auto-restart.
+      required: [id, name, status, version, can_restart]
 
     Worker:
       description: All information about a Worker
@@ -2235,6 +2468,10 @@ components:
               type: array
               items: { type: string }
             "task": { $ref: "#/components/schemas/WorkerTask" }
+            "tags":
+              type: array
+              items: { $ref: "#/components/schemas/WorkerTag" }
+              description: Tags of which this Worker is a member.
           required:
             - id
             - name
@@ -2287,6 +2524,47 @@ components:
         days_of_week: "mo tu th fr"
         start_time: "09:00"
         end_time: "18:00"
+
+    WorkerTag:
+      type: object
+      description: >
+        Tag of workers. A job can optionally specify which tag it should
+        be limited to. Workers can be part of multiple tags simultaneously.
+      properties:
+        "id":
+          type: string
+          format: uuid
+          description: >
+            UUID of the tag. Can be ommitted when creating a new tag, in
+            which case a random UUID will be assigned.
+        "name":
+          type: string
+        "description":
+          type: string
+      required: [name]
+      example:
+        name: GPU-EEVEE
+        description: All workers that can do GPU rendering with EEVEE.
+
+    WorkerTagList:
+      type: object
+      properties:
+        "tags":
+          type: array
+          items: { $ref: "#/components/schemas/WorkerTag" }
+
+    WorkerTagChangeRequest:
+      type: object
+      description: Request to change which tags this Worker is assigned to.
+      properties:
+        "tag_ids":
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [tag_ids]
+      example:
+        "tag_ids": ["4312d68c-ea6d-4566-9bf6-e9f09be48ceb"]
 
   securitySchemes:
     worker_auth:

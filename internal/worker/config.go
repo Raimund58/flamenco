@@ -13,18 +13,30 @@ import (
 	"strings"
 	"time"
 
-	"git.blender.org/flamenco/internal/appinfo"
 	"github.com/rs/zerolog/log"
 	yaml "gopkg.in/yaml.v2"
+	"projects.blender.org/studio/flamenco/internal/appinfo"
+	"projects.blender.org/studio/flamenco/pkg/website"
 )
 
 var (
 	errURLWithoutHostName = errors.New("manager URL should contain a host name")
 )
 
-const (
+var (
+	// config- and credentialsFilename are used to specify where flamenco will
+	// write its config/credentials file. If the path is not absolute, it will
+	// use the flamenco binary location as the relative root path. These are not
+	// intended to be changed during runtime.
 	credentialsFilename = "flamenco-worker-credentials.yaml"
 	configFilename      = "flamenco-worker.yaml"
+)
+
+type configFileType string
+
+var (
+	configFileTypeConfiguration configFileType = "Configuration"
+	configFileTypeCredentials   configFileType = "Credentials"
 )
 
 var defaultConfig = WorkerConfig{
@@ -35,6 +47,8 @@ var defaultConfig = WorkerConfig{
 // WorkerConfig represents the configuration of a single worker.
 // It does not include authentication credentials.
 type WorkerConfig struct {
+	WorkerName string `yaml:"worker_name"`
+
 	// ConfiguredManager is the Manager URL that's in the configuration file.
 	ConfiguredManager string `yaml:"manager_url"`
 
@@ -42,7 +56,8 @@ type WorkerConfig struct {
 	// configuration file, but also from autodiscovery via UPnP/SSDP.
 	ManagerURL string `yaml:"-"`
 
-	TaskTypes []string `yaml:"task_types"`
+	TaskTypes       []string `yaml:"task_types"`
+	RestartExitCode int      `yaml:"restart_exit_code"`
 }
 
 type WorkerCredentials struct {
@@ -95,7 +110,7 @@ func (fcw *FileConfigWrangler) WorkerConfig() (WorkerConfig, error) {
 }
 
 func (fcw *FileConfigWrangler) SaveConfig() error {
-	err := fcw.writeConfig(configFilename, "Configuration", fcw.wc)
+	err := fcw.writeConfig(configFilename, configFileTypeConfiguration, fcw.wc)
 	if err != nil {
 		return fmt.Errorf("writing to %s: %w", configFilename, err)
 	}
@@ -128,7 +143,7 @@ func (fcw *FileConfigWrangler) SaveCredentials(creds WorkerCredentials) error {
 		return err
 	}
 
-	err = fcw.writeConfig(filepath, "Credentials", creds)
+	err = fcw.writeConfig(filepath, configFileTypeCredentials, creds)
 	if err != nil {
 		return fmt.Errorf("writing to %s: %w", filepath, err)
 	}
@@ -141,13 +156,17 @@ func (fcw *FileConfigWrangler) SetManagerURL(managerURL string) {
 	fcw.wc.ManagerURL = managerURL
 }
 
+func (fcw *FileConfigWrangler) SetRestartExitCode(code int) {
+	fcw.wc.RestartExitCode = code
+}
+
 // DefaultConfig returns a fairly sane default configuration.
 func (fcw FileConfigWrangler) DefaultConfig() WorkerConfig {
 	return defaultConfig
 }
 
 // WriteConfig stores a struct as YAML file.
-func (fcw FileConfigWrangler) writeConfig(filename string, filetype string, config interface{}) error {
+func (fcw FileConfigWrangler) writeConfig(filename string, filetype configFileType, config interface{}) error {
 	data, err := yaml.Marshal(config)
 	if err != nil {
 		return err
@@ -159,9 +178,18 @@ func (fcw FileConfigWrangler) writeConfig(filename string, filetype string, conf
 		return err
 	}
 	fmt.Fprintf(f, "# %s file for Flamenco Worker.\n", filetype)
-	fmt.Fprintln(f, "# For an explanation of the fields, refer to flamenco-worker-example.yaml")
 	fmt.Fprintln(f, "#")
-	fmt.Fprintln(f, "# NOTE: this file can be overwritten by Flamenco Worker.")
+	switch filetype {
+	case configFileTypeConfiguration:
+		fmt.Fprintf(f, "# For an explanation of the fields, refer to %s\n", website.WorkerConfigURL)
+	case configFileTypeCredentials:
+		fmt.Fprintln(f, "# This file is not meant to be manually edited. Removing this file is fine, and")
+		fmt.Fprintln(f, "# will cause the Worker to re-register as a new Worker.")
+		fmt.Fprintln(f, "#")
+		fmt.Fprintf(f, "# For more information, refer to %s\n", website.WorkerConfigURL)
+	}
+	fmt.Fprintln(f, "#")
+	fmt.Fprintln(f, "# NOTE: this file may be overwritten by Flamenco Worker.")
 	fmt.Fprintln(f, "#")
 	now := time.Now()
 	fmt.Fprintf(f, "# This file was written on %s\n\n", now.Format("2006-01-02 15:04:05 -07:00"))

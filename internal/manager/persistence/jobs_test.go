@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/net/context"
 
-	"git.blender.org/flamenco/internal/manager/job_compilers"
-	"git.blender.org/flamenco/internal/uuid"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
+	"projects.blender.org/studio/flamenco/internal/uuid"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 func TestStoreAuthoredJob(t *testing.T) {
@@ -81,7 +81,7 @@ func TestSaveJobStorageInfo(t *testing.T) {
 	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
 	defer cancel()
 
-	startTime := time.Date(2023, time.February, 7, 15, 0, 0, 0, time.Local)
+	startTime := time.Date(2023, time.February, 7, 15, 0, 0, 0, time.UTC)
 	mockNow := startTime
 	db.gormDB.NowFunc = func() time.Time { return mockNow }
 
@@ -95,7 +95,7 @@ func TestSaveJobStorageInfo(t *testing.T) {
 	assert.EqualValues(t, startTime, dbJob.UpdatedAt)
 
 	// Move the clock forward.
-	updateTime := time.Date(2023, time.February, 7, 15, 10, 0, 0, time.Local)
+	updateTime := time.Date(2023, time.February, 7, 15, 10, 0, 0, time.UTC)
 	mockNow = updateTime
 
 	// Save the storage info.
@@ -113,11 +113,17 @@ func TestDeleteJob(t *testing.T) {
 	defer cancel()
 
 	authJob := createTestAuthoredJobWithTasks()
+	authJob.Name = "Job to delete"
 	persistAuthoredJob(t, ctx, db, authJob)
+
+	otherJob := duplicateJobAndTasks(authJob)
+	otherJob.Name = "The other job"
+	otherJobTaskCount := int64(len(otherJob.Tasks))
+	persistAuthoredJob(t, ctx, db, otherJob)
 
 	// Delete the job.
 	err := db.DeleteJob(ctx, authJob.JobID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	// Test it cannot be found via the API.
 	_, err = db.FetchJob(ctx, authJob.JobID)
@@ -126,16 +132,45 @@ func TestDeleteJob(t *testing.T) {
 	// Test that the job is really gone.
 	var numJobs int64
 	tx := db.gormDB.Model(&Job{}).Count(&numJobs)
-	assert.NoError(t, tx.Error)
-	assert.Equal(t, int64(0), numJobs, "the job should have been deleted")
+	require.NoError(t, tx.Error)
+	assert.Equal(t, int64(1), numJobs,
+		"the job should have been deleted, and the other one should still be there")
 
 	// Test that the tasks are gone too.
 	var numTasks int64
 	tx = db.gormDB.Model(&Task{}).Count(&numTasks)
-	assert.NoError(t, tx.Error)
-	assert.Equal(t, int64(0), numTasks, "tasks should have been deleted along with their job")
+	require.NoError(t, tx.Error)
+	assert.Equal(t, otherJobTaskCount, numTasks,
+		"tasks should have been deleted along with their job, and the other job's tasks should still be there")
 
-	// TODO: test that blocklist entries and task dependencies are gone too.
+	// Test that the correct job was deleted.
+	dbOtherJob, err := db.FetchJob(ctx, otherJob.JobID)
+	require.NoError(t, err, "the other job should still be there")
+	assert.Equal(t, otherJob.Name, dbOtherJob.Name)
+
+	// Test that all the remaining tasks belong to that particular job.
+	tx = db.gormDB.Model(&Task{}).Where(Task{JobID: dbOtherJob.ID}).Count(&numTasks)
+	require.NoError(t, tx.Error)
+	assert.Equal(t, otherJobTaskCount, numTasks,
+		"all remaining tasks should belong to the other job")
+}
+
+func TestDeleteJobWithoutFK(t *testing.T) {
+	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	defer cancel()
+
+	authJob := createTestAuthoredJobWithTasks()
+	authJob.Name = "Job to delete"
+	persistAuthoredJob(t, ctx, db, authJob)
+
+	require.NoError(t, db.pragmaForeignKeys(false))
+
+	err := db.DeleteJob(ctx, authJob.JobID)
+	require.ErrorIs(t, err, ErrDeletingWithoutFK)
+
+	// Test the deletion did not happen.
+	_, err = db.FetchJob(ctx, authJob.JobID)
+	assert.NoError(t, err, "job should not have been deleted")
 }
 
 func TestRequestJobDeletion(t *testing.T) {
@@ -166,6 +201,74 @@ func TestRequestJobDeletion(t *testing.T) {
 	assert.NoError(t, err)
 	assert.False(t, dbJob2.DeleteRequested())
 	assert.False(t, dbJob2.DeleteRequestedAt.Valid)
+}
+
+func TestRequestJobMassDeletion(t *testing.T) {
+	// This is a fresh job, that shouldn't be touched by the mass deletion.
+	ctx, close, db, job1, authoredJob1 := jobTasksTestFixtures(t)
+	defer close()
+
+	origGormNow := db.gormDB.NowFunc
+	now := db.gormDB.NowFunc()
+
+	// Ensure different jobs get different timestamps.
+	db.gormDB.NowFunc = func() time.Time { return now.Add(-3 * time.Second) }
+	authoredJob2 := duplicateJobAndTasks(authoredJob1)
+	job2 := persistAuthoredJob(t, ctx, db, authoredJob2)
+
+	db.gormDB.NowFunc = func() time.Time { return now.Add(-4 * time.Second) }
+	authoredJob3 := duplicateJobAndTasks(authoredJob1)
+	job3 := persistAuthoredJob(t, ctx, db, authoredJob3)
+
+	db.gormDB.NowFunc = func() time.Time { return now.Add(-5 * time.Second) }
+	authoredJob4 := duplicateJobAndTasks(authoredJob1)
+	job4 := persistAuthoredJob(t, ctx, db, authoredJob4)
+
+	// Request that "job3 and older" gets deleted.
+	timeOfDeleteRequest := origGormNow()
+	db.gormDB.NowFunc = func() time.Time { return timeOfDeleteRequest }
+	uuids, err := db.RequestJobMassDeletion(ctx, job3.UpdatedAt)
+	assert.NoError(t, err)
+
+	db.gormDB.NowFunc = origGormNow
+
+	// Only jobs 3 and 4 should be updated.
+	assert.Equal(t, []string{job3.UUID, job4.UUID}, uuids)
+
+	// All the jobs should still exist.
+	job1, err = db.FetchJob(ctx, job1.UUID)
+	require.NoError(t, err)
+	job2, err = db.FetchJob(ctx, job2.UUID)
+	require.NoError(t, err)
+	job3, err = db.FetchJob(ctx, job3.UUID)
+	require.NoError(t, err)
+	job4, err = db.FetchJob(ctx, job4.UUID)
+	require.NoError(t, err)
+
+	// Jobs 3 and 4 should have been marked for deletion, the rest should be untouched.
+	assert.False(t, job1.DeleteRequested())
+	assert.False(t, job2.DeleteRequested())
+	assert.True(t, job3.DeleteRequested())
+	assert.True(t, job4.DeleteRequested())
+
+	assert.Equal(t, timeOfDeleteRequest, job3.DeleteRequestedAt.Time)
+	assert.Equal(t, timeOfDeleteRequest, job4.DeleteRequestedAt.Time)
+}
+
+func TestRequestJobMassDeletion_noJobsFound(t *testing.T) {
+	ctx, close, db, job, _ := jobTasksTestFixtures(t)
+	defer close()
+
+	// Request deletion with a timestamp that doesn't match any jobs.
+	now := db.gormDB.NowFunc()
+	uuids, err := db.RequestJobMassDeletion(ctx, now.Add(-24*time.Hour))
+	assert.ErrorIs(t, err, ErrJobNotFound)
+	assert.Zero(t, uuids)
+
+	// The job shouldn't have been touched.
+	job, err = db.FetchJob(ctx, job.UUID)
+	require.NoError(t, err)
+	assert.False(t, job.DeleteRequested())
 }
 
 func TestFetchJobsDeletionRequested(t *testing.T) {
@@ -256,6 +359,21 @@ func TestCountTasksOfJobInStatus(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, 0, numActive)
 	assert.Equal(t, 3, numTotal)
+}
+
+func TestCheckIfJobsHoldLargeNumOfTasks(t *testing.T) {
+	if testing.Short() {
+		t.Skip("Skipping test in short mode")
+	}
+	numtasks := 3500
+	ctx, close, db, job, _ := jobTasksTestFixturesWithTaskNum(t, numtasks)
+	defer close()
+
+	numQueued, numTotal, err := db.CountTasksOfJobInStatus(ctx, job, api.TaskStatusQueued)
+	assert.NoError(t, err)
+	assert.Equal(t, numtasks, numQueued)
+	assert.Equal(t, numtasks, numTotal)
+
 }
 
 func TestFetchJobsInStatus(t *testing.T) {
@@ -594,6 +712,36 @@ func createTestAuthoredJobWithTasks() job_compilers.AuthoredJob {
 	return createTestAuthoredJob("263fd47e-b9f8-4637-b726-fd7e47ecfdae", task1, task2, task3)
 }
 
+func createTestAuthoredJobWithNumTasks(numTasks int) job_compilers.AuthoredJob {
+	//Generates all of the render jobs
+	prevtasks := make([]*job_compilers.AuthoredTask, 0)
+	for i := 0; i < numTasks-1; i++ {
+		currtask := job_compilers.AuthoredTask{
+			Name:     "render-" + fmt.Sprintf("%d", i),
+			Type:     "blender-render",
+			UUID:     uuid.New(),
+			Commands: []job_compilers.AuthoredCommand{},
+		}
+		prevtasks = append(prevtasks, &currtask)
+	}
+	//	Generates the preview video command with Dependencies
+	videoJob := job_compilers.AuthoredTask{
+		Name:         "preview-video",
+		Type:         "ffmpeg",
+		UUID:         uuid.New(),
+		Commands:     []job_compilers.AuthoredCommand{},
+		Dependencies: prevtasks,
+	}
+	//	convert pointers to values and generate job
+	taskvalues := make([]job_compilers.AuthoredTask, len(prevtasks))
+	for i, ptr := range prevtasks {
+		taskvalues[i] = *ptr
+	}
+	taskvalues = append(taskvalues, videoJob)
+	return createTestAuthoredJob(uuid.New(), taskvalues...)
+
+}
+
 func createTestAuthoredJob(jobID string, tasks ...job_compilers.AuthoredTask) job_compilers.AuthoredJob {
 	job := job_compilers.AuthoredJob{
 		JobID:    jobID,
@@ -676,7 +824,17 @@ func jobTasksTestFixtures(t *testing.T) (context.Context, context.CancelFunc, *D
 	return ctx, cancel, db, dbJob, authoredJob
 }
 
-func createWorker(ctx context.Context, t *testing.T, db *DB) *Worker {
+// This created Test Jobs using the new function createTestAuthoredJobWithNumTasks so that you can set the number of tasks
+func jobTasksTestFixturesWithTaskNum(t *testing.T, numtasks int) (context.Context, context.CancelFunc, *DB, *Job, job_compilers.AuthoredJob) {
+	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeoutlong)
+
+	authoredJob := createTestAuthoredJobWithNumTasks(numtasks)
+	dbJob := persistAuthoredJob(t, ctx, db, authoredJob)
+
+	return ctx, cancel, db, dbJob, authoredJob
+}
+
+func createWorker(ctx context.Context, t *testing.T, db *DB, updaters ...func(*Worker)) *Worker {
 	w := Worker{
 		UUID:               "f0a123a9-ab05-4ce2-8577-94802cfe74a4",
 		Name:               "дрон",
@@ -685,6 +843,11 @@ func createWorker(ctx context.Context, t *testing.T, db *DB) *Worker {
 		Software:           "3.0",
 		Status:             api.WorkerStatusAwake,
 		SupportedTaskTypes: "blender,ffmpeg,file-management",
+		Tags:               nil,
+	}
+
+	for _, updater := range updaters {
+		updater(&w)
 	}
 
 	err := db.CreateWorker(ctx, &w)

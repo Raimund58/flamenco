@@ -13,20 +13,20 @@ import (
 	"github.com/benbjohnson/clock"
 	"github.com/rs/zerolog"
 
-	"git.blender.org/flamenco/internal/manager/config"
-	"git.blender.org/flamenco/internal/manager/job_compilers"
-	"git.blender.org/flamenco/internal/manager/job_deleter"
-	"git.blender.org/flamenco/internal/manager/last_rendered"
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/internal/manager/sleep_scheduler"
-	"git.blender.org/flamenco/internal/manager/task_state_machine"
-	"git.blender.org/flamenco/internal/manager/webupdates"
-	"git.blender.org/flamenco/pkg/api"
-	"git.blender.org/flamenco/pkg/shaman"
+	"projects.blender.org/studio/flamenco/internal/manager/config"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
+	"projects.blender.org/studio/flamenco/internal/manager/job_deleter"
+	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/internal/manager/sleep_scheduler"
+	"projects.blender.org/studio/flamenco/internal/manager/task_state_machine"
+	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/shaman"
 )
 
 // Generate mock implementations of these interfaces.
-//go:generate go run github.com/golang/mock/mockgen -destination mocks/api_impl_mock.gen.go -package mocks git.blender.org/flamenco/internal/manager/api_impl PersistenceService,ChangeBroadcaster,JobCompiler,LogStorage,ConfigService,TaskStateMachine,Shaman,LastRendered,LocalStorage,WorkerSleepScheduler,JobDeleter
+//go:generate go run github.com/golang/mock/mockgen -destination mocks/api_impl_mock.gen.go -package mocks projects.blender.org/studio/flamenco/internal/manager/api_impl PersistenceService,ChangeBroadcaster,JobCompiler,LogStorage,ConfigService,TaskStateMachine,Shaman,LastRendered,LocalStorage,WorkerSleepScheduler,JobDeleter
 
 type PersistenceService interface {
 	StoreAuthoredJob(ctx context.Context, authoredJob job_compilers.AuthoredJob) error
@@ -65,6 +65,14 @@ type PersistenceService interface {
 	RemoveFromJobBlocklist(ctx context.Context, jobUUID, workerUUID, taskType string) error
 	ClearJobBlocklist(ctx context.Context, job *persistence.Job) error
 
+	// Worker tag management.
+	WorkerSetTags(ctx context.Context, worker *persistence.Worker, tagUUIDs []string) error
+	CreateWorkerTag(ctx context.Context, tag *persistence.WorkerTag) error
+	FetchWorkerTag(ctx context.Context, uuid string) (*persistence.WorkerTag, error)
+	FetchWorkerTags(ctx context.Context) ([]*persistence.WorkerTag, error)
+	DeleteWorkerTag(ctx context.Context, uuid string) error
+	SaveWorkerTag(ctx context.Context, tag *persistence.WorkerTag) error
+
 	// WorkersLeftToRun returns a set of worker UUIDs that can run tasks of the given type on the given job.
 	WorkersLeftToRun(ctx context.Context, job *persistence.Job, taskType string) (map[string]bool, error)
 	// CountTaskFailuresOfWorker returns the number of task failures of this worker, on this particular job and task type.
@@ -98,9 +106,9 @@ var _ TaskStateMachine = (*task_state_machine.StateMachine)(nil)
 
 type ChangeBroadcaster interface {
 	// BroadcastNewJob sends a 'new job' notification to all SocketIO clients.
-	BroadcastNewJob(jobUpdate api.SocketIOJobUpdate)
-	BroadcastJobUpdate(jobUpdate api.SocketIOJobUpdate)
-	BroadcastLastRenderedImage(update api.SocketIOLastRenderedUpdate)
+	BroadcastNewJob(jobUpdate api.EventJobUpdate)
+	BroadcastJobUpdate(jobUpdate api.EventJobUpdate)
+	BroadcastLastRenderedImage(update api.EventLastRenderedUpdate)
 
 	// Note that there is no BroadcastNewTask. The 'new job' broadcast is sent
 	// after the job's tasks have been created, and thus there is no need for a
@@ -110,12 +118,15 @@ type ChangeBroadcaster interface {
 	// responsibility of `LogStorage.Write` to broadcast the changes to SocketIO
 	// clients.
 
-	BroadcastWorkerUpdate(workerUpdate api.SocketIOWorkerUpdate)
-	BroadcastNewWorker(workerUpdate api.SocketIOWorkerUpdate)
+	BroadcastWorkerUpdate(workerUpdate api.EventWorkerUpdate)
+	BroadcastNewWorker(workerUpdate api.EventWorkerUpdate)
+
+	BroadcastWorkerTagUpdate(workerTagUpdate api.EventWorkerTagUpdate)
+	BroadcastNewWorkerTag(workerTagUpdate api.EventWorkerTagUpdate)
 }
 
-// ChangeBroadcaster should be a subset of webupdates.BiDirComms.
-var _ ChangeBroadcaster = (*webupdates.BiDirComms)(nil)
+// ChangeBroadcaster should be a subset of eventbus.Broker.
+var _ ChangeBroadcaster = (*eventbus.Broker)(nil)
 
 type JobCompiler interface {
 	ListJobTypes() api.AvailableJobTypes
@@ -223,6 +234,7 @@ var _ WorkerSleepScheduler = (*sleep_scheduler.SleepScheduler)(nil)
 
 type JobDeleter interface {
 	QueueJobDeletion(ctx context.Context, job *persistence.Job) error
+	QueueMassJobDeletion(ctx context.Context, lastUpdatedMax time.Time) error
 	WhatWouldBeDeleted(job *persistence.Job) api.JobDeletionInfo
 }
 

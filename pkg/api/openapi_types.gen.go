@@ -59,17 +59,11 @@ const (
 const (
 	JobStatusActive JobStatus = "active"
 
-	JobStatusArchived JobStatus = "archived"
-
-	JobStatusArchiving JobStatus = "archiving"
-
 	JobStatusCancelRequested JobStatus = "cancel-requested"
 
 	JobStatusCanceled JobStatus = "canceled"
 
 	JobStatusCompleted JobStatus = "completed"
-
-	JobStatusConstructionFailed JobStatus = "construction-failed"
 
 	JobStatusFailed JobStatus = "failed"
 
@@ -80,6 +74,13 @@ const (
 	JobStatusRequeueing JobStatus = "requeueing"
 
 	JobStatusUnderConstruction JobStatus = "under-construction"
+)
+
+// Defines values for LifeCycleEventType.
+const (
+	LifeCycleEventTypeManagerShutdown LifeCycleEventType = "manager-shutdown"
+
+	LifeCycleEventTypeManagerStartup LifeCycleEventType = "manager-startup"
 )
 
 // Defines values for ManagerVariableAudience.
@@ -110,6 +111,8 @@ const (
 	SocketIOSubscriptionTypeAllJobs SocketIOSubscriptionType = "allJobs"
 
 	SocketIOSubscriptionTypeAllLastRendered SocketIOSubscriptionType = "allLastRendered"
+
+	SocketIOSubscriptionTypeAllWorkerTags SocketIOSubscriptionType = "allWorkerTags"
 
 	SocketIOSubscriptionTypeAllWorkers SocketIOSubscriptionType = "allWorkers"
 
@@ -145,6 +148,8 @@ const (
 
 	WorkerStatusOffline WorkerStatus = "offline"
 
+	WorkerStatusRestart WorkerStatus = "restart"
+
 	WorkerStatusStarting WorkerStatus = "starting"
 
 	WorkerStatusTesting WorkerStatus = "testing"
@@ -179,6 +184,16 @@ type AvailableJobSetting struct {
 
 	// Python expression to be evaluated in order to determine the default value for this setting.
 	Eval *string `json:"eval,omitempty"`
+
+	// Meta-data for the 'eval' expression.
+	EvalInfo *struct {
+		// Description of what the 'eval' expression is doing. It is also used as placeholder text to show when the manual input field is hidden (because eval-on-submit has been toggled on by the user).
+		Description string `json:"description"`
+
+		// Enables the 'eval on submit' toggle button behavior for this setting. A toggle button will be shown in Blender's submission interface. When toggled on, the `eval` expression will determine the setting's value. Manually editing the setting is then no longer possible, and instead of an input field, the 'description' string is shown.
+		// An example use is the to-be-rendered frame range, which by default automatically follows the scene range, but can be overridden manually when desired.
+		ShowLinkButton bool `json:"showLinkButton"`
+	} `json:"evalInfo,omitempty"`
 
 	// Identifier for the setting, must be unique within the job type.
 	Key string `json:"key"`
@@ -258,11 +273,114 @@ type Error struct {
 	Message string `json:"message"`
 }
 
+// Subset of a Job, sent over SocketIO/MQTT when a job changes. For new jobs, `previous_status` will be excluded.
+type EventJobUpdate struct {
+	// If job deletion was requested, this is the timestamp at which that request was stored on Flamenco Manager.
+	DeleteRequestedAt *time.Time `json:"delete_requested_at,omitempty"`
+
+	// UUID of the Job
+	Id string `json:"id"`
+
+	// Name of the job
+	Name           *string    `json:"name,omitempty"`
+	PreviousStatus *JobStatus `json:"previous_status,omitempty"`
+	Priority       int        `json:"priority"`
+
+	// Indicates that the client should refresh all the job's tasks. This is sent for mass updates, where updating each individual task would generate too many updates to be practical.
+	RefreshTasks bool      `json:"refresh_tasks"`
+	Status       JobStatus `json:"status"`
+	Type         string    `json:"type"`
+
+	// Timestamp of last update
+	Updated time.Time `json:"updated"`
+
+	// When a job was just deleted, this is set to `true`. If this is specified, only the 'id' field is set, the rest will be empty.
+	WasDeleted *bool `json:"was_deleted,omitempty"`
+}
+
+// Indicator that the last-rendered image of this job was updated.
+type EventLastRenderedUpdate struct {
+	JobId string `json:"job_id"`
+
+	// Enough information for a client to piece together different strings to form a host-relative URL to the last-rendered image. To construct the URL, concatenate "{base}/{one of the suffixes}".
+	Thumbnail JobLastRenderedImageInfo `json:"thumbnail"`
+}
+
+// Flamenco life-cycle event, for things like shutting down, starting up, etc.
+type EventLifeCycle struct {
+	Type LifeCycleEventType `json:"type"`
+}
+
+// Task log chunk, sent to a MQTT topic/SocketIO room dedicated to a single task, to avoid sending too many updates.
+type EventTaskLogUpdate struct {
+	// Chunk of the task log. May contain multiple lines of text.
+	Log string `json:"log"`
+
+	// UUID of the Task
+	TaskId string `json:"task_id"`
+}
+
+// Subset of a Task, sent over SocketIO/MQTT when a task changes. For new tasks, `previous_status` will be excluded.
+type EventTaskUpdate struct {
+	Activity string `json:"activity"`
+
+	// UUID of the Task
+	Id    string `json:"id"`
+	JobId string `json:"job_id"`
+
+	// Name of the task
+	Name           string      `json:"name"`
+	PreviousStatus *TaskStatus `json:"previous_status,omitempty"`
+	Status         TaskStatus  `json:"status"`
+
+	// Timestamp of last update
+	Updated time.Time `json:"updated"`
+}
+
+// Worker Tag, sent over SocketIO/MQTT when it changes.
+type EventWorkerTagUpdate struct {
+	// Tag of workers. A job can optionally specify which tag it should be limited to. Workers can be part of multiple tags simultaneously.
+	Tag WorkerTag `json:"tag"`
+
+	// When a tag was just deleted, this is set to `true`.
+	WasDeleted *bool `json:"was_deleted,omitempty"`
+}
+
+// Subset of a Worker, sent over SocketIO/MQTT when a worker changes.
+type EventWorkerUpdate struct {
+	// Whether this Worker can auto-restart.
+	CanRestart bool `json:"can_restart"`
+
+	// This is only set when the worker was deleted.
+	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+
+	// UUID of the Worker
+	Id string `json:"id"`
+
+	// Last time this worker was seen by the Manager.
+	LastSeen *time.Time `json:"last_seen,omitempty"`
+
+	// Name of the worker
+	Name           string        `json:"name"`
+	PreviousStatus *WorkerStatus `json:"previous_status,omitempty"`
+	Status         WorkerStatus  `json:"status"`
+
+	// Request for a Worker to change its status to `status`.
+	StatusChange *WorkerStatusChangeRequest `json:"status_change,omitempty"`
+
+	// Timestamp of last update
+	Updated time.Time `json:"updated"`
+	Version string    `json:"version"`
+}
+
 // FlamencoVersion defines model for FlamencoVersion.
 type FlamencoVersion struct {
+	Git          string `json:"git"`
 	Name         string `json:"name"`
 	Shortversion string `json:"shortversion"`
-	Version      string `json:"version"`
+
+	// Version of this Manager, meant for human consumption. For release builds it is the same as `shortversion`, for other builds it also includes the `git` version info.
+	Version string `json:"version"`
 }
 
 // Job defines model for Job.
@@ -307,6 +425,12 @@ type JobDeletionInfo struct {
 type JobLastRenderedImageInfo struct {
 	Base     string   `json:"base"`
 	Suffixes []string `json:"suffixes"`
+}
+
+// Parameters to describe which jobs should be deleted.
+type JobMassDeletionSelection struct {
+	// All jobs that were last updated before or on this timestamp will be deleted.
+	LastUpdatedMax *time.Time `json:"last_updated_max,omitempty"`
 }
 
 // Arbitrary metadata strings. More complex structures can be modeled by using `a.b.c` notation for the key.
@@ -375,6 +499,9 @@ type JobsQuery_Settings struct {
 type JobsQueryResult struct {
 	Jobs []Job `json:"jobs"`
 }
+
+// LifeCycleEventType defines model for LifeCycleEventType.
+type LifeCycleEventType string
 
 // ManagerConfiguration defines model for ManagerConfiguration.
 type ManagerConfiguration struct {
@@ -519,40 +646,8 @@ type SharedStorageLocation struct {
 	ShamanEnabled bool `json:"shamanEnabled"`
 }
 
-// Subset of a Job, sent over SocketIO when a job changes. For new jobs, `previous_status` will be excluded.
-type SocketIOJobUpdate struct {
-	// If job deletion was requested, this is the timestamp at which that request was stored on Flamenco Manager.
-	DeleteRequestedAt *time.Time `json:"delete_requested_at,omitempty"`
-
-	// UUID of the Job
-	Id string `json:"id"`
-
-	// Name of the job
-	Name           *string    `json:"name,omitempty"`
-	PreviousStatus *JobStatus `json:"previous_status,omitempty"`
-	Priority       int        `json:"priority"`
-
-	// Indicates that the client should refresh all the job's tasks. This is sent for mass updates, where updating each individual task would generate too many updates to be practical.
-	RefreshTasks bool      `json:"refresh_tasks"`
-	Status       JobStatus `json:"status"`
-	Type         string    `json:"type"`
-
-	// Timestamp of last update
-	Updated time.Time `json:"updated"`
-
-	// When a job was just deleted, this is set to `true`. If this is specified, only the 'id' field is set, the rest will be empty.
-	WasDeleted *bool `json:"was_deleted,omitempty"`
-}
-
-// Indicator that the last-rendered image of this job was updated.
-type SocketIOLastRenderedUpdate struct {
-	JobId string `json:"job_id"`
-
-	// Enough information for a client to piece together different strings to form a host-relative URL to the last-rendered image. To construct the URL, concatenate "{base}/{one of the suffixes}".
-	Thumbnail JobLastRenderedImageInfo `json:"thumbnail"`
-}
-
 // Send by SocketIO clients as `/subscription` event type, to manage their subscription to job updates. Clients always get job updates, but for task updates or task logs they need to explicitly subscribe. For simplicity, clients can only subscribe to one job (to get task updates for that job) and one task's log at a time.
+// This is not used by MQTT, as with that protocol the subscriptions are managed by the MQTT broker, not Flamenco.
 type SocketIOSubscription struct {
 	Op SocketIOSubscriptionOperation `json:"op"`
 
@@ -568,56 +663,6 @@ type SocketIOSubscriptionOperation string
 
 // What kind of thing to subscribe to / unsubscribe from.
 type SocketIOSubscriptionType string
-
-// Task log chunk, sent to a SocketIO room dedicated to a single task, to avoid sending too many updates.
-type SocketIOTaskLogUpdate struct {
-	// Chunk of the task log. May contain multiple lines of text.
-	Log string `json:"log"`
-
-	// UUID of the Task
-	TaskId string `json:"task_id"`
-}
-
-// Subset of a Task, sent over SocketIO when a task changes. For new tasks, `previous_status` will be excluded.
-type SocketIOTaskUpdate struct {
-	Activity string `json:"activity"`
-
-	// UUID of the Task
-	Id    string `json:"id"`
-	JobId string `json:"job_id"`
-
-	// Name of the task
-	Name           string      `json:"name"`
-	PreviousStatus *TaskStatus `json:"previous_status,omitempty"`
-	Status         TaskStatus  `json:"status"`
-
-	// Timestamp of last update
-	Updated time.Time `json:"updated"`
-}
-
-// Subset of a Worker, sent over SocketIO when a worker changes.
-type SocketIOWorkerUpdate struct {
-	// This is only set when the worker was deleted.
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-
-	// UUID of the Worker
-	Id string `json:"id"`
-
-	// Last time this worker was seen by the Manager.
-	LastSeen *time.Time `json:"last_seen,omitempty"`
-
-	// Name of the worker
-	Name           string        `json:"name"`
-	PreviousStatus *WorkerStatus `json:"previous_status,omitempty"`
-	Status         WorkerStatus  `json:"status"`
-
-	// Request for a Worker to change its status to `status`.
-	StatusChange *WorkerStatusChangeRequest `json:"status_change,omitempty"`
-
-	// Timestamp of last update
-	Updated time.Time `json:"updated"`
-	Version string    `json:"version"`
-}
 
 // Job definition submitted to Flamenco.
 type SubmittedJob struct {
@@ -638,6 +683,9 @@ type SubmittedJob struct {
 	// Hash of the job type, copied from the `AvailableJobType.etag` property of the job type. The job will be rejected if this field doesn't match the actual job type on the Manager. This prevents job submission with old settings, after the job compiler script has been updated.
 	// If this field is ommitted, the check is bypassed.
 	TypeEtag *string `json:"type_etag,omitempty"`
+
+	// Worker tag that should execute this job. When a tag ID is given, only Workers in that tag will be scheduled to work on it. If empty or ommitted, all workers can work on this job.
+	WorkerTag *string `json:"worker_tag,omitempty"`
 }
 
 // The task as it exists in the Manager database, i.e. before variable replacement.
@@ -726,6 +774,9 @@ type Worker struct {
 	Platform           string   `json:"platform"`
 	SupportedTaskTypes []string `json:"supported_task_types"`
 
+	// Tags of which this Worker is a member.
+	Tags *[]WorkerTag `json:"tags,omitempty"`
+
 	// Task assigned to a Worker.
 	Task *WorkerTask `json:"task,omitempty"`
 }
@@ -745,6 +796,7 @@ type WorkerRegistration struct {
 
 // WorkerSignOn defines model for WorkerSignOn.
 type WorkerSignOn struct {
+	CanRestart         *bool    `json:"can_restart,omitempty"`
 	Name               string   `json:"name"`
 	SoftwareVersion    string   `json:"software_version"`
 	SupportedTaskTypes []string `json:"supported_task_types"`
@@ -782,7 +834,9 @@ type WorkerStatusChangeRequest struct {
 
 // Basic information about a Worker.
 type WorkerSummary struct {
-	Id string `json:"id"`
+	// Whether this worker can auto-restart.
+	CanRestart bool   `json:"can_restart"`
+	Id         string `json:"id"`
 
 	// Last time this worker was seen by the Manager.
 	LastSeen *time.Time   `json:"last_seen,omitempty"`
@@ -794,6 +848,25 @@ type WorkerSummary struct {
 
 	// Version of Flamenco this Worker is running
 	Version string `json:"version"`
+}
+
+// Tag of workers. A job can optionally specify which tag it should be limited to. Workers can be part of multiple tags simultaneously.
+type WorkerTag struct {
+	Description *string `json:"description,omitempty"`
+
+	// UUID of the tag. Can be ommitted when creating a new tag, in which case a random UUID will be assigned.
+	Id   *string `json:"id,omitempty"`
+	Name string  `json:"name"`
+}
+
+// Request to change which tags this Worker is assigned to.
+type WorkerTagChangeRequest struct {
+	TagIds []string `json:"tag_ids"`
+}
+
+// WorkerTagList defines model for WorkerTagList.
+type WorkerTagList struct {
+	Tags *[]WorkerTag `json:"tags,omitempty"`
 }
 
 // WorkerTask defines model for WorkerTask.
@@ -818,6 +891,9 @@ type SubmitJobJSONBody SubmittedJob
 
 // SubmitJobCheckJSONBody defines parameters for SubmitJobCheck.
 type SubmitJobCheckJSONBody SubmittedJob
+
+// DeleteJobMassJSONBody defines parameters for DeleteJobMass.
+type DeleteJobMassJSONBody JobMassDeletionSelection
 
 // QueryJobsJSONBody defines parameters for QueryJobs.
 type QueryJobsJSONBody JobsQuery
@@ -849,8 +925,17 @@ type ShamanFileStoreParams struct {
 // SetTaskStatusJSONBody defines parameters for SetTaskStatus.
 type SetTaskStatusJSONBody TaskStatusChange
 
+// UpdateWorkerTagJSONBody defines parameters for UpdateWorkerTag.
+type UpdateWorkerTagJSONBody WorkerTag
+
+// CreateWorkerTagJSONBody defines parameters for CreateWorkerTag.
+type CreateWorkerTagJSONBody WorkerTag
+
 // RequestWorkerStatusChangeJSONBody defines parameters for RequestWorkerStatusChange.
 type RequestWorkerStatusChangeJSONBody WorkerStatusChangeRequest
+
+// SetWorkerTagsJSONBody defines parameters for SetWorkerTags.
+type SetWorkerTagsJSONBody WorkerTagChangeRequest
 
 // SetWorkerSleepScheduleJSONBody defines parameters for SetWorkerSleepSchedule.
 type SetWorkerSleepScheduleJSONBody WorkerSleepSchedule
@@ -882,6 +967,9 @@ type SubmitJobJSONRequestBody SubmitJobJSONBody
 // SubmitJobCheckJSONRequestBody defines body for SubmitJobCheck for application/json ContentType.
 type SubmitJobCheckJSONRequestBody SubmitJobCheckJSONBody
 
+// DeleteJobMassJSONRequestBody defines body for DeleteJobMass for application/json ContentType.
+type DeleteJobMassJSONRequestBody DeleteJobMassJSONBody
+
 // QueryJobsJSONRequestBody defines body for QueryJobs for application/json ContentType.
 type QueryJobsJSONRequestBody QueryJobsJSONBody
 
@@ -903,8 +991,17 @@ type ShamanCheckoutRequirementsJSONRequestBody ShamanCheckoutRequirementsJSONBod
 // SetTaskStatusJSONRequestBody defines body for SetTaskStatus for application/json ContentType.
 type SetTaskStatusJSONRequestBody SetTaskStatusJSONBody
 
+// UpdateWorkerTagJSONRequestBody defines body for UpdateWorkerTag for application/json ContentType.
+type UpdateWorkerTagJSONRequestBody UpdateWorkerTagJSONBody
+
+// CreateWorkerTagJSONRequestBody defines body for CreateWorkerTag for application/json ContentType.
+type CreateWorkerTagJSONRequestBody CreateWorkerTagJSONBody
+
 // RequestWorkerStatusChangeJSONRequestBody defines body for RequestWorkerStatusChange for application/json ContentType.
 type RequestWorkerStatusChangeJSONRequestBody RequestWorkerStatusChangeJSONBody
+
+// SetWorkerTagsJSONRequestBody defines body for SetWorkerTags for application/json ContentType.
+type SetWorkerTagsJSONRequestBody SetWorkerTagsJSONBody
 
 // SetWorkerSleepScheduleJSONRequestBody defines body for SetWorkerSleepSchedule for application/json ContentType.
 type SetWorkerSleepScheduleJSONRequestBody SetWorkerSleepScheduleJSONBody

@@ -13,13 +13,29 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/rs/zerolog"
 
-	"git.blender.org/flamenco/internal/manager/last_rendered"
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/internal/manager/task_state_machine"
-	"git.blender.org/flamenco/internal/manager/webupdates"
-	"git.blender.org/flamenco/internal/uuid"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/internal/manager/task_state_machine"
+	"projects.blender.org/studio/flamenco/internal/uuid"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
+
+// rememberableWorkerStates contains those worker statuses that should be
+// remembered when the worker signs off, so that it'll be sent to that state
+// again next time it signs on. Not every state has to be remembered like this;
+// 'error' and 'starting' are not states to send the worker into.
+var rememberableWorkerStates = map[api.WorkerStatus]bool{
+	api.WorkerStatusAsleep: true,
+	api.WorkerStatusAwake:  true,
+}
+
+// offlineWorkerStates contains worker statuses that are automatically
+// acknowledged on sign-off.
+var offlineWorkerStates = map[api.WorkerStatus]bool{
+	api.WorkerStatusOffline: true,
+	api.WorkerStatusRestart: true,
+}
 
 // RegisterWorker registers a new worker and stores it in the database.
 func (f *Flamenco) RegisterWorker(e echo.Context) error {
@@ -33,8 +49,12 @@ func (f *Flamenco) RegisterWorker(e echo.Context) error {
 	}
 
 	// TODO: validate the request, should at least have non-empty name, secret, and platform.
-
-	logger.Info().Str("name", req.Name).Msg("registering new worker")
+	workerUUID := uuid.New()
+	logger = logger.With().
+		Str("name", req.Name).
+		Str("uuid", workerUUID).
+		Logger()
+	logger.Info().Msg("registering new worker")
 
 	hashedPassword, err := passwordHasher.GenerateHashedPassword([]byte(req.Secret))
 	if err != nil {
@@ -43,7 +63,7 @@ func (f *Flamenco) RegisterWorker(e echo.Context) error {
 	}
 
 	dbWorker := persistence.Worker{
-		UUID:               uuid.New(),
+		UUID:               workerUUID,
 		Name:               req.Name,
 		Secret:             string(hashedPassword),
 		Platform:           req.Platform,
@@ -85,7 +105,7 @@ func (f *Flamenco) SignOn(e echo.Context) error {
 	}
 
 	// Broadcast the status change to 'starting'.
-	update := webupdates.NewWorkerUpdate(w)
+	update := eventbus.NewWorkerUpdate(w)
 	if prevStatus != "" {
 		update.PreviousStatus = &prevStatus
 	}
@@ -124,6 +144,7 @@ func (f *Flamenco) workerUpdateAfterSignOn(e echo.Context, update api.SignOnJSON
 	w.Address = e.RealIP()
 	w.Name = update.Name
 	w.Software = update.SoftwareVersion
+	w.CanRestart = update.CanRestart != nil && *update.CanRestart
 
 	// Remove trailing spaces from task types, and convert to lower case.
 	for idx := range update.SupportedTaskTypes {
@@ -155,8 +176,13 @@ func (f *Flamenco) SignOff(e echo.Context) error {
 	w := requestWorkerOrPanic(e)
 	prevStatus := w.Status
 	w.Status = api.WorkerStatusOffline
-	if w.StatusRequested == api.WorkerStatusOffline {
+	if offlineWorkerStates[w.StatusRequested] {
 		w.StatusChangeClear()
+	}
+
+	// Remember the previous status if an initial status exists.
+	if w.StatusRequested == "" && rememberableWorkerStates[prevStatus] {
+		w.StatusChangeRequest(prevStatus, false)
 	}
 
 	// Pass a generic background context, as these changes should be stored even
@@ -182,7 +208,7 @@ func (f *Flamenco) SignOff(e echo.Context) error {
 		return sendAPIError(e, http.StatusInternalServerError, "error re-queueing your tasks")
 	}
 
-	update := webupdates.NewWorkerUpdate(w)
+	update := eventbus.NewWorkerUpdate(w)
 	update.PreviousStatus = &prevStatus
 	f.broadcaster.BroadcastWorkerUpdate(update)
 
@@ -259,7 +285,7 @@ func (f *Flamenco) WorkerStateChanged(e echo.Context) error {
 		}
 	}
 
-	update := webupdates.NewWorkerUpdate(w)
+	update := eventbus.NewWorkerUpdate(w)
 	update.PreviousStatus = &prevStatus
 	f.broadcaster.BroadcastWorkerUpdate(update)
 
@@ -341,7 +367,7 @@ func (f *Flamenco) ScheduleTask(e echo.Context) error {
 	}
 
 	// Broadcast a worker update so that the web frontend will show the newly assigned task.
-	update := webupdates.NewWorkerUpdate(worker)
+	update := eventbus.NewWorkerUpdate(worker)
 	f.broadcaster.BroadcastWorkerUpdate(update)
 
 	// Convert database objects to API objects:
@@ -439,7 +465,7 @@ func (f *Flamenco) TaskOutputProduced(e echo.Context, taskID string) error {
 			}
 
 			// Broadcast when the processing is done.
-			update := webupdates.NewLastRenderedUpdate(jobUUID)
+			update := eventbus.NewLastRenderedUpdate(jobUUID)
 			update.Thumbnail = *thumbnailInfo
 			f.broadcaster.BroadcastLastRenderedImage(update)
 		},
@@ -465,7 +491,7 @@ func (f *Flamenco) TaskOutputProduced(e echo.Context, taskID string) error {
 		}
 	}
 
-	logger.Info().Msg("TaskOutputProduced: accepted last-rendered image for processing")
+	logger.Debug().Msg("TaskOutputProduced: accepted last-rendered image for processing")
 	return e.NoContent(http.StatusAccepted)
 }
 

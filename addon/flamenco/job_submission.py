@@ -53,6 +53,11 @@ def job_for_scene(scene: bpy.types.Scene) -> Optional[_SubmittedJob]:
         submitter_platform=platform.system().lower(),
         type_etag=propgroup.job_type.etag,
     )
+
+    worker_tag: str = getattr(scene, "flamenco_worker_tag", "")
+    if worker_tag and worker_tag != "-":
+        job.worker_tag = worker_tag
+
     return job
 
 
@@ -126,10 +131,10 @@ def is_file_inside_job_storage(context: bpy.types.Context, blendfile: Path) -> b
         the job storage dir is accessible by the workers already.
     """
 
-    blendfile = blendfile.absolute().resolve()
+    blendfile = bpathlib.make_absolute(blendfile)
 
     prefs = preferences.get(context)
-    job_storage = Path(prefs.job_storage).absolute().resolve()
+    job_storage = bpathlib.make_absolute(Path(prefs.job_storage))
 
     log.info("Checking whether the file is already inside the job storage")
     log.info("    file   : %s", blendfile)

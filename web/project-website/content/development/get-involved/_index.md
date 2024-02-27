@@ -1,19 +1,41 @@
 ---
 title: Get Involved
 weight: 2
+geekdocNav: false
+geekdocHidden: true
 ---
 
-Flamenco is a Free and Open Source project, developed in public under the GPL license.
+Flamenco is a Free and Open Source project, developed in public under the GPL
+license, and welcomes community contributions and enhancements.
 
-Join the community on the [#flamenco channel][chat] of Blender Chat do discuss
-development topics. New faces are always welcome!
+{{< columns >}}
 
-{{< button size="large" relref="/development/getting-started" >}}Get Started Developing Flamenco{{< /button >}}
-{{< button size="large" href="https://projects.blender.org/studio/flamenco/issues/new?template=.gitea%2fissue_template%2fbug.yaml" >}}Report a Bug{{< /button >}}
+## Using Flamenco
+Join the community on the [#flamenco channel][chat] of Blender Chat to discuss
+development topics. New faces are always welcome! Also, make sure you check out
+the [quickstart guide](/usage/quickstart/).
 
-If you want to know what kind of work can be done, take a look at the
-[workboard][workboard].
-
-[project]: https://projects.blender.org/studio/flamenco
-[workboard]: https://projects.blender.org/studio/flamenco/issues
 [chat]: https://blender.chat/channel/flamenco
+
+<--->
+
+## Development
+You can get started with Flamenco development by following [the developer
+documentation][dev-get-started]. If you want to know what kind of work can be
+done, take a look at the [workboard][workboard].
+
+[dev-get-started]: /development/getting-started
+[workboard]: https://projects.blender.org/studio/flamenco/issues
+
+{{</columns >}}
+
+{{<columns >}}
+## Report a Bug
+Did you find an issue or a bug in Flamenco? Please [report a bug][bug], it
+helps Flamenco to get better!
+
+[bug]: https://projects.blender.org/studio/flamenco/issues/new?template=.gitea%2fissue_template%2fbug.yaml
+
+<--->
+
+{{</columns >}}

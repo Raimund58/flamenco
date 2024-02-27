@@ -46,6 +46,9 @@ type ServerInterface interface {
 	// Get the URL that serves the last-rendered images.
 	// (GET /api/v3/jobs/last-rendered)
 	FetchGlobalLastRenderedInfo(ctx echo.Context) error
+	// Mark jobs for deletion, based on certain criteria.
+	// (DELETE /api/v3/jobs/mass-delete)
+	DeleteJobMass(ctx echo.Context) error
 	// Fetch list of jobs.
 	// (POST /api/v3/jobs/query)
 	QueryJobs(ctx echo.Context) error
@@ -110,6 +113,21 @@ type ServerInterface interface {
 	// Get the Flamenco version of this Manager
 	// (GET /api/v3/version)
 	GetVersion(ctx echo.Context) error
+	// Remove this worker tag. This unassigns all workers from the tag and removes it.
+	// (DELETE /api/v3/worker-mgt/tag/{tag_id})
+	DeleteWorkerTag(ctx echo.Context, tagId string) error
+	// Get a single worker tag.
+	// (GET /api/v3/worker-mgt/tag/{tag_id})
+	FetchWorkerTag(ctx echo.Context, tagId string) error
+	// Update an existing worker tag.
+	// (PUT /api/v3/worker-mgt/tag/{tag_id})
+	UpdateWorkerTag(ctx echo.Context, tagId string) error
+	// Get list of worker tags.
+	// (GET /api/v3/worker-mgt/tags)
+	FetchWorkerTags(ctx echo.Context) error
+	// Create a new worker tag.
+	// (POST /api/v3/worker-mgt/tags)
+	CreateWorkerTag(ctx echo.Context) error
 	// Get list of workers.
 	// (GET /api/v3/worker-mgt/workers)
 	FetchWorkers(ctx echo.Context) error
@@ -122,6 +140,9 @@ type ServerInterface interface {
 
 	// (POST /api/v3/worker-mgt/workers/{worker_id}/setstatus)
 	RequestWorkerStatusChange(ctx echo.Context, workerId string) error
+
+	// (POST /api/v3/worker-mgt/workers/{worker_id}/settags)
+	SetWorkerTags(ctx echo.Context, workerId string) error
 
 	// (GET /api/v3/worker-mgt/workers/{worker_id}/sleep-schedule)
 	FetchWorkerSleepSchedule(ctx echo.Context, workerId string) error
@@ -288,6 +309,15 @@ func (w *ServerInterfaceWrapper) FetchGlobalLastRenderedInfo(ctx echo.Context) e
 
 	// Invoke the callback with all the unmarshalled arguments
 	err = w.Handler.FetchGlobalLastRenderedInfo(ctx)
+	return err
+}
+
+// DeleteJobMass converts echo context to params.
+func (w *ServerInterfaceWrapper) DeleteJobMass(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.DeleteJobMass(ctx)
 	return err
 }
 
@@ -643,6 +673,72 @@ func (w *ServerInterfaceWrapper) GetVersion(ctx echo.Context) error {
 	return err
 }
 
+// DeleteWorkerTag converts echo context to params.
+func (w *ServerInterfaceWrapper) DeleteWorkerTag(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "tag_id" -------------
+	var tagId string
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "tag_id", runtime.ParamLocationPath, ctx.Param("tag_id"), &tagId)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter tag_id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.DeleteWorkerTag(ctx, tagId)
+	return err
+}
+
+// FetchWorkerTag converts echo context to params.
+func (w *ServerInterfaceWrapper) FetchWorkerTag(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "tag_id" -------------
+	var tagId string
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "tag_id", runtime.ParamLocationPath, ctx.Param("tag_id"), &tagId)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter tag_id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.FetchWorkerTag(ctx, tagId)
+	return err
+}
+
+// UpdateWorkerTag converts echo context to params.
+func (w *ServerInterfaceWrapper) UpdateWorkerTag(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "tag_id" -------------
+	var tagId string
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "tag_id", runtime.ParamLocationPath, ctx.Param("tag_id"), &tagId)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter tag_id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.UpdateWorkerTag(ctx, tagId)
+	return err
+}
+
+// FetchWorkerTags converts echo context to params.
+func (w *ServerInterfaceWrapper) FetchWorkerTags(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.FetchWorkerTags(ctx)
+	return err
+}
+
+// CreateWorkerTag converts echo context to params.
+func (w *ServerInterfaceWrapper) CreateWorkerTag(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.CreateWorkerTag(ctx)
+	return err
+}
+
 // FetchWorkers converts echo context to params.
 func (w *ServerInterfaceWrapper) FetchWorkers(ctx echo.Context) error {
 	var err error
@@ -697,6 +793,22 @@ func (w *ServerInterfaceWrapper) RequestWorkerStatusChange(ctx echo.Context) err
 
 	// Invoke the callback with all the unmarshalled arguments
 	err = w.Handler.RequestWorkerStatusChange(ctx, workerId)
+	return err
+}
+
+// SetWorkerTags converts echo context to params.
+func (w *ServerInterfaceWrapper) SetWorkerTags(ctx echo.Context) error {
+	var err error
+	// ------------- Path parameter "worker_id" -------------
+	var workerId string
+
+	err = runtime.BindStyledParameterWithLocation("simple", false, "worker_id", runtime.ParamLocationPath, ctx.Param("worker_id"), &workerId)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter worker_id: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.SetWorkerTags(ctx, workerId)
 	return err
 }
 
@@ -889,6 +1001,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.POST(baseURL+"/api/v3/jobs", wrapper.SubmitJob)
 	router.POST(baseURL+"/api/v3/jobs/check", wrapper.SubmitJobCheck)
 	router.GET(baseURL+"/api/v3/jobs/last-rendered", wrapper.FetchGlobalLastRenderedInfo)
+	router.DELETE(baseURL+"/api/v3/jobs/mass-delete", wrapper.DeleteJobMass)
 	router.POST(baseURL+"/api/v3/jobs/query", wrapper.QueryJobs)
 	router.GET(baseURL+"/api/v3/jobs/type/:typeName", wrapper.GetJobType)
 	router.GET(baseURL+"/api/v3/jobs/types", wrapper.GetJobTypes)
@@ -910,10 +1023,16 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.GET(baseURL+"/api/v3/tasks/:task_id/logtail", wrapper.FetchTaskLogTail)
 	router.POST(baseURL+"/api/v3/tasks/:task_id/setstatus", wrapper.SetTaskStatus)
 	router.GET(baseURL+"/api/v3/version", wrapper.GetVersion)
+	router.DELETE(baseURL+"/api/v3/worker-mgt/tag/:tag_id", wrapper.DeleteWorkerTag)
+	router.GET(baseURL+"/api/v3/worker-mgt/tag/:tag_id", wrapper.FetchWorkerTag)
+	router.PUT(baseURL+"/api/v3/worker-mgt/tag/:tag_id", wrapper.UpdateWorkerTag)
+	router.GET(baseURL+"/api/v3/worker-mgt/tags", wrapper.FetchWorkerTags)
+	router.POST(baseURL+"/api/v3/worker-mgt/tags", wrapper.CreateWorkerTag)
 	router.GET(baseURL+"/api/v3/worker-mgt/workers", wrapper.FetchWorkers)
 	router.DELETE(baseURL+"/api/v3/worker-mgt/workers/:worker_id", wrapper.DeleteWorker)
 	router.GET(baseURL+"/api/v3/worker-mgt/workers/:worker_id", wrapper.FetchWorker)
 	router.POST(baseURL+"/api/v3/worker-mgt/workers/:worker_id/setstatus", wrapper.RequestWorkerStatusChange)
+	router.POST(baseURL+"/api/v3/worker-mgt/workers/:worker_id/settags", wrapper.SetWorkerTags)
 	router.GET(baseURL+"/api/v3/worker-mgt/workers/:worker_id/sleep-schedule", wrapper.FetchWorkerSleepSchedule)
 	router.POST(baseURL+"/api/v3/worker-mgt/workers/:worker_id/sleep-schedule", wrapper.SetWorkerSleepSchedule)
 	router.POST(baseURL+"/api/v3/worker/register-worker", wrapper.RegisterWorker)

@@ -7,7 +7,7 @@
     <TabsWrapper @clicked-job-details-tab="emit_reshuffled_delayed">
       <TabItem title="Job Settings">
         <dl v-if="hasSettings">
-          <template v-for="value, key in settingsToDisplay">
+          <template v-for="(value, key) in settingsToDisplay">
             <dt :class="`field-${key}`" :title="key">{{ key }}</dt>
             <dd>{{ value }}</dd>
           </template>
@@ -18,7 +18,7 @@
       </TabItem>
       <TabItem title="Metadata">
         <dl v-if="hasMetadata">
-          <template v-for="value, key in jobData.metadata">
+          <template v-for="(value, key) in jobData.metadata">
             <dt :class="`field-${key}`" :title="key">{{ key }}</dt>
             <dd>{{ value }}</dd>
           </template>
@@ -30,13 +30,27 @@
       <TabItem title="Details">
         <dl>
           <dt class="field-name" title="ID">ID</dt>
-          <dd><span @click="copyElementText" class="click-to-copy">{{ jobData.id }}</span></dd>
+          <dd>
+            <span @click="copyElementText" class="click-to-copy">{{ jobData.id }}</span>
+          </dd>
+
+          <template v-if="workerTag">
+            <!-- TODO: fetch tag name and show that instead, and allow editing of the tag. -->
+            <dt class="field-name" title="Worker Tag">Tag</dt>
+            <dd :title="workerTag.description">
+              <span @click="copyElementData" class="click-to-copy" :data-clipboard="workerTag.id">{{
+                workerTag.name
+              }}</span>
+            </dd>
+          </template>
 
           <dt class="field-name" title="Name">Name</dt>
           <dd>{{ jobData.name }}</dd>
 
           <dt class="field-status" title="Status">Status</dt>
-          <dd class="field-status-label" :class="'status-' + jobData.status">{{ jobData.status }}</dd>
+          <dd class="field-status-label" :class="'status-' + jobData.status">
+            {{ jobData.status }}
+          </dd>
 
           <dt class="field-type" title="Type">Type</dt>
           <dd>{{ jobType ? jobType.label : jobData.type }}</dd>
@@ -55,7 +69,12 @@
           </template>
           <template v-else>
             <dt class="field-updated" title="Updated">Updated</dt>
-            <dd>{{ datetime.relativeTime(jobData.updated) }}</dd>
+            <dd
+              @click="copyElementData"
+              class="click-to-copy"
+              :data-clipboard="jobData.updated.toISOString()">
+              {{ datetime.relativeTime(jobData.updated) }}
+            </dd>
           </template>
 
           <dt class="field-activity" title="Activity">Activity</dt>
@@ -74,22 +93,24 @@
 </template>
 
 <script>
-import * as datetime from "@/datetime";
+import * as datetime from '@/datetime';
 import * as API from '@/manager-api';
-import { getAPIClient } from "@/api-client";
-import LastRenderedImage from '@/components/jobs/LastRenderedImage.vue'
-import Blocklist from './Blocklist.vue'
-import TabItem from '@/components/TabItem.vue'
-import TabsWrapper from '@/components/TabsWrapper.vue'
-import PopoverEditableJobPriority from '@/components/PopoverEditableJobPriority.vue'
-import { copyElementText } from '@/clipboard';
+import { getAPIClient } from '@/api-client';
+import LastRenderedImage from '@/components/jobs/LastRenderedImage.vue';
+import Blocklist from './Blocklist.vue';
+import TabItem from '@/components/TabItem.vue';
+import TabsWrapper from '@/components/TabsWrapper.vue';
+import PopoverEditableJobPriority from '@/components/PopoverEditableJobPriority.vue';
+import { copyElementText, copyElementData } from '@/clipboard';
+import { useWorkers } from '@/stores/workers';
+import { useNotifs } from '@/stores/notifications';
 
 export default {
   props: [
-    "jobData", // Job data to show.
+    'jobData', // Job data to show.
   ],
   emits: [
-    "reshuffled", // Emitted when the size of this component may have changed. Used to resize other components in response.
+    'reshuffled', // Emitted when the size of this component may have changed. Used to resize other components in response.
   ],
   components: {
     LastRenderedImage,
@@ -102,11 +123,14 @@ export default {
     return {
       datetime: datetime, // So that the template can access it.
       copyElementText: copyElementText,
+      copyElementData: copyElementData,
       simpleSettings: null, // Object with filtered job settings, or null if there is no job.
       jobsApi: new API.JobsApi(getAPIClient()),
       jobType: null, // API.AvailableJobType object for the current job type.
       jobTypeSettings: null, // Mapping from setting key to its definition in the job type.
       showAllSettings: false,
+      workers: useWorkers(),
+      notifs: useNotifs(),
     };
   },
   mounted() {
@@ -116,6 +140,11 @@ export default {
     if (!objectEmpty(this.jobData)) {
       this._refreshJobSettings(this.jobData);
     }
+
+    this.workers.refreshTags().catch((error) => {
+      const errorMsg = JSON.stringify(error); // TODO: handle API errors better.
+      this.notifs.add(`Error: ${errorMsg}`);
+    });
   },
   computed: {
     hasJobData() {
@@ -139,6 +168,10 @@ export default {
       }
       return this.jobData.settings;
     },
+    workerTag() {
+      if (!this.jobData.worker_tag) return undefined;
+      return this.workers.tagsByID[this.jobData.worker_tag];
+    },
   },
   watch: {
     jobData(newJobData) {
@@ -149,7 +182,7 @@ export default {
   },
   methods: {
     /**
-     * @param {API.SocketIOLastRenderedUpdate} lastRenderedUpdate
+     * @param {API.EventLastRenderedUpdate} lastRenderedUpdate
      */
     refreshLastRenderedImage(lastRenderedUpdate) {
       this.$refs.lastRenderedImage.refreshLastRenderedImage(lastRenderedUpdate);
@@ -165,9 +198,12 @@ export default {
       if (objectEmpty(this.jobType) || this.jobType.name != newJobData.type) {
         this._clearJobSettings(); // They should only be shown when the type info is known.
 
-        this.jobsApi.getJobType(newJobData.type)
+        this.jobsApi
+          .getJobType(newJobData.type)
           .then(this.onJobTypeLoaded)
-          .catch((error) => { console.warn("error fetching job type:", error) });
+          .catch((error) => {
+            console.warn('error fetching job type:', error);
+          });
       } else {
         this._setJobSettings(newJobData.settings);
       }
@@ -178,8 +214,7 @@ export default {
 
       // Construct a lookup table for the settings.
       const jobTypeSettings = {};
-      for (let setting of jobType.settings)
-        jobTypeSettings[setting.key] = setting;
+      for (let setting of jobType.settings) jobTypeSettings[setting.key] = setting;
       this.jobTypeSettings = jobTypeSettings;
 
       if (this.jobData) {
@@ -200,7 +235,7 @@ export default {
       }
 
       if (objectEmpty(this.jobTypeSettings)) {
-        console.warn("empty job type settings");
+        console.warn('empty job type settings');
         this._clearJobSettings();
         return;
       }
@@ -228,7 +263,9 @@ export default {
       this.$emit('reshuffled');
     },
     emit_reshuffled_delayed() {
-      const reshuffle = () => { this.$emit('reshuffled'); }
+      const reshuffle = () => {
+        this.$emit('reshuffled');
+      };
 
       // Changing tabs requires two sequential "reshuffled" events, at least it
       // does on Firefox. Not sure what the reason is, but it works to get rid
@@ -242,7 +279,7 @@ export default {
 
 <style scoped>
 /* Prevent fields with long IDs from overflowing. */
-.field-id+dd {
+.field-id + dd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

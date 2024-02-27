@@ -11,9 +11,9 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 
-	"git.blender.org/flamenco/internal/manager/persistence"
-	"git.blender.org/flamenco/internal/manager/sleep_scheduler/mocks"
-	"git.blender.org/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence"
+	"projects.blender.org/studio/flamenco/internal/manager/sleep_scheduler/mocks"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 func TestFetchSchedule(t *testing.T) {
@@ -149,9 +149,9 @@ func TestApplySleepSchedule(t *testing.T) {
 		mocks.persist.EXPECT().SaveWorkerStatus(ctx, &savedWorker)
 
 		// Expect SocketIO broadcast.
-		var sioUpdate api.SocketIOWorkerUpdate
+		var sioUpdate api.EventWorkerUpdate
 		mocks.broadcaster.EXPECT().BroadcastWorkerUpdate(gomock.Any()).DoAndReturn(
-			func(workerUpdate api.SocketIOWorkerUpdate) {
+			func(workerUpdate api.EventWorkerUpdate) {
 				sioUpdate = workerUpdate
 			})
 
@@ -256,13 +256,14 @@ type TestMocks struct {
 // to the given time. Seconds and sub-seconds are set to zero.
 func (m *TestMocks) todayAt(hour, minute int) time.Time {
 	now := m.clock.Now()
-	return time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, now.Location())
+	todayAt := time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, time.Local)
+	return todayAt
 }
 
 // endOfDay returns midnight of the day after whatever the mocked clock's "now" is set to.
 func (m *TestMocks) endOfDay() time.Time {
-	now := m.clock.Now().UTC()
-	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, 1)
+	startOfToday := m.todayAt(0, 0)
+	return startOfToday.AddDate(0, 0, 1)
 }
 
 func testFixtures(t *testing.T) (*SleepScheduler, TestMocks, context.Context) {

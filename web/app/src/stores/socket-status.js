@@ -1,12 +1,5 @@
-import { defineStore } from 'pinia'
-import { useNotifs } from '@/stores/notifications'
-
-// Not sure if this is the best way to deal with those notifications. It feels a
-// bit spaghetto to have one Pinia store influence another. Maybe move this to
-// the app level once the Workers and Settings views are fleshed out. Maybe
-// that'll cause the Notifications popover to be handled at the app-global
-// level, instead of per view, creating a better place to put this logic.
-const notifs = useNotifs();
+import { defineStore } from 'pinia';
+import { useNotifs } from '@/stores/notifications';
 
 /**
  * Status of the SocketIO/Websocket connection to Flamenco Manager.
@@ -19,7 +12,7 @@ export const useSocketStatus = defineStore('socket-status', {
     wasEverDisconnected: false,
 
     /** @type {string} */
-    message: "",
+    message: '',
   }),
   actions: {
     /**
@@ -28,9 +21,8 @@ export const useSocketStatus = defineStore('socket-status', {
      */
     disconnected(reason) {
       // Only patch the state if it actually will change.
-      if (!this.isConnected)
-        return;
-      notifs.add(`Connection to Flamenco Manager lost`);
+      if (!this.isConnected) return;
+      this._get_notifs().add(`Connection to Flamenco Manager lost`);
       this.$patch({
         isConnected: false,
         wasEverDisconnected: true,
@@ -42,15 +34,23 @@ export const useSocketStatus = defineStore('socket-status', {
      */
     connected() {
       // Only patch the state if it actually will change.
-      if (this.isConnected)
-        return;
+      if (this.isConnected) return;
 
       if (this.wasEverDisconnected)
-        notifs.add("Connection to Flamenco Manager established");
+        this._get_notifs().add('Connection to Flamenco Manager established');
       this.$patch({
         isConnected: true,
-        message: "",
+        message: '',
       });
     },
-  }
-})
+
+    _get_notifs() {
+      // Not sure if this is the best way to deal with those notifications. It feels a
+      // bit spaghetto to have one Pinia store influence another. Maybe move this to
+      // the app level once the Workers and Settings views are fleshed out. Maybe
+      // that'll cause the Notifications popover to be handled at the app-global
+      // level, instead of per view, creating a better place to put this logic.
+      return useNotifs();
+    },
+  },
+});

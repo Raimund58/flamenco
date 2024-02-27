@@ -8,15 +8,15 @@ import (
 	"strings"
 	"time"
 
-	"git.blender.org/flamenco/pkg/api"
 	"gorm.io/gorm"
+	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 type Worker struct {
 	Model
 	DeletedAt gorm.DeletedAt `gorm:"index"`
 
-	UUID   string `gorm:"type:char(36);default:'';unique;index;default:''"`
+	UUID   string `gorm:"type:char(36);default:'';unique;index"`
 	Secret string `gorm:"type:varchar(255);default:''"`
 	Name   string `gorm:"type:varchar(64);default:''"`
 
@@ -25,11 +25,14 @@ type Worker struct {
 	Software   string           `gorm:"type:varchar(32);default:''"`
 	Status     api.WorkerStatus `gorm:"type:varchar(16);default:''"`
 	LastSeenAt time.Time        `gorm:"index"` // Should contain UTC timestamps.
+	CanRestart bool             `gorm:"type:smallint;default:false"`
 
 	StatusRequested   api.WorkerStatus `gorm:"type:varchar(16);default:''"`
-	LazyStatusRequest bool             `gorm:"type:smallint;default:0"`
+	LazyStatusRequest bool             `gorm:"type:smallint;default:false"`
 
 	SupportedTaskTypes string `gorm:"type:varchar(255);default:''"` // comma-separated list of task types.
+
+	Tags []*WorkerTag `gorm:"many2many:worker_tag_membership;constraint:OnDelete:CASCADE"`
 }
 
 func (w *Worker) Identifier() string {
@@ -71,9 +74,14 @@ func (db *DB) CreateWorker(ctx context.Context, w *Worker) error {
 func (db *DB) FetchWorker(ctx context.Context, uuid string) (*Worker, error) {
 	w := Worker{}
 	tx := db.gormDB.WithContext(ctx).
-		First(&w, "uuid = ?", uuid)
+		Preload("Tags").
+		Find(&w, "uuid = ?", uuid).
+		Limit(1)
 	if tx.Error != nil {
 		return nil, workerError(tx.Error, "fetching worker")
+	}
+	if w.ID == 0 {
+		return nil, ErrWorkerNotFound
 	}
 	return &w, nil
 }

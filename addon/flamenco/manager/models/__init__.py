@@ -11,6 +11,7 @@
 
 from flamenco.manager.model.assigned_task import AssignedTask
 from flamenco.manager.model.available_job_setting import AvailableJobSetting
+from flamenco.manager.model.available_job_setting_eval_info import AvailableJobSettingEvalInfo
 from flamenco.manager.model.available_job_setting_subtype import AvailableJobSettingSubtype
 from flamenco.manager.model.available_job_setting_type import AvailableJobSettingType
 from flamenco.manager.model.available_job_setting_visibility import AvailableJobSettingVisibility
@@ -21,6 +22,13 @@ from flamenco.manager.model.blender_path_find_result import BlenderPathFindResul
 from flamenco.manager.model.blender_path_source import BlenderPathSource
 from flamenco.manager.model.command import Command
 from flamenco.manager.model.error import Error
+from flamenco.manager.model.event_job_update import EventJobUpdate
+from flamenco.manager.model.event_last_rendered_update import EventLastRenderedUpdate
+from flamenco.manager.model.event_life_cycle import EventLifeCycle
+from flamenco.manager.model.event_task_log_update import EventTaskLogUpdate
+from flamenco.manager.model.event_task_update import EventTaskUpdate
+from flamenco.manager.model.event_worker_tag_update import EventWorkerTagUpdate
+from flamenco.manager.model.event_worker_update import EventWorkerUpdate
 from flamenco.manager.model.flamenco_version import FlamencoVersion
 from flamenco.manager.model.job import Job
 from flamenco.manager.model.job_all_of import JobAllOf
@@ -28,6 +36,7 @@ from flamenco.manager.model.job_blocklist import JobBlocklist
 from flamenco.manager.model.job_blocklist_entry import JobBlocklistEntry
 from flamenco.manager.model.job_deletion_info import JobDeletionInfo
 from flamenco.manager.model.job_last_rendered_image_info import JobLastRenderedImageInfo
+from flamenco.manager.model.job_mass_deletion_selection import JobMassDeletionSelection
 from flamenco.manager.model.job_metadata import JobMetadata
 from flamenco.manager.model.job_priority_change import JobPriorityChange
 from flamenco.manager.model.job_settings import JobSettings
@@ -37,6 +46,7 @@ from flamenco.manager.model.job_storage_info import JobStorageInfo
 from flamenco.manager.model.job_tasks_summary import JobTasksSummary
 from flamenco.manager.model.jobs_query import JobsQuery
 from flamenco.manager.model.jobs_query_result import JobsQueryResult
+from flamenco.manager.model.life_cycle_event_type import LifeCycleEventType
 from flamenco.manager.model.manager_configuration import ManagerConfiguration
 from flamenco.manager.model.manager_variable import ManagerVariable
 from flamenco.manager.model.manager_variable_audience import ManagerVariableAudience
@@ -56,14 +66,9 @@ from flamenco.manager.model.shaman_requirements_request import ShamanRequirement
 from flamenco.manager.model.shaman_requirements_response import ShamanRequirementsResponse
 from flamenco.manager.model.shaman_single_file_status import ShamanSingleFileStatus
 from flamenco.manager.model.shared_storage_location import SharedStorageLocation
-from flamenco.manager.model.socket_io_job_update import SocketIOJobUpdate
-from flamenco.manager.model.socket_io_last_rendered_update import SocketIOLastRenderedUpdate
 from flamenco.manager.model.socket_io_subscription import SocketIOSubscription
 from flamenco.manager.model.socket_io_subscription_operation import SocketIOSubscriptionOperation
 from flamenco.manager.model.socket_io_subscription_type import SocketIOSubscriptionType
-from flamenco.manager.model.socket_io_task_log_update import SocketIOTaskLogUpdate
-from flamenco.manager.model.socket_io_task_update import SocketIOTaskUpdate
-from flamenco.manager.model.socket_io_worker_update import SocketIOWorkerUpdate
 from flamenco.manager.model.submitted_job import SubmittedJob
 from flamenco.manager.model.task import Task
 from flamenco.manager.model.task_log_info import TaskLogInfo
@@ -83,5 +88,8 @@ from flamenco.manager.model.worker_state_changed import WorkerStateChanged
 from flamenco.manager.model.worker_status import WorkerStatus
 from flamenco.manager.model.worker_status_change_request import WorkerStatusChangeRequest
 from flamenco.manager.model.worker_summary import WorkerSummary
+from flamenco.manager.model.worker_tag import WorkerTag
+from flamenco.manager.model.worker_tag_change_request import WorkerTagChangeRequest
+from flamenco.manager.model.worker_tag_list import WorkerTagList
 from flamenco.manager.model.worker_task import WorkerTask
 from flamenco.manager.model.worker_task_all_of import WorkerTaskAllOf
