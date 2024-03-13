@@ -454,18 +454,45 @@ func (db *DB) SaveJobStorageInfo(ctx context.Context, j *Job) error {
 }
 
 func (db *DB) FetchTask(ctx context.Context, taskUUID string) (*Task, error) {
-	dbTask := Task{}
-	tx := db.gormDB.WithContext(ctx).
-		// Allow finding the Worker, even after it was deleted. Jobs and Tasks
-		// don't have soft-deletion.
-		Unscoped().
-		Joins("Job").
-		Joins("Worker").
-		First(&dbTask, "tasks.uuid = ?", taskUUID)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "fetching task")
+	queries, err := db.queries()
+	if err != nil {
+		return nil, err
 	}
-	return &dbTask, nil
+
+	task, err := queries.FetchTask(ctx, taskUUID)
+	if err != nil {
+		return nil, taskError(err, "fetching task %s", taskUUID)
+	}
+
+	return convertSqlcTask(task)
+}
+
+// FetchTaskWithJobUUID fetches a Task, and includes the job's UUID.
+// No other job information is fetched.
+func (db *DB) FetchTaskWithJobUUID(
+	ctx context.Context,
+	taskUUID string,
+) (task *Task, jobUUID string, err error) {
+	queries, err := db.queries()
+	if err != nil {
+		return nil, "", err
+	}
+
+	fetchTaskRow, err := queries.FetchTaskWithJobUUID(ctx, taskUUID)
+	if err != nil {
+		return nil, "", taskError(err, "fetching task %s", taskUUID)
+	}
+
+	if !fetchTaskRow.JobUUID.Valid {
+		return nil, "", taskError(err, "task %s has non-existing job id=%d", taskUUID, fetchTaskRow.Task.JobID)
+	}
+
+	task, err = convertSqlcTask(fetchTaskRow.Task)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return task, fetchTaskRow.JobUUID.String, nil
 }
 
 func (db *DB) SaveTask(ctx context.Context, t *Task) error {
@@ -790,4 +817,41 @@ func convertSqlcJob(job sqlc.Job) (*Job, error) {
 	}
 
 	return &dbJob, nil
+}
+
+// convertSqlcTask converts a task from the SQLC-generated model to the model
+// expected by the rest of the code. This is mostly in place to aid in the GORM
+// to SQLC migration. It is intended that eventually the rest of the code will
+// use the same SQLC-generated model.
+func convertSqlcTask(task sqlc.Task) (*Task, error) {
+	dbTask := Task{
+		Model: Model{
+			ID:        uint(task.ID),
+			CreatedAt: task.CreatedAt,
+			UpdatedAt: task.UpdatedAt.Time,
+		},
+
+		UUID:          task.UUID,
+		Name:          task.Name,
+		Type:          task.Type,
+		Priority:      int(task.Priority),
+		Status:        api.TaskStatus(task.Status),
+		LastTouchedAt: task.LastTouchedAt.Time,
+		Activity:      task.Activity,
+
+		JobID: uint(task.JobID),
+	}
+
+	// TODO: convert dependencies?
+
+	if task.WorkerID.Valid {
+		workerID := uint(task.WorkerID.Int64)
+		dbTask.WorkerID = &workerID
+	}
+
+	if err := json.Unmarshal(task.Commands, &dbTask.Commands); err != nil {
+		return nil, taskError(err, fmt.Sprintf("task %s of job %s has invalid commands: %v", task.UUID, job.UUID, err))
+	}
+
+	return &dbTask, nil
 }
