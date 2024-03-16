@@ -205,45 +205,22 @@ func (q *Queries) FetchJobsInStatus(ctx context.Context, statuses []string) ([]J
 }
 
 const fetchTask = `-- name: FetchTask :one
-SELECT id, created_at, updated_at, uuid, name, type, job_id, priority, status, worker_id, last_touched_at, commands, activity FROM tasks WHERE tasks.uuid = ?1
-`
-
-func (q *Queries) FetchTask(ctx context.Context, uuid string) (Task, error) {
-	row := q.db.QueryRowContext(ctx, fetchTask, uuid)
-	var i Task
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.UUID,
-		&i.Name,
-		&i.Type,
-		&i.JobID,
-		&i.Priority,
-		&i.Status,
-		&i.WorkerID,
-		&i.LastTouchedAt,
-		&i.Commands,
-		&i.Activity,
-	)
-	return i, err
-}
-
-const fetchTaskWithJobUUID = `-- name: FetchTaskWithJobUUID :one
-SELECT tasks.id, tasks.created_at, tasks.updated_at, tasks.uuid, tasks.name, tasks.type, tasks.job_id, tasks.priority, tasks.status, tasks.worker_id, tasks.last_touched_at, tasks.commands, tasks.activity, jobs.UUID as jobUUID
+SELECT tasks.id, tasks.created_at, tasks.updated_at, tasks.uuid, tasks.name, tasks.type, tasks.job_id, tasks.priority, tasks.status, tasks.worker_id, tasks.last_touched_at, tasks.commands, tasks.activity, jobs.UUID as jobUUID, workers.UUID as workerUUID
 FROM tasks
 LEFT JOIN jobs ON (tasks.job_id = jobs.id)
+LEFT JOIN workers ON (tasks.worker_id = workers.id)
 WHERE tasks.uuid = ?1
 `
 
-type FetchTaskWithJobUUIDRow struct {
-	Task    Task
-	JobUUID sql.NullString
+type FetchTaskRow struct {
+	Task       Task
+	JobUUID    sql.NullString
+	WorkerUUID sql.NullString
 }
 
-func (q *Queries) FetchTaskWithJobUUID(ctx context.Context, uuid string) (FetchTaskWithJobUUIDRow, error) {
-	row := q.db.QueryRowContext(ctx, fetchTaskWithJobUUID, uuid)
-	var i FetchTaskWithJobUUIDRow
+func (q *Queries) FetchTask(ctx context.Context, uuid string) (FetchTaskRow, error) {
+	row := q.db.QueryRowContext(ctx, fetchTask, uuid)
+	var i FetchTaskRow
 	err := row.Scan(
 		&i.Task.ID,
 		&i.Task.CreatedAt,
@@ -259,8 +236,23 @@ func (q *Queries) FetchTaskWithJobUUID(ctx context.Context, uuid string) (FetchT
 		&i.Task.Commands,
 		&i.Task.Activity,
 		&i.JobUUID,
+		&i.WorkerUUID,
 	)
 	return i, err
+}
+
+const fetchTaskJobUUID = `-- name: FetchTaskJobUUID :one
+SELECT jobs.UUID as jobUUID
+FROM tasks
+LEFT JOIN jobs ON (tasks.job_id = jobs.id)
+WHERE tasks.uuid = ?1
+`
+
+func (q *Queries) FetchTaskJobUUID(ctx context.Context, uuid string) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, fetchTaskJobUUID, uuid)
+	var jobuuid sql.NullString
+	err := row.Scan(&jobuuid)
+	return jobuuid, err
 }
 
 const requestJobDeletion = `-- name: RequestJobDeletion :exec

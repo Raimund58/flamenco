@@ -66,12 +66,14 @@ type Task struct {
 	Type     string         `gorm:"type:varchar(32);default:''"`
 	JobID    uint           `gorm:"default:0"`
 	Job      *Job           `gorm:"foreignkey:JobID;references:ID;constraint:OnDelete:CASCADE"`
+	JobUUID  string         `gorm:"-"` // Fetched by SQLC, not GORM.
 	Priority int            `gorm:"type:smallint;default:50"`
 	Status   api.TaskStatus `gorm:"type:varchar(16);default:''"`
 
 	// Which worker is/was working on this.
 	WorkerID      *uint
 	Worker        *Worker   `gorm:"foreignkey:WorkerID;references:ID;constraint:OnDelete:SET NULL"`
+	WorkerUUID    string    `gorm:"-"`     // Fetched by SQLC, not GORM.
 	LastTouchedAt time.Time `gorm:"index"` // Should contain UTC timestamps.
 
 	// Dependencies are tasks that need to be completed before this one can run.
@@ -459,40 +461,28 @@ func (db *DB) FetchTask(ctx context.Context, taskUUID string) (*Task, error) {
 		return nil, err
 	}
 
-	task, err := queries.FetchTask(ctx, taskUUID)
+	taskRow, err := queries.FetchTask(ctx, taskUUID)
 	if err != nil {
 		return nil, taskError(err, "fetching task %s", taskUUID)
 	}
 
-	return convertSqlcTask(task)
+	return convertSqlcTask(taskRow)
 }
 
-// FetchTaskWithJobUUID fetches a Task, and includes the job's UUID.
-// No other job information is fetched.
-func (db *DB) FetchTaskWithJobUUID(
-	ctx context.Context,
-	taskUUID string,
-) (task *Task, jobUUID string, err error) {
+func (db *DB) FetchTaskJobUUID(ctx context.Context, taskUUID string) (string, error) {
 	queries, err := db.queries()
 	if err != nil {
-		return nil, "", err
+		return "", err
 	}
 
-	fetchTaskRow, err := queries.FetchTaskWithJobUUID(ctx, taskUUID)
+	jobUUID, err := queries.FetchTaskJobUUID(ctx, taskUUID)
 	if err != nil {
-		return nil, "", taskError(err, "fetching task %s", taskUUID)
+		return "", taskError(err, "fetching job UUID of task %s", taskUUID)
 	}
-
-	if !fetchTaskRow.JobUUID.Valid {
-		return nil, "", taskError(err, "task %s has non-existing job id=%d", taskUUID, fetchTaskRow.Task.JobID)
+	if !jobUUID.Valid {
+		return "", PersistenceError{Message: fmt.Sprintf("unable to find job of task %s", taskUUID)}
 	}
-
-	task, err = convertSqlcTask(fetchTaskRow.Task)
-	if err != nil {
-		return nil, "", err
-	}
-
-	return task, fetchTaskRow.JobUUID.String, nil
+	return jobUUID.String, nil
 }
 
 func (db *DB) SaveTask(ctx context.Context, t *Task) error {
@@ -819,38 +809,41 @@ func convertSqlcJob(job sqlc.Job) (*Job, error) {
 	return &dbJob, nil
 }
 
-// convertSqlcTask converts a task from the SQLC-generated model to the model
-// expected by the rest of the code. This is mostly in place to aid in the GORM
-// to SQLC migration. It is intended that eventually the rest of the code will
-// use the same SQLC-generated model.
-func convertSqlcTask(task sqlc.Task) (*Task, error) {
+// convertSqlcTask converts a FetchTaskRow from the SQLC-generated model to the
+// model expected by the rest of the code. This is mostly in place to aid in the
+// GORM to SQLC migration. It is intended that eventually the rest of the code
+// will use the same SQLC-generated model.
+func convertSqlcTask(taskRow sqlc.FetchTaskRow) (*Task, error) {
 	dbTask := Task{
 		Model: Model{
-			ID:        uint(task.ID),
-			CreatedAt: task.CreatedAt,
-			UpdatedAt: task.UpdatedAt.Time,
+			ID:        uint(taskRow.Task.ID),
+			CreatedAt: taskRow.Task.CreatedAt,
+			UpdatedAt: taskRow.Task.UpdatedAt.Time,
 		},
 
-		UUID:          task.UUID,
-		Name:          task.Name,
-		Type:          task.Type,
-		Priority:      int(task.Priority),
-		Status:        api.TaskStatus(task.Status),
-		LastTouchedAt: task.LastTouchedAt.Time,
-		Activity:      task.Activity,
+		UUID:          taskRow.Task.UUID,
+		Name:          taskRow.Task.Name,
+		Type:          taskRow.Task.Type,
+		Priority:      int(taskRow.Task.Priority),
+		Status:        api.TaskStatus(taskRow.Task.Status),
+		LastTouchedAt: taskRow.Task.LastTouchedAt.Time,
+		Activity:      taskRow.Task.Activity,
 
-		JobID: uint(task.JobID),
+		JobID:      uint(taskRow.Task.JobID),
+		JobUUID:    taskRow.JobUUID.String,
+		WorkerUUID: taskRow.WorkerUUID.String,
 	}
 
 	// TODO: convert dependencies?
 
-	if task.WorkerID.Valid {
-		workerID := uint(task.WorkerID.Int64)
+	if taskRow.Task.WorkerID.Valid {
+		workerID := uint(taskRow.Task.WorkerID.Int64)
 		dbTask.WorkerID = &workerID
 	}
 
-	if err := json.Unmarshal(task.Commands, &dbTask.Commands); err != nil {
-		return nil, taskError(err, fmt.Sprintf("task %s of job %s has invalid commands: %v", task.UUID, job.UUID, err))
+	if err := json.Unmarshal(taskRow.Task.Commands, &dbTask.Commands); err != nil {
+		return nil, taskError(err, fmt.Sprintf("task %s of job %s has invalid commands: %v",
+			taskRow.Task.UUID, taskRow.JobUUID.String, err))
 	}
 
 	return &dbTask, nil

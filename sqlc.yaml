@@ -15,3 +15,4 @@ sql:
           uuid: "UUID"
           uuids: "UUIDs"
           jobuuid: "JobUUID"
+          workeruuid: "WorkerUUID"
