@@ -466,7 +466,25 @@ func (db *DB) FetchTask(ctx context.Context, taskUUID string) (*Task, error) {
 		return nil, taskError(err, "fetching task %s", taskUUID)
 	}
 
-	return convertSqlcTask(taskRow)
+	convertedTask, err := convertSqlcTask(taskRow)
+	if err != nil {
+		return nil, err
+	}
+
+	// TODO: remove this code, and let the caller fetch the Worker explicitly when needed.
+	if taskRow.WorkerUUID.Valid {
+		worker, err := queries.FetchWorkerUnconditional(ctx, taskRow.WorkerUUID.String)
+		if err != nil {
+			return nil, taskError(err, "fetching worker assigned to task %s", taskUUID)
+		}
+		convertedWorker, err := convertSqlcWorker(worker)
+		if err != nil {
+			return nil, taskError(err, "converting worker assigned to task %s", taskUUID)
+		}
+		convertedTask.Worker = convertedWorker
+	}
+
+	return convertedTask, nil
 }
 
 func (db *DB) FetchTaskJobUUID(ctx context.Context, taskUUID string) (string, error) {
