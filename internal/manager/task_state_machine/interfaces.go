@@ -6,9 +6,9 @@ import (
 	"context"
 
 	"github.com/rs/zerolog"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
 	"projects.blender.org/studio/flamenco/internal/manager/persistence"
 	"projects.blender.org/studio/flamenco/internal/manager/task_logs"
-	"projects.blender.org/studio/flamenco/internal/manager/webupdates"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
@@ -43,14 +43,14 @@ var _ PersistenceService = (*persistence.DB)(nil)
 
 type ChangeBroadcaster interface {
 	// BroadcastJobUpdate sends the job update to SocketIO clients.
-	BroadcastJobUpdate(jobUpdate api.SocketIOJobUpdate)
+	BroadcastJobUpdate(jobUpdate api.EventJobUpdate)
 
 	// BroadcastTaskUpdate sends the task update to SocketIO clients.
-	BroadcastTaskUpdate(jobUpdate api.SocketIOTaskUpdate)
+	BroadcastTaskUpdate(jobUpdate api.EventTaskUpdate)
 }
 
-// ChangeBroadcaster should be a subset of webupdates.BiDirComms
-var _ ChangeBroadcaster = (*webupdates.BiDirComms)(nil)
+// ChangeBroadcaster should be a subset of eventbus.Broker
+var _ ChangeBroadcaster = (*eventbus.Broker)(nil)
 
 // LogStorage writes to task logs.
 type LogStorage interface {

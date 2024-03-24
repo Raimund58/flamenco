@@ -49,7 +49,7 @@ export default {
 
     const vueComponent = this;
     const options = {
-      // See pkg/api/flamenco-openapi.yaml, schemas Job and SocketIOJobUpdate.
+      // See pkg/api/flamenco-openapi.yaml, schemas Job and EventJobUpdate.
       columns: [
         // Useful for debugging when there are many similar jobs:
         // { title: "ID", field: "id", headerSort: false, formatter: (cell) => cell.getData().id.substr(0, 8), },
@@ -64,8 +64,6 @@ export default {
           },
         },
         { title: 'Name', field: 'name', sorter: 'string' },
-        { title: 'Type', field: 'type', sorter: 'string' },
-        { title: 'Prio', field: 'priority', sorter: 'number' },
         {
           title: 'Updated',
           field: 'updated',
@@ -79,6 +77,8 @@ export default {
             return datetime.relativeTime(cellValue);
           },
         },
+        { title: 'Prio', field: 'priority', sorter: 'number' },
+        { title: 'Type', field: 'type', sorter: 'string' },
       ],
       rowFormatter(row) {
         const data = row.getData();
@@ -88,7 +88,7 @@ export default {
         classList.toggle('deletion-requested', !!data.delete_requested_at);
       },
       initialSort: [{ column: 'updated', dir: 'desc' }],
-      layout: 'fitData',
+      layout: 'fitDataFill',
       layoutColumnsOnNewData: true,
       height: '720px', // Must be set in order for the virtual DOM to function correctly.
       data: [], // Will be filled via a Flamenco API request.

@@ -5,8 +5,8 @@ package sleep_scheduler
 import (
 	"context"
 
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
 	"projects.blender.org/studio/flamenco/internal/manager/persistence"
-	"projects.blender.org/studio/flamenco/internal/manager/webupdates"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
@@ -30,8 +30,8 @@ var _ PersistenceService = (*persistence.DB)(nil)
 // TODO: Refactor the way worker status changes are handled, so that this
 // service doens't need to broadcast its own worker updates.
 type ChangeBroadcaster interface {
-	BroadcastWorkerUpdate(workerUpdate api.SocketIOWorkerUpdate)
+	BroadcastWorkerUpdate(workerUpdate api.EventWorkerUpdate)
 }
 
-// ChangeBroadcaster should be a subset of webupdates.BiDirComms.
-var _ ChangeBroadcaster = (*webupdates.BiDirComms)(nil)
+// ChangeBroadcaster should be a subset of eventbus.Broker.
+var _ ChangeBroadcaster = (*eventbus.Broker)(nil)

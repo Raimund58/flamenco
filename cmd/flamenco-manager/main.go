@@ -26,6 +26,8 @@ import (
 	"projects.blender.org/studio/flamenco/internal/manager/api_impl"
 	"projects.blender.org/studio/flamenco/internal/manager/api_impl/dummy"
 	"projects.blender.org/studio/flamenco/internal/manager/config"
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/farmstatus"
 	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
 	"projects.blender.org/studio/flamenco/internal/manager/job_deleter"
 	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
@@ -35,9 +37,9 @@ import (
 	"projects.blender.org/studio/flamenco/internal/manager/task_logs"
 	"projects.blender.org/studio/flamenco/internal/manager/task_state_machine"
 	"projects.blender.org/studio/flamenco/internal/manager/timeout_checker"
-	"projects.blender.org/studio/flamenco/internal/manager/webupdates"
 	"projects.blender.org/studio/flamenco/internal/own_url"
 	"projects.blender.org/studio/flamenco/internal/upnp_ssdp"
+	"projects.blender.org/studio/flamenco/pkg/api"
 	"projects.blender.org/studio/flamenco/pkg/shaman"
 	"projects.blender.org/studio/flamenco/pkg/sysinfo"
 )
@@ -54,7 +56,13 @@ const (
 	developmentWebInterfacePort = 8081
 
 	webappEntryPoint = "index.html"
+
+	// dbOpenTimeout is the time the persistence layer gets to open the database.
+	// This includes database migrations, which can take some time to perform.
+	dbOpenTimeout = 1 * time.Minute
 )
+
+type shutdownFunc func()
 
 func main() {
 	output := zerolog.ConsoleWriter{Out: colorable.NewColorableStdout(), TimeFormat: time.RFC3339}
@@ -152,36 +160,61 @@ func runFlamencoManager() bool {
 		log.Fatal().Err(err).Msg("error loading job compilers")
 	}
 
-	webUpdater := webupdates.New()
+	// Set up the event system.
+	eventBroker := eventbus.NewBroker()
+	socketio := eventbus.NewSocketIOForwarder()
+	eventBroker.AddForwarder(socketio)
+	mqttClient := eventbus.NewMQTTForwarder(configService.Get().MQTT.Client)
+	if mqttClient != nil {
+		eventBroker.AddForwarder(mqttClient)
+	}
 
 	localStorage := local_storage.NewNextToExe(configService.Get().LocalManagerStoragePath)
-	logStorage := task_logs.NewStorage(localStorage, timeService, webUpdater)
+	logStorage := task_logs.NewStorage(localStorage, timeService, eventBroker)
 
-	taskStateMachine := task_state_machine.NewStateMachine(persist, webUpdater, logStorage)
-	sleepScheduler := sleep_scheduler.New(timeService, persist, webUpdater)
+	taskStateMachine := task_state_machine.NewStateMachine(persist, eventBroker, logStorage)
+	sleepScheduler := sleep_scheduler.New(timeService, persist, eventBroker)
 	lastRender := last_rendered.New(localStorage)
 
 	shamanServer := buildShamanServer(configService, isFirstRun)
-	jobDeleter := job_deleter.NewService(persist, localStorage, webUpdater, shamanServer)
+	jobDeleter := job_deleter.NewService(persist, localStorage, eventBroker, shamanServer)
+
+	farmStatus := farmstatus.NewService(persist, eventBroker)
 
 	flamenco := api_impl.NewFlamenco(
-		compiler, persist, webUpdater, logStorage, configService,
+		compiler, persist, eventBroker, logStorage, configService,
 		taskStateMachine, shamanServer, timeService, lastRender,
-		localStorage, sleepScheduler, jobDeleter)
+		localStorage, sleepScheduler, jobDeleter, farmStatus)
 
-	e := buildWebService(flamenco, persist, ssdp, webUpdater, urls, localStorage)
+	e := buildWebService(flamenco, persist, ssdp, socketio, urls, localStorage)
 
 	timeoutChecker := timeout_checker.New(
 		configService.Get().TaskTimeout,
 		configService.Get().WorkerTimeout,
-		timeService, persist, taskStateMachine, logStorage, webUpdater)
+		timeService, persist, taskStateMachine, logStorage, eventBroker)
 
 	// The main context determines the lifetime of the application. All
 	// long-running goroutines need to keep an eye on this, and stop their work
 	// once it closes.
 	mainCtx, mainCtxCancel := context.WithCancel(context.Background())
 
-	installSignalHandler(mainCtxCancel)
+	triggerShutdown := func() {
+		// Notify that Flamenco is shutting down.
+		event := eventbus.NewLifeCycleEvent(api.LifeCycleEventTypeManagerShutdown)
+		eventBroker.BroadcastLifeCycleEvent(event)
+
+		// Give event bus some time to process the shutdown event.
+		time.Sleep(500 * time.Millisecond)
+
+		// Cancel the main context, triggering an application-wide shutdown.
+		mainCtxCancel()
+	}
+
+	installSignalHandler(triggerShutdown)
+
+	if mqttClient != nil {
+		mqttClient.Connect(mainCtx)
+	}
 
 	// Before doing anything new, clean up in case we made a mess in an earlier run.
 	taskStateMachine.CheckStuck(mainCtx)
@@ -252,6 +285,13 @@ func runFlamencoManager() bool {
 		jobDeleter.Run(mainCtx)
 	}()
 
+	// Run the Farm Status service.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		farmStatus.Run(mainCtx)
+	}()
+
 	// Log the URLs last, hopefully that makes them more visible / encouraging to go to for users.
 	go func() {
 		time.Sleep(100 * time.Millisecond)
@@ -263,11 +303,17 @@ func runFlamencoManager() bool {
 		go openWebbrowser(mainCtx, urls[0])
 	}
 
+	// Notify that Flamenco has started.
+	{
+		event := eventbus.NewLifeCycleEvent(api.LifeCycleEventTypeManagerStartup)
+		eventBroker.BroadcastLifeCycleEvent(event)
+	}
+
 	// Allow the Flamenco API itself trigger a shutdown as well.
 	log.Debug().Msg("waiting for a shutdown request from Flamenco")
 	doRestart := flamenco.WaitForShutdown(mainCtx)
 	log.Info().Bool("willRestart", doRestart).Msg("going to shut down the service")
-	mainCtxCancel()
+	triggerShutdown()
 
 	wg.Wait()
 	log.Info().Bool("willRestart", doRestart).Msg("Flamenco Manager service shut down")
@@ -337,7 +383,7 @@ func openDB(configService config.Service) *persistence.DB {
 		log.Fatal().Msg("configure the database in flamenco-manager.yaml")
 	}
 
-	dbCtx, dbCtxCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	dbCtx, dbCtxCancel := context.WithTimeout(context.Background(), dbOpenTimeout)
 	defer dbCtxCancel()
 	persist, err := persistence.OpenDB(dbCtx, dsn)
 	if err != nil {
@@ -351,14 +397,14 @@ func openDB(configService config.Service) *persistence.DB {
 }
 
 // installSignalHandler spawns a goroutine that handles incoming POSIX signals.
-func installSignalHandler(cancelFunc context.CancelFunc) {
+func installSignalHandler(shutdownFunc shutdownFunc) {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt)
 	signal.Notify(signals, syscall.SIGTERM)
 	go func() {
 		for signum := range signals {
 			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down")
-			cancelFunc()
+			shutdownFunc()
 		}
 	}()
 }

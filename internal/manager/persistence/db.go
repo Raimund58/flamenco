@@ -5,19 +5,23 @@ package persistence
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
+	"github.com/glebarez/sqlite"
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
 
-	// sqlite "projects.blender.org/studio/flamenco/pkg/gorm-modernc-sqlite"
-	"github.com/glebarez/sqlite"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 )
 
 // DB provides the database interface.
 type DB struct {
 	gormDB *gorm.DB
+
+	// See PeriodicIntegrityCheck().
+	consistencyCheckRequests chan struct{}
 }
 
 // Model contains the common database fields for most model structs.
@@ -54,17 +58,26 @@ func OpenDB(ctx context.Context, dsn string) (*DB, error) {
 		return nil, err
 	}
 
-	// Perfom some maintenance at startup.
+	// Perfom some maintenance at startup, before trying to migrate the database.
 	if !db.performIntegrityCheck(ctx) {
 		return nil, ErrIntegrity
 	}
 
 	db.vacuum()
 
-	if err := db.migrate(); err != nil {
+	if err := db.migrate(ctx); err != nil {
 		return nil, err
 	}
 	log.Debug().Msg("database automigration succesful")
+
+	// Perfom post-migration integrity check, just to be sure.
+	if !db.performIntegrityCheck(ctx) {
+		return nil, ErrIntegrity
+	}
+
+	// Perform another vacuum after database migration, as that may have copied a
+	// lot of data and then dropped another lot of data.
+	db.vacuum()
 
 	closeConnOnReturn = false
 	return db, nil
@@ -91,6 +104,11 @@ func openDBWithConfig(dsn string, config *gorm.Config) (*DB, error) {
 
 	db := DB{
 		gormDB: gormDB,
+
+		// Buffer one request, so that even when a consistency check is already
+		// running, another can be queued without blocking. Queueing more than one
+		// doesn't make sense, though.
+		consistencyCheckRequests: make(chan struct{}, 1),
 	}
 
 	// Close the database connection if there was some error. This prevents
@@ -158,6 +176,25 @@ func (db *DB) Close() error {
 	return sqldb.Close()
 }
 
+// queries returns the SQLC Queries struct, connected to this database.
+// It is intended that all GORM queries will be migrated to use this interface
+// instead.
+func (db *DB) queries() (*sqlc.Queries, error) {
+	sqldb, err := db.gormDB.DB()
+	if err != nil {
+		return nil, fmt.Errorf("could not get low-level database driver: %w", err)
+	}
+	return sqlc.New(sqldb), nil
+}
+
+// now returns the result of `nowFunc()` wrapped in a sql.NullTime.
+func (db *DB) now() sql.NullTime {
+	return sql.NullTime{
+		Time:  db.gormDB.NowFunc(),
+		Valid: true,
+	}
+}
+
 func (db *DB) pragmaForeignKeys(enabled bool) error {
 	var (
 		value int
@@ -180,13 +217,23 @@ func (db *DB) pragmaForeignKeys(enabled bool) error {
 	if tx := db.gormDB.Exec(sql); tx.Error != nil {
 		return fmt.Errorf("%sing foreign keys: %w", noun, tx.Error)
 	}
-	var fkEnabled int
-	if tx := db.gormDB.Raw("PRAGMA foreign_keys").Scan(&fkEnabled); tx.Error != nil {
-		return fmt.Errorf("checking whether the database has foreign key checks %sed: %w", noun, tx.Error)
+	fkEnabled, err := db.areForeignKeysEnabled()
+	if err != nil {
+		return err
 	}
-	if fkEnabled != value {
+	if fkEnabled != enabled {
 		return fmt.Errorf("SQLite database does not want to %se foreign keys, this may cause data loss", noun)
 	}
 
 	return nil
+}
+
+func (db *DB) areForeignKeysEnabled() (bool, error) {
+	log.Trace().Msg("checking whether SQLite foreign key checks are enabled")
+
+	var fkEnabled int
+	if tx := db.gormDB.Raw("PRAGMA foreign_keys").Scan(&fkEnabled); tx.Error != nil {
+		return false, fmt.Errorf("checking whether the database has foreign key checks are enabled: %w", tx.Error)
+	}
+	return fkEnabled != 0, nil
 }

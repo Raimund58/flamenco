@@ -156,6 +156,46 @@ func (mr *MockFlamencoClientMockRecorder) CreateWorkerTagWithResponse(arg0, arg1
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateWorkerTagWithResponse", reflect.TypeOf((*MockFlamencoClient)(nil).CreateWorkerTagWithResponse), varargs...)
 }
 
+// DeleteJobMassWithBodyWithResponse mocks base method.
+func (m *MockFlamencoClient) DeleteJobMassWithBodyWithResponse(arg0 context.Context, arg1 string, arg2 io.Reader, arg3 ...api.RequestEditorFn) (*api.DeleteJobMassResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0, arg1, arg2}
+	for _, a := range arg3 {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteJobMassWithBodyWithResponse", varargs...)
+	ret0, _ := ret[0].(*api.DeleteJobMassResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteJobMassWithBodyWithResponse indicates an expected call of DeleteJobMassWithBodyWithResponse.
+func (mr *MockFlamencoClientMockRecorder) DeleteJobMassWithBodyWithResponse(arg0, arg1, arg2 interface{}, arg3 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0, arg1, arg2}, arg3...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteJobMassWithBodyWithResponse", reflect.TypeOf((*MockFlamencoClient)(nil).DeleteJobMassWithBodyWithResponse), varargs...)
+}
+
+// DeleteJobMassWithResponse mocks base method.
+func (m *MockFlamencoClient) DeleteJobMassWithResponse(arg0 context.Context, arg1 api.DeleteJobMassJSONRequestBody, arg2 ...api.RequestEditorFn) (*api.DeleteJobMassResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0, arg1}
+	for _, a := range arg2 {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "DeleteJobMassWithResponse", varargs...)
+	ret0, _ := ret[0].(*api.DeleteJobMassResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteJobMassWithResponse indicates an expected call of DeleteJobMassWithResponse.
+func (mr *MockFlamencoClientMockRecorder) DeleteJobMassWithResponse(arg0, arg1 interface{}, arg2 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0, arg1}, arg2...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteJobMassWithResponse", reflect.TypeOf((*MockFlamencoClient)(nil).DeleteJobMassWithResponse), varargs...)
+}
+
 // DeleteJobWhatWouldItDoWithResponse mocks base method.
 func (m *MockFlamencoClient) DeleteJobWhatWouldItDoWithResponse(arg0 context.Context, arg1 string, arg2 ...api.RequestEditorFn) (*api.DeleteJobWhatWouldItDoResponse, error) {
 	m.ctrl.T.Helper()
@@ -554,6 +594,26 @@ func (mr *MockFlamencoClientMockRecorder) GetConfigurationWithResponse(arg0 inte
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]interface{}{arg0}, arg1...)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigurationWithResponse", reflect.TypeOf((*MockFlamencoClient)(nil).GetConfigurationWithResponse), varargs...)
+}
+
+// GetFarmStatusWithResponse mocks base method.
+func (m *MockFlamencoClient) GetFarmStatusWithResponse(arg0 context.Context, arg1 ...api.RequestEditorFn) (*api.GetFarmStatusResponse, error) {
+	m.ctrl.T.Helper()
+	varargs := []interface{}{arg0}
+	for _, a := range arg1 {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "GetFarmStatusWithResponse", varargs...)
+	ret0, _ := ret[0].(*api.GetFarmStatusResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFarmStatusWithResponse indicates an expected call of GetFarmStatusWithResponse.
+func (mr *MockFlamencoClientMockRecorder) GetFarmStatusWithResponse(arg0 interface{}, arg1 ...interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]interface{}{arg0}, arg1...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFarmStatusWithResponse", reflect.TypeOf((*MockFlamencoClient)(nil).GetFarmStatusWithResponse), varargs...)
 }
 
 // GetJobTypeWithResponse mocks base method.

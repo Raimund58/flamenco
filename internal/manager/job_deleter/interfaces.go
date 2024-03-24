@@ -4,10 +4,11 @@ package job_deleter
 
 import (
 	"context"
+	"time"
 
+	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
 	"projects.blender.org/studio/flamenco/internal/manager/local_storage"
 	"projects.blender.org/studio/flamenco/internal/manager/persistence"
-	"projects.blender.org/studio/flamenco/internal/manager/webupdates"
 	"projects.blender.org/studio/flamenco/pkg/api"
 	"projects.blender.org/studio/flamenco/pkg/shaman"
 )
@@ -19,9 +20,13 @@ type PersistenceService interface {
 	FetchJob(ctx context.Context, jobUUID string) (*persistence.Job, error)
 
 	RequestJobDeletion(ctx context.Context, j *persistence.Job) error
+	RequestJobMassDeletion(ctx context.Context, lastUpdatedMax time.Time) ([]string, error)
+
 	// FetchJobsDeletionRequested returns the UUIDs of to-be-deleted jobs.
 	FetchJobsDeletionRequested(ctx context.Context) ([]string, error)
 	DeleteJob(ctx context.Context, jobUUID string) error
+
+	RequestIntegrityCheck()
 }
 
 // PersistenceService should be a subset of persistence.DB
@@ -36,11 +41,11 @@ var _ Storage = (*local_storage.StorageInfo)(nil)
 
 type ChangeBroadcaster interface {
 	// BroadcastJobUpdate sends the job update to SocketIO clients.
-	BroadcastJobUpdate(jobUpdate api.SocketIOJobUpdate)
+	BroadcastJobUpdate(jobUpdate api.EventJobUpdate)
 }
 
-// ChangeBroadcaster should be a subset of webupdates.BiDirComms
-var _ ChangeBroadcaster = (*webupdates.BiDirComms)(nil)
+// ChangeBroadcaster should be a subset of eventbus.Broker
+var _ ChangeBroadcaster = (*eventbus.Broker)(nil)
 
 type Shaman interface {
 	// IsEnabled returns whether this Shaman service is enabled or not.

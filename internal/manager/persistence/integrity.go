@@ -13,7 +13,7 @@ import (
 var ErrIntegrity = errors.New("database integrity check failed")
 
 const (
-	integrityCheckTimeout = 2 * time.Second
+	integrityCheckTimeout = 10 * time.Second
 )
 
 type PragmaIntegrityCheckResult struct {
@@ -49,6 +49,7 @@ func (db *DB) PeriodicIntegrityCheck(
 		case <-ctx.Done():
 			return
 		case <-time.After(period):
+		case <-db.consistencyCheckRequests:
 		}
 
 		ok := db.performIntegrityCheck(ctx)
@@ -59,11 +60,25 @@ func (db *DB) PeriodicIntegrityCheck(
 	}
 }
 
+// RequestIntegrityCheck triggers a check of the database persistency.
+func (db *DB) RequestIntegrityCheck() {
+	select {
+	case db.consistencyCheckRequests <- struct{}{}:
+		// Don't do anything, the work is done.
+	default:
+		log.Debug().Msg("database: could not trigger integrity check, another check might already be queued.")
+	}
+}
+
 // performIntegrityCheck uses a few 'pragma' SQL statements to do some integrity checking.
 // Returns true on OK, false if there was an issue. Issues are always logged.
 func (db *DB) performIntegrityCheck(ctx context.Context) (ok bool) {
 	checkCtx, cancel := context.WithTimeout(ctx, integrityCheckTimeout)
 	defer cancel()
+
+	log.Debug().Msg("database: performing integrity check")
+
+	db.ensureForeignKeysEnabled()
 
 	if !db.pragmaIntegrityCheck(checkCtx) {
 		return false
@@ -145,4 +160,30 @@ func (db *DB) pragmaForeignKeyCheck(ctx context.Context) (ok bool) {
 	}
 
 	return false
+}
+
+// ensureForeignKeysEnabled checks whether foreign keys are enabled, and if not,
+// tries to enable them.
+//
+// This is likely caused by either GORM or its embedded SQLite creating a new
+// connection to the low-level SQLite driver. Unfortunately the GORM-embedded
+// SQLite doesn't have an 'on-connect' callback function to always enable
+// foreign keys.
+func (db *DB) ensureForeignKeysEnabled() {
+	fkEnabled, err := db.areForeignKeysEnabled()
+
+	if err != nil {
+		log.Error().AnErr("cause", err).Msg("database: could not check whether foreign keys are enabled")
+		return
+	}
+
+	if fkEnabled {
+		return
+	}
+
+	log.Warn().Msg("database: foreign keys are disabled, re-enabling them")
+	if err := db.pragmaForeignKeys(true); err != nil {
+		log.Error().AnErr("cause", err).Msg("database: error re-enabling foreign keys")
+		return
+	}
 }

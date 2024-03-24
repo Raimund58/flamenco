@@ -46,6 +46,9 @@ type ServerInterface interface {
 	// Get the URL that serves the last-rendered images.
 	// (GET /api/v3/jobs/last-rendered)
 	FetchGlobalLastRenderedInfo(ctx echo.Context) error
+	// Mark jobs for deletion, based on certain criteria.
+	// (DELETE /api/v3/jobs/mass-delete)
+	DeleteJobMass(ctx echo.Context) error
 	// Fetch list of jobs.
 	// (POST /api/v3/jobs/query)
 	QueryJobs(ctx echo.Context) error
@@ -95,6 +98,9 @@ type ServerInterface interface {
 	// The file's contents should be sent in the request body.
 	// (POST /api/v3/shaman/files/{checksum}/{filesize})
 	ShamanFileStore(ctx echo.Context, checksum string, filesize int, params ShamanFileStoreParams) error
+	// Get the status of this Flamenco farm.
+	// (GET /api/v3/status)
+	GetFarmStatus(ctx echo.Context) error
 	// Fetch a single task.
 	// (GET /api/v3/tasks/{task_id})
 	FetchTask(ctx echo.Context, taskId string) error
@@ -306,6 +312,15 @@ func (w *ServerInterfaceWrapper) FetchGlobalLastRenderedInfo(ctx echo.Context) e
 
 	// Invoke the callback with all the unmarshalled arguments
 	err = w.Handler.FetchGlobalLastRenderedInfo(ctx)
+	return err
+}
+
+// DeleteJobMass converts echo context to params.
+func (w *ServerInterfaceWrapper) DeleteJobMass(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.DeleteJobMass(ctx)
 	return err
 }
 
@@ -585,6 +600,15 @@ func (w *ServerInterfaceWrapper) ShamanFileStore(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshalled arguments
 	err = w.Handler.ShamanFileStore(ctx, checksum, filesize, params)
+	return err
+}
+
+// GetFarmStatus converts echo context to params.
+func (w *ServerInterfaceWrapper) GetFarmStatus(ctx echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshalled arguments
+	err = w.Handler.GetFarmStatus(ctx)
 	return err
 }
 
@@ -989,6 +1013,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.POST(baseURL+"/api/v3/jobs", wrapper.SubmitJob)
 	router.POST(baseURL+"/api/v3/jobs/check", wrapper.SubmitJobCheck)
 	router.GET(baseURL+"/api/v3/jobs/last-rendered", wrapper.FetchGlobalLastRenderedInfo)
+	router.DELETE(baseURL+"/api/v3/jobs/mass-delete", wrapper.DeleteJobMass)
 	router.POST(baseURL+"/api/v3/jobs/query", wrapper.QueryJobs)
 	router.GET(baseURL+"/api/v3/jobs/type/:typeName", wrapper.GetJobType)
 	router.GET(baseURL+"/api/v3/jobs/types", wrapper.GetJobTypes)
@@ -1005,6 +1030,7 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	router.POST(baseURL+"/api/v3/shaman/checkout/requirements", wrapper.ShamanCheckoutRequirements)
 	router.GET(baseURL+"/api/v3/shaman/files/:checksum/:filesize", wrapper.ShamanFileStoreCheck)
 	router.POST(baseURL+"/api/v3/shaman/files/:checksum/:filesize", wrapper.ShamanFileStore)
+	router.GET(baseURL+"/api/v3/status", wrapper.GetFarmStatus)
 	router.GET(baseURL+"/api/v3/tasks/:task_id", wrapper.FetchTask)
 	router.GET(baseURL+"/api/v3/tasks/:task_id/log", wrapper.FetchTaskLogInfo)
 	router.GET(baseURL+"/api/v3/tasks/:task_id/logtail", wrapper.FetchTaskLogTail)

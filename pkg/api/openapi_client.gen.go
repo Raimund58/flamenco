@@ -135,6 +135,11 @@ type ClientInterface interface {
 	// FetchGlobalLastRenderedInfo request
 	FetchGlobalLastRenderedInfo(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DeleteJobMass request with any body
+	DeleteJobMassWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DeleteJobMass(ctx context.Context, body DeleteJobMassJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// QueryJobs request with any body
 	QueryJobsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -194,6 +199,9 @@ type ClientInterface interface {
 
 	// ShamanFileStore request with any body
 	ShamanFileStoreWithBody(ctx context.Context, checksum string, filesize int, params *ShamanFileStoreParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetFarmStatus request
+	GetFarmStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// FetchTask request
 	FetchTask(ctx context.Context, taskId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -486,6 +494,30 @@ func (c *Client) FetchGlobalLastRenderedInfo(ctx context.Context, reqEditors ...
 	return c.Client.Do(req)
 }
 
+func (c *Client) DeleteJobMassWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteJobMassRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteJobMass(ctx context.Context, body DeleteJobMassJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteJobMassRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) QueryJobsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueryJobsRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -740,6 +772,18 @@ func (c *Client) ShamanFileStoreCheck(ctx context.Context, checksum string, file
 
 func (c *Client) ShamanFileStoreWithBody(ctx context.Context, checksum string, filesize int, params *ShamanFileStoreParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewShamanFileStoreRequestWithBody(c.Server, checksum, filesize, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetFarmStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFarmStatusRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -1572,6 +1616,46 @@ func NewFetchGlobalLastRenderedInfoRequest(server string) (*http.Request, error)
 	return req, nil
 }
 
+// NewDeleteJobMassRequest calls the generic DeleteJobMass builder with application/json body
+func NewDeleteJobMassRequest(server string, body DeleteJobMassJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDeleteJobMassRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewDeleteJobMassRequestWithBody generates requests for DeleteJobMass with any type of body
+func NewDeleteJobMassRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v3/jobs/mass-delete")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewQueryJobsRequest calls the generic QueryJobs builder with application/json body
 func NewQueryJobsRequest(server string, body QueryJobsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -2199,6 +2283,33 @@ func NewShamanFileStoreRequestWithBody(server string, checksum string, filesize 
 		}
 
 		req.Header.Set("X-Shaman-Original-Filename", headerParam1)
+	}
+
+	return req, nil
+}
+
+// NewGetFarmStatusRequest generates requests for GetFarmStatus
+func NewGetFarmStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v3/status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -3236,6 +3347,11 @@ type ClientWithResponsesInterface interface {
 	// FetchGlobalLastRenderedInfo request
 	FetchGlobalLastRenderedInfoWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*FetchGlobalLastRenderedInfoResponse, error)
 
+	// DeleteJobMass request with any body
+	DeleteJobMassWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteJobMassResponse, error)
+
+	DeleteJobMassWithResponse(ctx context.Context, body DeleteJobMassJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteJobMassResponse, error)
+
 	// QueryJobs request with any body
 	QueryJobsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryJobsResponse, error)
 
@@ -3295,6 +3411,9 @@ type ClientWithResponsesInterface interface {
 
 	// ShamanFileStore request with any body
 	ShamanFileStoreWithBodyWithResponse(ctx context.Context, checksum string, filesize int, params *ShamanFileStoreParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ShamanFileStoreResponse, error)
+
+	// GetFarmStatus request
+	GetFarmStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetFarmStatusResponse, error)
 
 	// FetchTask request
 	FetchTaskWithResponse(ctx context.Context, taskId string, reqEditors ...RequestEditorFn) (*FetchTaskResponse, error)
@@ -3640,6 +3759,29 @@ func (r FetchGlobalLastRenderedInfoResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r FetchGlobalLastRenderedInfoResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteJobMassResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON416      *Error
+	JSONDefault  *Error
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteJobMassResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteJobMassResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4000,6 +4142,28 @@ func (r ShamanFileStoreResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ShamanFileStoreResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetFarmStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *FarmStatusReport
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFarmStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFarmStatusResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4731,6 +4895,23 @@ func (c *ClientWithResponses) FetchGlobalLastRenderedInfoWithResponse(ctx contex
 	return ParseFetchGlobalLastRenderedInfoResponse(rsp)
 }
 
+// DeleteJobMassWithBodyWithResponse request with arbitrary body returning *DeleteJobMassResponse
+func (c *ClientWithResponses) DeleteJobMassWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteJobMassResponse, error) {
+	rsp, err := c.DeleteJobMassWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteJobMassResponse(rsp)
+}
+
+func (c *ClientWithResponses) DeleteJobMassWithResponse(ctx context.Context, body DeleteJobMassJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteJobMassResponse, error) {
+	rsp, err := c.DeleteJobMass(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteJobMassResponse(rsp)
+}
+
 // QueryJobsWithBodyWithResponse request with arbitrary body returning *QueryJobsResponse
 func (c *ClientWithResponses) QueryJobsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryJobsResponse, error) {
 	rsp, err := c.QueryJobsWithBody(ctx, contentType, body, reqEditors...)
@@ -4921,6 +5102,15 @@ func (c *ClientWithResponses) ShamanFileStoreWithBodyWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseShamanFileStoreResponse(rsp)
+}
+
+// GetFarmStatusWithResponse request returning *GetFarmStatusResponse
+func (c *ClientWithResponses) GetFarmStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetFarmStatusResponse, error) {
+	rsp, err := c.GetFarmStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFarmStatusResponse(rsp)
 }
 
 // FetchTaskWithResponse request returning *FetchTaskResponse
@@ -5574,6 +5764,39 @@ func ParseFetchGlobalLastRenderedInfoResponse(rsp *http.Response) (*FetchGlobalL
 	return response, nil
 }
 
+// ParseDeleteJobMassResponse parses an HTTP response from a DeleteJobMassWithResponse call
+func ParseDeleteJobMassResponse(rsp *http.Response) (*DeleteJobMassResponse, error) {
+	bodyBytes, err := ioutil.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteJobMassResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 416:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON416 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseQueryJobsResponse parses an HTTP response from a QueryJobsWithResponse call
 func ParseQueryJobsResponse(rsp *http.Response) (*QueryJobsResponse, error) {
 	bodyBytes, err := ioutil.ReadAll(rsp.Body)
@@ -6040,6 +6263,32 @@ func ParseShamanFileStoreResponse(rsp *http.Response) (*ShamanFileStoreResponse,
 			return nil, err
 		}
 		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetFarmStatusResponse parses an HTTP response from a GetFarmStatusWithResponse call
+func ParseGetFarmStatusResponse(rsp *http.Response) (*GetFarmStatusResponse, error) {
+	bodyBytes, err := ioutil.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFarmStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest FarmStatusReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	}
 

@@ -4,7 +4,7 @@ PKG := projects.blender.org/studio/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
 # variable below and run `make update-version`.
-VERSION := 3.4-alpha0
+VERSION := 3.5-alpha1
 # "alpha", "beta", or "release".
 RELEASE_CYCLE := alpha
 
@@ -40,7 +40,7 @@ JS_API_PKG_NAME=manager
 WEB_STATIC=web/static
 
 # The Hugo package + its version.
-HUGO_PKG := github.com/gohugoio/hugo@v0.101.0
+HUGO_PKG := github.com/gohugoio/hugo@v0.121.2
 
 # Prevent any dependency that requires a C compiler, i.e. only work with pure-Go libraries.
 export CGO_ENABLED=0
@@ -69,6 +69,21 @@ flamenco-manager-without-webapp:
 
 flamenco-worker:
 	go build -v ${BUILD_FLAGS} ${PKG}/cmd/flamenco-worker
+
+
+# NOTE: these database migration commands are just for reference / debugging /
+# development purposes. Flamenco Manager and Worker each perform their own
+# migration at startup. In normal use, you'll never need those commands. This is
+# also why the `with-deps` target doesn't install the Goose CLI program.
+#
+# Run `go install github.com/pressly/goose/v3/cmd/goose@latest` to install.
+db-migrate-status:
+	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite status
+db-migrate-up:
+	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite up
+db-migrate-down:
+	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite down
+.PHONY: db-migrate-status db-migrate-up db-migrate-down
 
 .PHONY: stresser
 stresser:
@@ -102,7 +117,7 @@ webapp-static: addon-packer
 # When changing the base URL, also update the line
 # e.GET("/app/*", echo.WrapHandler(webAppHandler))
 # in `cmd/flamenco-manager/main.go`
-	yarn --cwd web/app build --outDir ../static --base=/app/ --logLevel warn
+	MSYS2_ARG_CONV_EXCL="*" yarn --cwd web/app build --outDir ../static --base=/app/ --logLevel warn
 # yarn --cwd web/app build --outDir ../static --base=/app/ --minify false
 	./addon-packer -filename ${WEB_STATIC}/flamenco-addon.zip
 	@echo "Web app has been installed into ${WEB_STATIC}"
@@ -225,7 +240,7 @@ swagger-ui:
 test:
 # Ensure the web-static directory exists, so that `web/web_app.go` can embed something.
 	mkdir -p ${WEB_STATIC}
-	go test -short ./...
+	go test -short -failfast ./...
 
 clean:
 	@go clean -i -x
@@ -336,6 +351,7 @@ RELEASE_PACKAGE_SHAFILE := flamenco-${VERSION}.sha256
 
 .PHONY: release-package
 release-package:
+	$(MAKE) -s vet
 	$(MAKE) -s release-package-linux
 	$(MAKE) -s release-package-darwin
 	$(MAKE) -s release-package-windows

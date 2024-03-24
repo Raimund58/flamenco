@@ -25,12 +25,22 @@ import BlenderPathCheckResult from './model/BlenderPathCheckResult';
 import BlenderPathSource from './model/BlenderPathSource';
 import Command from './model/Command';
 import Error from './model/Error';
+import EventJobUpdate from './model/EventJobUpdate';
+import EventLastRenderedUpdate from './model/EventLastRenderedUpdate';
+import EventLifeCycle from './model/EventLifeCycle';
+import EventTaskLogUpdate from './model/EventTaskLogUpdate';
+import EventTaskUpdate from './model/EventTaskUpdate';
+import EventWorkerTagUpdate from './model/EventWorkerTagUpdate';
+import EventWorkerUpdate from './model/EventWorkerUpdate';
+import FarmStatus from './model/FarmStatus';
+import FarmStatusReport from './model/FarmStatusReport';
 import FlamencoVersion from './model/FlamencoVersion';
 import Job from './model/Job';
 import JobAllOf from './model/JobAllOf';
 import JobBlocklistEntry from './model/JobBlocklistEntry';
 import JobDeletionInfo from './model/JobDeletionInfo';
 import JobLastRenderedImageInfo from './model/JobLastRenderedImageInfo';
+import JobMassDeletionSelection from './model/JobMassDeletionSelection';
 import JobPriorityChange from './model/JobPriorityChange';
 import JobStatus from './model/JobStatus';
 import JobStatusChange from './model/JobStatusChange';
@@ -38,6 +48,7 @@ import JobStorageInfo from './model/JobStorageInfo';
 import JobTasksSummary from './model/JobTasksSummary';
 import JobsQuery from './model/JobsQuery';
 import JobsQueryResult from './model/JobsQueryResult';
+import LifeCycleEventType from './model/LifeCycleEventType';
 import ManagerConfiguration from './model/ManagerConfiguration';
 import ManagerVariable from './model/ManagerVariable';
 import ManagerVariableAudience from './model/ManagerVariableAudience';
@@ -56,15 +67,9 @@ import ShamanRequirementsRequest from './model/ShamanRequirementsRequest';
 import ShamanRequirementsResponse from './model/ShamanRequirementsResponse';
 import ShamanSingleFileStatus from './model/ShamanSingleFileStatus';
 import SharedStorageLocation from './model/SharedStorageLocation';
-import SocketIOJobUpdate from './model/SocketIOJobUpdate';
-import SocketIOLastRenderedUpdate from './model/SocketIOLastRenderedUpdate';
 import SocketIOSubscription from './model/SocketIOSubscription';
 import SocketIOSubscriptionOperation from './model/SocketIOSubscriptionOperation';
 import SocketIOSubscriptionType from './model/SocketIOSubscriptionType';
-import SocketIOTaskLogUpdate from './model/SocketIOTaskLogUpdate';
-import SocketIOTaskUpdate from './model/SocketIOTaskUpdate';
-import SocketIOWorkerTagUpdate from './model/SocketIOWorkerTagUpdate';
-import SocketIOWorkerUpdate from './model/SocketIOWorkerUpdate';
 import SubmittedJob from './model/SubmittedJob';
 import Task from './model/Task';
 import TaskLogInfo from './model/TaskLogInfo';
@@ -207,6 +212,60 @@ export {
     Error,
 
     /**
+     * The EventJobUpdate model constructor.
+     * @property {module:model/EventJobUpdate}
+     */
+    EventJobUpdate,
+
+    /**
+     * The EventLastRenderedUpdate model constructor.
+     * @property {module:model/EventLastRenderedUpdate}
+     */
+    EventLastRenderedUpdate,
+
+    /**
+     * The EventLifeCycle model constructor.
+     * @property {module:model/EventLifeCycle}
+     */
+    EventLifeCycle,
+
+    /**
+     * The EventTaskLogUpdate model constructor.
+     * @property {module:model/EventTaskLogUpdate}
+     */
+    EventTaskLogUpdate,
+
+    /**
+     * The EventTaskUpdate model constructor.
+     * @property {module:model/EventTaskUpdate}
+     */
+    EventTaskUpdate,
+
+    /**
+     * The EventWorkerTagUpdate model constructor.
+     * @property {module:model/EventWorkerTagUpdate}
+     */
+    EventWorkerTagUpdate,
+
+    /**
+     * The EventWorkerUpdate model constructor.
+     * @property {module:model/EventWorkerUpdate}
+     */
+    EventWorkerUpdate,
+
+    /**
+     * The FarmStatus model constructor.
+     * @property {module:model/FarmStatus}
+     */
+    FarmStatus,
+
+    /**
+     * The FarmStatusReport model constructor.
+     * @property {module:model/FarmStatusReport}
+     */
+    FarmStatusReport,
+
+    /**
      * The FlamencoVersion model constructor.
      * @property {module:model/FlamencoVersion}
      */
@@ -241,6 +300,12 @@ export {
      * @property {module:model/JobLastRenderedImageInfo}
      */
     JobLastRenderedImageInfo,
+
+    /**
+     * The JobMassDeletionSelection model constructor.
+     * @property {module:model/JobMassDeletionSelection}
+     */
+    JobMassDeletionSelection,
 
     /**
      * The JobPriorityChange model constructor.
@@ -283,6 +348,12 @@ export {
      * @property {module:model/JobsQueryResult}
      */
     JobsQueryResult,
+
+    /**
+     * The LifeCycleEventType model constructor.
+     * @property {module:model/LifeCycleEventType}
+     */
+    LifeCycleEventType,
 
     /**
      * The ManagerConfiguration model constructor.
@@ -393,18 +464,6 @@ export {
     SharedStorageLocation,
 
     /**
-     * The SocketIOJobUpdate model constructor.
-     * @property {module:model/SocketIOJobUpdate}
-     */
-    SocketIOJobUpdate,
-
-    /**
-     * The SocketIOLastRenderedUpdate model constructor.
-     * @property {module:model/SocketIOLastRenderedUpdate}
-     */
-    SocketIOLastRenderedUpdate,
-
-    /**
      * The SocketIOSubscription model constructor.
      * @property {module:model/SocketIOSubscription}
      */
@@ -421,30 +480,6 @@ export {
      * @property {module:model/SocketIOSubscriptionType}
      */
     SocketIOSubscriptionType,
-
-    /**
-     * The SocketIOTaskLogUpdate model constructor.
-     * @property {module:model/SocketIOTaskLogUpdate}
-     */
-    SocketIOTaskLogUpdate,
-
-    /**
-     * The SocketIOTaskUpdate model constructor.
-     * @property {module:model/SocketIOTaskUpdate}
-     */
-    SocketIOTaskUpdate,
-
-    /**
-     * The SocketIOWorkerTagUpdate model constructor.
-     * @property {module:model/SocketIOWorkerTagUpdate}
-     */
-    SocketIOWorkerTagUpdate,
-
-    /**
-     * The SocketIOWorkerUpdate model constructor.
-     * @property {module:model/SocketIOWorkerUpdate}
-     */
-    SocketIOWorkerUpdate,
 
     /**
      * The SubmittedJob model constructor.

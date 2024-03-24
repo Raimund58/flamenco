@@ -7,6 +7,7 @@ import io from 'socket.io-client';
 import { ws } from '@/urls';
 import * as API from '@/manager-api';
 import { useSocketStatus } from '@/stores/socket-status';
+import { useFarmStatus } from '@/stores/farmstatus';
 
 const websocketURL = ws();
 
@@ -34,6 +35,7 @@ export default {
     return {
       socket: null,
       sockStatus: useSocketStatus(),
+      farmStatus: useFarmStatus(),
     };
   },
   mounted: function () {
@@ -86,10 +88,13 @@ export default {
   methods: {
     connectToWebsocket() {
       // The SocketIO client API docs are available at:
-      // https://github.com/socketio/socket.io-client/blob/2.4.x/docs/API.md
+      // https://github.com/socketio/socket.io-client/blob/2.x/docs/API.md
       // console.log("connecting JobsListener to WS", websocketURL);
       const ws = io(websocketURL, {
         transports: ['websocket'],
+        reconnectionDelay: 250, // milliseconds
+        reconnectionDelayMax: 3000, // milliseconds
+        timeout: 1000, // milliseconds
       });
       this.socket = ws;
 
@@ -143,43 +148,50 @@ export default {
       this.socket.on('/jobs', (jobUpdate) => {
         // Convert to API object, in order to have the same parsing of data as
         // when we'd do an API call.
-        const apiJobUpdate = API.SocketIOJobUpdate.constructFromObject(jobUpdate);
+        const apiJobUpdate = API.EventJobUpdate.constructFromObject(jobUpdate);
         this.$emit('jobUpdate', apiJobUpdate);
       });
 
       this.socket.on('/last-rendered', (update) => {
         // Convert to API object, in order to have the same parsing of data as
         // when we'd do an API call.
-        const apiUpdate = API.SocketIOLastRenderedUpdate.constructFromObject(update);
+        const apiUpdate = API.EventLastRenderedUpdate.constructFromObject(update);
         this.$emit('lastRenderedUpdate', apiUpdate);
       });
 
       this.socket.on('/task', (taskUpdate) => {
         // Convert to API object, in order to have the same parsing of data as
         // when we'd do an API call.
-        const apiTaskUpdate = API.SocketIOTaskUpdate.constructFromObject(taskUpdate);
+        const apiTaskUpdate = API.EventTaskUpdate.constructFromObject(taskUpdate);
         this.$emit('taskUpdate', apiTaskUpdate);
       });
 
       this.socket.on('/tasklog', (taskLogUpdate) => {
         // Convert to API object, in order to have the same parsing of data as
         // when we'd do an API call.
-        const apiTaskLogUpdate = API.SocketIOTaskLogUpdate.constructFromObject(taskLogUpdate);
+        const apiTaskLogUpdate = API.EventTaskLogUpdate.constructFromObject(taskLogUpdate);
         this.$emit('taskLogUpdate', apiTaskLogUpdate);
       });
 
       this.socket.on('/workers', (workerUpdate) => {
         // Convert to API object, in order to have the same parsing of data as
         // when we'd do an API call.
-        const apiWorkerUpdate = API.SocketIOWorkerUpdate.constructFromObject(workerUpdate);
+        const apiWorkerUpdate = API.EventWorkerUpdate.constructFromObject(workerUpdate);
         this.$emit('workerUpdate', apiWorkerUpdate);
       });
 
       this.socket.on('/workertags', (workerTagUpdate) => {
         // Convert to API object, in order to have the same parsing of data as
         // when we'd do an API call.
-        const apiWorkerTagUpdate = API.SocketIOWorkerTagUpdate.constructFromObject(workerTagUpdate);
+        const apiWorkerTagUpdate = API.EventWorkerTagUpdate.constructFromObject(workerTagUpdate);
         this.$emit('workerTagUpdate', apiWorkerTagUpdate);
+      });
+
+      this.socket.on('/status', (farmStatusReport) => {
+        // Convert to API object, in order to have the same parsing of data as
+        // when we'd do an API call.
+        const apiFarmStatusReport = API.FarmStatusReport.constructFromObject(farmStatusReport);
+        this.farmStatus.lastStatusReport = apiFarmStatusReport;
       });
 
       // Chat system, useful for debugging.

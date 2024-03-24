@@ -33,7 +33,7 @@ func TestFetchWorkers(t *testing.T) {
 
 	echo := mf.prepareMockedRequest(nil)
 	err := mf.flamenco.FetchWorkers(echo)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	// Check the response
 	workers := api.WorkerList{
@@ -74,7 +74,7 @@ func TestFetchWorker(t *testing.T) {
 		Return(nil, fmt.Errorf("wrapped: %w", persistence.ErrWorkerNotFound))
 	echo := mf.prepareMockedRequest(nil)
 	err := mf.flamenco.FetchWorker(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseAPIError(t, echo, http.StatusNotFound, fmt.Sprintf("worker %q not found", workerUUID))
 
 	// Test database error fetching worker.
@@ -82,7 +82,7 @@ func TestFetchWorker(t *testing.T) {
 		Return(nil, errors.New("some unknown error"))
 	echo = mf.prepareMockedRequest(nil)
 	err = mf.flamenco.FetchWorker(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseAPIError(t, echo, http.StatusInternalServerError, "error fetching worker: some unknown error")
 
 	// Test with worker that does NOT have a status change requested, and DOES have an assigned task.
@@ -97,7 +97,7 @@ func TestFetchWorker(t *testing.T) {
 
 	echo = mf.prepareMockedRequest(nil)
 	err = mf.flamenco.FetchWorker(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseJSON(t, echo, http.StatusOK, api.Worker{
 		WorkerSummary: api.WorkerSummary{
 			Id:      workerUUID,
@@ -126,7 +126,7 @@ func TestFetchWorker(t *testing.T) {
 
 	echo = mf.prepareMockedRequest(nil)
 	err = mf.flamenco.FetchWorker(echo, worker.UUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseJSON(t, echo, http.StatusOK, api.Worker{
 		WorkerSummary: api.WorkerSummary{
 			Id:           workerUUID,
@@ -155,7 +155,7 @@ func TestDeleteWorker(t *testing.T) {
 		Return(nil, fmt.Errorf("wrapped: %w", persistence.ErrWorkerNotFound))
 	echo := mf.prepareMockedRequest(nil)
 	err := mf.flamenco.DeleteWorker(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseAPIError(t, echo, http.StatusNotFound, fmt.Sprintf("worker %q not found", workerUUID))
 
 	// Test with existing worker.
@@ -165,7 +165,7 @@ func TestDeleteWorker(t *testing.T) {
 	mf.persistence.EXPECT().DeleteWorker(gomock.Any(), workerUUID).Return(nil)
 
 	mockedNow := mf.clock.Now()
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		DeletedAt: &mockedNow,
 		Id:        worker.UUID,
 		Name:      worker.Name,
@@ -176,7 +176,7 @@ func TestDeleteWorker(t *testing.T) {
 
 	echo = mf.prepareMockedRequest(nil)
 	err = mf.flamenco.DeleteWorker(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseNoContent(t, echo)
 }
 
@@ -197,7 +197,7 @@ func TestRequestWorkerStatusChange(t *testing.T) {
 	mf.persistence.EXPECT().SaveWorker(gomock.Any(), &savedWorker).Return(nil)
 
 	// Expect a broadcast of the change
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:      worker.UUID,
 		Name:    worker.Name,
 		Status:  prevStatus,
@@ -214,7 +214,7 @@ func TestRequestWorkerStatusChange(t *testing.T) {
 		IsLazy: true,
 	})
 	err := mf.flamenco.RequestWorkerStatusChange(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseNoContent(t, echo)
 }
 
@@ -241,7 +241,7 @@ func TestRequestWorkerStatusChangeRevert(t *testing.T) {
 	mf.persistence.EXPECT().SaveWorker(gomock.Any(), &savedWorker).Return(nil)
 
 	// Expect a broadcast of the change
-	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.SocketIOWorkerUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:           worker.UUID,
 		Name:         worker.Name,
 		Status:       currentStatus,
@@ -258,7 +258,7 @@ func TestRequestWorkerStatusChangeRevert(t *testing.T) {
 		IsLazy: true,
 	})
 	err := mf.flamenco.RequestWorkerStatusChange(echo, workerUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assertResponseNoContent(t, echo)
 }
 
@@ -281,7 +281,7 @@ func TestWorkerTagCRUDHappyFlow(t *testing.T) {
 		Description: *apiTag.Description,
 	}
 	mf.persistence.EXPECT().CreateWorkerTag(gomock.Any(), &expectDBTag)
-	mf.broadcaster.EXPECT().BroadcastNewWorkerTag(api.SocketIOWorkerTagUpdate{
+	mf.broadcaster.EXPECT().BroadcastNewWorkerTag(api.EventWorkerTagUpdate{
 		Tag: apiTag,
 	})
 	echo := mf.prepareMockedJSONRequest(apiTag)
@@ -305,7 +305,7 @@ func TestWorkerTagCRUDHappyFlow(t *testing.T) {
 		Name:        newAPITag.Name,
 		Description: *apiTag.Description, // Not mentioning new description should keep old one.
 	}
-	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.SocketIOWorkerTagUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
 		Tag: api.WorkerTag{
 			Id:          &UUID,
 			Name:        newAPITag.Name,
@@ -328,7 +328,7 @@ func TestWorkerTagCRUDHappyFlow(t *testing.T) {
 		Name:        newAPITag.Name,
 		Description: "",
 	}
-	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.SocketIOWorkerTagUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
 		Tag: api.WorkerTag{
 			Id:          &UUID,
 			Name:        newAPITag.Name,
@@ -351,7 +351,7 @@ func TestWorkerTagCRUDHappyFlow(t *testing.T) {
 		Name:        newAPITag.Name,
 		Description: *newAPITag.Description,
 	}
-	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.SocketIOWorkerTagUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
 		Tag: api.WorkerTag{
 			Id:          &UUID,
 			Name:        newAPITag.Name,
@@ -367,7 +367,7 @@ func TestWorkerTagCRUDHappyFlow(t *testing.T) {
 	// Delete.
 	mf.persistence.EXPECT().FetchWorkerTag(gomock.Any(), UUID).Return(&expectDBTag, nil)
 	mf.persistence.EXPECT().DeleteWorkerTag(gomock.Any(), UUID)
-	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.SocketIOWorkerTagUpdate{
+	mf.broadcaster.EXPECT().BroadcastWorkerTagUpdate(api.EventWorkerTagUpdate{
 		Tag:        api.WorkerTag{Id: &UUID},
 		WasDeleted: ptr(true),
 	})

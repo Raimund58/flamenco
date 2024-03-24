@@ -49,7 +49,7 @@ export default {
 
     const vueComponent = this;
     const options = {
-      // See pkg/api/flamenco-openapi.yaml, schemas WorkerSummary and SocketIOWorkerUpdate.
+      // See pkg/api/flamenco-openapi.yaml, schemas WorkerSummary and EventWorkerUpdate.
       columns: [
         // Useful for debugging when there are many similar workers:
         // { title: "ID", field: "id", headerSort: false, formatter: (cell) => cell.getData().id.substr(0, 8), },
@@ -73,7 +73,7 @@ export default {
         row.getElement().classList.toggle('active-row', isActive);
       },
       initialSort: [{ column: 'name', dir: 'asc' }],
-      layout: 'fitData',
+      layout: 'fitDataFill',
       layoutColumnsOnNewData: true,
       height: '360px', // Must be set in order for the virtual DOM to function correctly.
       data: [], // Will be filled via a Flamenco API request.
@@ -129,7 +129,6 @@ export default {
     onWorkersFetched(data) {
       this.tabulator.setData(data.workers);
       this._refreshAvailableStatuses();
-
       this.recalcTableHeight();
     },
     processWorkerUpdate(workerUpdate) {
