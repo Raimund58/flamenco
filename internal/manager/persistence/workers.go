@@ -93,8 +93,7 @@ func (db *DB) FetchWorker(ctx context.Context, uuid string) (*Worker, error) {
 	convertedWorker := convertSqlcWorker(worker)
 	convertedWorker.Tags = make([]*WorkerTag, len(workerTags))
 	for index := range workerTags {
-		tag := workerTags[index].WorkerTag
-		convertedTag := convertSqlcWorkerTag(tag)
+		convertedTag := convertSqlcWorkerTag(workerTags[index])
 		convertedWorker.Tags[index] = &convertedTag
 	}
 

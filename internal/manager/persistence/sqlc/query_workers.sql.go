@@ -7,7 +7,6 @@ package sqlc
 
 import (
 	"context"
-	"database/sql"
 )
 
 const fetchWorker = `-- name: FetchWorker :one
@@ -44,30 +43,21 @@ func (q *Queries) FetchWorker(ctx context.Context, uuid string) (Worker, error) 
 
 const fetchWorkerTags = `-- name: FetchWorkerTags :many
 SELECT worker_tags.id, worker_tags.created_at, worker_tags.updated_at, worker_tags.uuid, worker_tags.name, worker_tags.description
-FROM workers
-LEFT JOIN worker_tag_membership memb ON (memb.worker_id = workers.id)
-LEFT JOIN worker_tags ON (memb.worker_tag_id = worker_tags.id)
+FROM worker_tags
+LEFT JOIN worker_tag_membership m ON (m.worker_tag_id = worker_tags.id)
+LEFT JOIN workers on (m.worker_id = workers.id)
 WHERE workers.uuid = ?1
 `
 
-type FetchWorkerTagsRow struct {
-	ID          sql.NullInt64
-	CreatedAt   sql.NullTime
-	UpdatedAt   sql.NullTime
-	UUID        sql.NullString
-	Name        sql.NullString
-	Description sql.NullString
-}
-
-func (q *Queries) FetchWorkerTags(ctx context.Context, uuid string) ([]FetchWorkerTagsRow, error) {
+func (q *Queries) FetchWorkerTags(ctx context.Context, uuid string) ([]WorkerTag, error) {
 	rows, err := q.db.QueryContext(ctx, fetchWorkerTags, uuid)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []FetchWorkerTagsRow
+	var items []WorkerTag
 	for rows.Next() {
-		var i FetchWorkerTagsRow
+		var i WorkerTag
 		if err := rows.Scan(
 			&i.ID,
 			&i.CreatedAt,

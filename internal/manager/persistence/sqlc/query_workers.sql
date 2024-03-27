@@ -12,7 +12,7 @@ SELECT * FROM workers WHERE workers.uuid = @uuid;
 
 -- name: FetchWorkerTags :many
 SELECT worker_tags.*
-FROM workers
-LEFT JOIN worker_tag_membership memb ON (memb.worker_id = workers.id)
-LEFT JOIN worker_tags ON (memb.worker_tag_id = worker_tags.id)
+FROM worker_tags
+LEFT JOIN worker_tag_membership m ON (m.worker_tag_id = worker_tags.id)
+LEFT JOIN workers on (m.worker_id = workers.id)
 WHERE workers.uuid = @uuid;

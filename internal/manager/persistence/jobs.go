@@ -484,6 +484,7 @@ func (db *DB) FetchTask(ctx context.Context, taskUUID string) (*Task, error) {
 	return convertedTask, nil
 }
 
+// FetchTaskJobUUID fetches the job UUID of the given task.
 func (db *DB) FetchTaskJobUUID(ctx context.Context, taskUUID string) (string, error) {
 	queries, err := db.queries()
 	if err != nil {
