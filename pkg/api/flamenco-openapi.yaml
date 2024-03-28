@@ -1731,7 +1731,7 @@ components:
             Hash of the job type. If the job settings or the label change, this
             etag will change. This is used on job submission to ensure that the
             submitted job settings are up to date.
-      required: [name, label, settings, etag, description]
+      required: [name, label, settings, etag]
 
     AvailableJobSetting:
       type: object
