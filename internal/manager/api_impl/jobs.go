@@ -92,6 +92,8 @@ func (f *Flamenco) SubmitJob(e echo.Context) error {
 	logger = logger.With().Str("job_id", authoredJob.JobID).Logger()
 
 	// TODO: check whether this job should be queued immediately or start paused.
+	// checking whether the job has
+	//if
 	authoredJob.Status = api.JobStatusQueued
 
 	if err := f.persist.StoreAuthoredJob(ctx, *authoredJob); err != nil {

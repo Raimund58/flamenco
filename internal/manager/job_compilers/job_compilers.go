@@ -111,6 +111,7 @@ func (s *Service) Compile(ctx context.Context, sj api.SubmittedJob) (*AuthoredJo
 
 		Settings: make(JobSettings),
 		Metadata: make(JobMetadata),
+		//SubmitAsPaused: sj.SubmitAsPaused,
 	}
 	if sj.Settings != nil {
 		for key, value := range sj.Settings.AdditionalProperties {

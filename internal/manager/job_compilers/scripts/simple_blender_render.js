@@ -31,6 +31,9 @@ const JOB_TYPE = {
           description: "File extension used when rendering images" },
         { key: "has_previews", type: "bool", required: false, eval: "C.scene.render.image_settings.use_preview", visible: "hidden",
           description: "Whether Blender will render preview images."},
+
+        // Settings for demo purposes:
+        { key: "submit_as_paused", type: "bool", required: true, default: false, visible: "submission", description: "Submit the job in a paused state" },
     ]
 };
 

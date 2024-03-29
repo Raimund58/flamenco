@@ -758,7 +758,7 @@ paths:
               $ref: "#/components/schemas/SubmittedJob"
       responses:
         "200":
-          description: Job was succesfully compiled into individual tasks.
+          description: Job was successfully compiled into individual tasks.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
@@ -1861,6 +1861,12 @@ components:
             Worker tag that should execute this job. When a tag ID is
             given, only Workers in that tag will be scheduled to work on it.
             If empty or ommitted, all workers can work on this job.
+        "submit_as_paused":
+          type: boolean
+          description: >
+            Whether to submit this job as paused. This is useful for jobs that
+            should not start immediately, but only after manual intervention.
+          default: false
       required: [name, type, priority, submitter_platform]
       example:
         type: "simple-blender-render"
