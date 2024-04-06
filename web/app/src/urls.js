@@ -5,8 +5,6 @@ if (import.meta.env.MODE == 'development') {
   url.port = '8080';
 }
 
-console.log(import.meta.env.MODE);
-
 const URLs = {
   api: `${url.protocol}//${url.hostname}:${url.port}/`,
   ws: `${url.protocol.replace('http', 'ws')}//${url.hostname}:${url.port}/`,
