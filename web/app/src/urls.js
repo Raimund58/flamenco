@@ -4,15 +4,10 @@ let url = new URL(window.location.href);
 if (url.port == '8081') {
   url.port = '8080';
 }
-url.pathname = '/';
-const flamencoAPIURL = url.href;
-
-url.protocol = 'ws:';
-const websocketURL = url.href;
 
 const URLs = {
-  api: flamencoAPIURL,
-  ws: websocketURL,
+  api: `${url.protocol}//${url.hostname}:${url.port}/`,
+  ws: `${url.protocol.replace('http', 'ws')}//${url.hostname}:${url.port}/`,
 };
 
 // console.log("Flamenco API:", URLs.api);
