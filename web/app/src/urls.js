@@ -1,9 +1,11 @@
 let url = new URL(window.location.href);
-// Uncomment this when the web interface is running on a different port than the
-// API, for example when using the Vite devserver. Set the API port here.
-// if (url.port == '8081') {
-//   url.port = '8080';
-// }
+
+// When using Vite development mode, access the API on port 8080.
+if (import.meta.env.MODE == 'development') {
+  url.port = '8080';
+}
+
+console.log(import.meta.env.MODE);
 
 const URLs = {
   api: `${url.protocol}//${url.hostname}:${url.port}/`,
