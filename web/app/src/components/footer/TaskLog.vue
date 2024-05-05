@@ -9,34 +9,52 @@ import { JobsApi } from '@/manager-api';
 const taskLog = useTaskLog();
 const tasks = useTasks();
 
+const props = defineProps({
+  isFooter: {
+    type: Boolean,
+    reqired: false,
+    default: true,
+  },
+  uniqueId: {
+    type: String,
+    reqired: false,
+    default: 'task_log_list',
+  },
+});
+
+let tabulator = null;
+
 const tabOptions = {
   columns: [
     {
       title: 'Log Lines',
       field: 'line',
       sorter: 'string',
-      widthGrow: 100,
-      resizable: true,
-    },
+      widthGrow: 1,
+      resizable: false,
+      formatter: "textarea",
+    },  
   ],
   headerVisible: false,
   layout: 'fitDataStretch',
   resizableColumnFit: true,
-  height: 'calc(25vh - 3rem)', // Must be set in order for the virtual DOM to function correctly.
+  height: props.isFooter ? 'calc(25vh - 3rem)' : 'calc (100vh - 3rem)', // Must be set in order for the virtual DOM to function correctly.
   data: taskLog.history,
   placeholder: 'Task log will appear here',
   selectable: false,
 };
 
-let tabulator = null;
 onMounted(() => {
-  tabulator = new Tabulator('#task_log_list', tabOptions);
+  tabulator = new Tabulator('#' + props.uniqueId, tabOptions);
+
   tabulator.on('tableBuilt', _scrollToBottom);
   tabulator.on('tableBuilt', _subscribeToPinia);
+
   _fetchLogTail(tasks.activeTaskID);
 });
+
 onUnmounted(() => {
-  taskLog.clear();
+  // taskLog.clear(); // Disables becouse it would celar log for currently selected task in TaskDetail.vue
 });
 
 tasks.$subscribe((_, state) => {
@@ -47,6 +65,7 @@ function _scrollToBottom() {
   if (taskLog.empty) return;
   tabulator.scrollToRow(taskLog.lastID, 'bottom', false);
 }
+
 function _subscribeToPinia() {
   taskLog.$subscribe(() => {
     tabulator.setData(taskLog.history).then(_scrollToBottom);
@@ -66,5 +85,5 @@ function _fetchLogTail(taskID) {
 </script>
 
 <template>
-  <div id="task_log_list"></div>
+  <div :id="uniqueId"></div>
 </template>

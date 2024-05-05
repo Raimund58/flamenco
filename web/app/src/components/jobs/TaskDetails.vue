@@ -56,7 +56,7 @@
       </template>
     </dl>
 
-    <h3 class="sub-title">Task Log</h3>
+    <h3 class="sub-title">Task Log Options</h3>
     <div class="btn-bar-group">
       <section class="btn-bar tasklog">
         <button
@@ -70,6 +70,10 @@
         </button>
       </section>
     </div>
+
+    <h3 class="sub-title">Task Log</h3>
+    <task-log :isFooter="false" uniqueId="current_task_log_list"/>
+    
   </template>
 
   <div v-else class="details-no-item-selected">
@@ -85,6 +89,7 @@ import { getAPIClient } from '@/api-client';
 import { useNotifs } from '@/stores/notifications';
 import LinkWorker from '@/components/LinkWorker.vue';
 import { copyElementText } from '@/clipboard';
+import TaskLog from '@/components/footer/TaskLog.vue';
 
 export default {
   props: [
@@ -93,7 +98,7 @@ export default {
   emits: [
     'showTaskLogTail', // Emitted when the user presses the "follow task log" button.
   ],
-  components: { LinkWorker },
+  components: { LinkWorker, TaskLog },
   data() {
     return {
       datetime: datetime, // So that the template can access it.
