@@ -10,6 +10,10 @@ first time.
 To access the documentation offline, go to the `web/project-website/content`
 directory here in the source files.
 
+## Development
+Flamenco is a Free and Open Source project, developed in public under the GPL license, and welcomes community contributions and enhancements.
+
+You can get started with Flamenco development by following the [developer documentation](https://flamenco.blender.org/development/getting-started/). If you want to know what kind of work can be done, take a look at the [workboard](https://projects.blender.org/studio/flamenco/issues).
 
 ## License
 
