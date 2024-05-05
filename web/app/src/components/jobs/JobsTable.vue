@@ -33,6 +33,7 @@ export default {
     JobActionsBar,
     StatusFilterBar,
   },
+
   data: () => {
     return {
       shownStatuses: [],
@@ -41,6 +42,7 @@ export default {
       jobs: useJobs(),
     };
   },
+
   mounted() {
     // Allow testing from the JS console:
     // jobsTableVue.processJobUpdate({id: "ad0a5a00-5cb8-4e31-860a-8a405e75910e", status: "heyy", updated: DateTime.local().toISO(), previous_status: "uuuuh", name: "Updated manually"});
@@ -53,6 +55,11 @@ export default {
       columns: [
         // Useful for debugging when there are many similar jobs:
         // { title: "ID", field: "id", headerSort: false, formatter: (cell) => cell.getData().id.substr(0, 8), },
+        {
+          title: '#',
+          field: 'index',
+          sorter: 'number',
+        },
         {
           title: 'Status',
           field: 'status',
@@ -87,7 +94,7 @@ export default {
         classList.toggle('active-row', isActive);
         classList.toggle('deletion-requested', !!data.delete_requested_at);
       },
-      initialSort: [{ column: 'updated', dir: 'desc' }],
+      initialSort: [{ column: 'index', dir: 'asc' }],
       layout: 'fitDataFill',
       layoutColumnsOnNewData: true,
       height: '720px', // Must be set in order for the virtual DOM to function correctly.
@@ -100,9 +107,11 @@ export default {
 
     window.addEventListener('resize', this.recalcTableHeight);
   },
+
   unmounted() {
     window.removeEventListener('resize', this.recalcTableHeight);
   },
+
   watch: {
     activeJobID(newJobID, oldJobID) {
       this._reformatRow(oldJobID);
@@ -115,25 +124,30 @@ export default {
       this.$nextTick(this.recalcTableHeight);
     },
   },
+
   computed: {
     selectedIDs() {
       return this.tabulator.getSelectedData().map((job) => job.id);
     },
   },
+
   methods: {
     onReconnected() {
       // If the connection to the backend was lost, we have likely missed some
       // updates. Just fetch the data and start from scratch.
       this.fetchAllJobs();
     },
+
     sortData() {
       const tab = this.tabulator;
       tab.setSort(tab.getSorters()); // This triggers re-sorting.
     },
+
     _onTableBuilt() {
       this.tabulator.setFilter(this._filterByStatus);
       this.fetchAllJobs();
     },
+
     fetchAllJobs() {
       const jobsApi = new API.JobsApi(getAPIClient());
       const jobsQuery = {};
@@ -143,16 +157,27 @@ export default {
         console.error(error);
       });
     },
+
     onJobsFetched(data) {
       // "Down-cast" to JobUpdate to only get those fields, just for debugging things:
       // data.jobs = data.jobs.map((j) => API.JobUpdate.constructFromObject(j));
       const hasJobs = data && data.jobs && data.jobs.length > 0;
       this.jobs.isJobless = !hasJobs;
+
+      if (hasJobs) {
+        // Allows ordering by index
+        data.jobs = data.jobs.map((job, index) => {
+          job['index'] = index;
+          return job;
+        });
+      }
+
       this.tabulator.setData(data.jobs);
       this._refreshAvailableStatuses();
 
       this.recalcTableHeight();
     },
+
     processJobUpdate(jobUpdate) {
       // updateData() will only overwrite properties that are actually set on
       // jobUpdate, and leave the rest as-is.
@@ -190,9 +215,11 @@ export default {
     },
     toggleStatusFilter(status) {
       const asSet = new Set(this.shownStatuses);
+
       if (!asSet.delete(status)) {
         asSet.add(status);
       }
+
       this.shownStatuses = Array.from(asSet).sort();
       this.tabulator.refreshFilter();
     },
@@ -200,13 +227,16 @@ export default {
       if (this.shownStatuses.length == 0) {
         return true;
       }
+
       return this.shownStatuses.indexOf(job.status) >= 0;
     },
     _refreshAvailableStatuses() {
       const statuses = new Set();
+
       for (let row of this.tabulator.getData()) {
         statuses.add(row.status);
       }
+
       this.availableStatuses = Array.from(statuses).sort();
     },
 
@@ -228,9 +258,11 @@ export default {
         // After the table is initialised it gets resized anyway, so this call can be ignored.
         return;
       }
+
       const table = this.tabulator.element;
       const tableContainer = table.parentElement;
       const outerContainer = tableContainer.parentElement;
+
       if (!outerContainer) {
         // This can happen when the component was removed before the function is
         // called. This is possible due to the use of Vue's `nextTick()`
