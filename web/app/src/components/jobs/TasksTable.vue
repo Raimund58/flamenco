@@ -27,14 +27,17 @@ import StatusFilterBar from '@/components/StatusFilterBar.vue';
 
 export default {
   emits: ['tableRowClicked'],
+
   props: [
     'jobID', // ID of the job of which the tasks are shown here.
     'taskID', // The active task.
   ],
+
   components: {
     TaskActionsBar,
     StatusFilterBar,
   },
+
   data: () => {
     return {
       tasks: useTasks(),
@@ -42,6 +45,7 @@ export default {
       availableStatuses: [], // Will be filled after data is loaded from the backend.
     };
   },
+
   mounted() {
     // Allow testing from the JS console:
     // tasksTableVue.processTaskUpdate({id: "ad0a5a00-5cb8-4e31-860a-8a405e75910e", status: "heyy", updated: DateTime.local().toISO(), previous_status: "uuuuh", name: "Updated manually"});
@@ -54,6 +58,11 @@ export default {
       columns: [
         // Useful for debugging when there are many similar tasks:
         // { title: "ID", field: "id", headerSort: false, formatter: (cell) => cell.getData().id.substr(0, 8), },
+        {
+          title: '#',
+          field: 'index',
+          sorter: 'number',
+        },
         {
           title: 'Status',
           field: 'status',
@@ -84,7 +93,7 @@ export default {
         const isActive = data.id === vueComponent.taskID;
         row.getElement().classList.toggle('active-row', isActive);
       },
-      initialSort: [{ column: 'updated', dir: 'desc' }],
+      initialSort: [{ column: 'index', dir: 'asc' }],
       layout: 'fitDataFill',
       layoutColumnsOnNewData: true,
       height: '100%', // Must be set in order for the virtual DOM to function correctly.
@@ -123,14 +132,17 @@ export default {
       // updates. Just fetch the data and start from scratch.
       this.fetchTasks();
     },
+
     sortData() {
       const tab = this.tabulator;
       tab.setSort(tab.getSorters()); // This triggers re-sorting.
     },
+
     _onTableBuilt() {
       this.tabulator.setFilter(this._filterByStatus);
       this.fetchTasks();
     },
+
     fetchTasks() {
       if (!this.jobID) {
         this.tabulator.setData([]);
@@ -143,7 +155,14 @@ export default {
         console.error(error);
       });
     },
+
     onTasksFetched(data) {
+      // Allows ordering by index
+      data.tasks = data.tasks.map((item, index) => {
+        item['index'] = index;
+        return item;
+      });
+
       // "Down-cast" to TaskUpdate to only get those fields, just for debugging things:
       // let tasks = data.tasks.map((j) => API.TaskUpdate.constructFromObject(j));
       this.tabulator.setData(data.tasks);
@@ -151,6 +170,7 @@ export default {
 
       this.recalcTableHeight();
     },
+
     processTaskUpdate(taskUpdate) {
       // updateData() will only overwrite properties that are actually set on
       // taskUpdate, and leave the rest as-is.
@@ -172,25 +192,33 @@ export default {
       const rowData = plain(row.getData());
       this.$emit('tableRowClicked', rowData);
     },
+
     toggleStatusFilter(status) {
       const asSet = new Set(this.shownStatuses);
+
       if (!asSet.delete(status)) {
         asSet.add(status);
       }
+
       this.shownStatuses = Array.from(asSet).sort();
       this.tabulator.refreshFilter();
     },
+
     _filterByStatus(tableItem) {
       if (this.shownStatuses.length == 0) {
         return true;
       }
+
       return this.shownStatuses.indexOf(tableItem.status) >= 0;
     },
+
     _refreshAvailableStatuses() {
       const statuses = new Set();
+
       for (let row of this.tabulator.getData()) {
         statuses.add(row.status);
       }
+
       this.availableStatuses = Array.from(statuses).sort();
     },
 
