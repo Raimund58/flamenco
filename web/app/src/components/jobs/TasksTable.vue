@@ -93,7 +93,7 @@ export default {
         const isActive = data.id === vueComponent.taskID;
         row.getElement().classList.toggle('active-row', isActive);
       },
-      initialSort: [{ column: 'index', dir: 'asc' }],
+      initialSort: [{ column: 'index', dir: 'desc' }],
       layout: 'fitDataFill',
       layoutColumnsOnNewData: true,
       height: '100%', // Must be set in order for the virtual DOM to function correctly.
