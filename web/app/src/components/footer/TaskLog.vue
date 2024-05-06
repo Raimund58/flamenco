@@ -46,13 +46,10 @@ const tabOptions = {
 
 onMounted(() => {
   tabulator = new Tabulator('#' + props.uniqueId, tabOptions);
-
   tabulator.on('tableBuilt', _scrollToBottom);
   tabulator.on('tableBuilt', _subscribeToPinia);
-
   _fetchLogTail(tasks.activeTaskID);
 });
-
 onUnmounted(() => {
   // taskLog.clear(); // Disables becouse it would celar log for currently selected task in TaskDetail.vue
 });
@@ -65,7 +62,6 @@ function _scrollToBottom() {
   if (taskLog.empty) return;
   tabulator.scrollToRow(taskLog.lastID, 'bottom', false);
 }
-
 function _subscribeToPinia() {
   taskLog.$subscribe(() => {
     tabulator.setData(taskLog.history).then(_scrollToBottom);
