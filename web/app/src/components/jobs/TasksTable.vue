@@ -175,6 +175,7 @@ export default {
       }
       this._refreshAvailableStatuses();
     },
+    
     onRowClick(event, row) {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another job would
@@ -203,6 +204,7 @@ export default {
       }
       this.availableStatuses = Array.from(statuses).sort();
     },
+    
     _reformatRow(jobID) {
       // Use tab.rowManager.findRow() instead of `tab.getRow()` as the latter
       // logs a warning when the row cannot be found.
@@ -211,6 +213,7 @@ export default {
       if (row.reformat) row.reformat();
       else if (row.reinitialize) row.reinitialize(true);
     },
+
     /**
      * Recalculate the appropriate table height to fit in the column without making that scroll.
      */
