@@ -101,7 +101,9 @@
         v-show="currentSetupStep == 3"
         @next-clicked="nextStepAfterCheckBlenderExePath"
         @back-clicked="prevStep"
-        :is-next-clickable="selectedBlender != null || customBlenderExe != (null || '')"
+        :is-next-clickable="
+          selectedBlender != null || customBlenderExe != (null || '') || skipCustomBlenderExe
+        "
         title="Blender">
         <div v-if="isBlenderExeFinding" class="is-in-progress">Looking for Blender installs...</div>
 
@@ -193,23 +195,48 @@
           </label>
         </fieldset>
 
-        <div v-if="autoFoundBlenders.length === 0">
-          <input
-            v-model="customBlenderExe"
-            @keyup.enter="nextStepAfterCheckBlenderExePath"
-            :class="{
-              'is-invalid': blenderExeCheckResult != null && !blenderExeCheckResult.is_usable,
-            }"
-            type="text"
-            placeholder="Path to Blender executable" />
+        <fieldset v-if="autoFoundBlenders.length === 0">
+          <label for="custom_blender-input_path">
+            <div>
+              <input
+                v-model="skipCustomBlenderExe"
+                value="false"
+                type="radio"
+                name="blender"
+                id="custom_blender-input_path" />
+              I have a Blender path:
+            </div>
+            <div>
+              <input
+                v-model="customBlenderExe"
+                @keyup.enter="nextStepAfterCheckBlenderExePath"
+                :class="{
+                  'is-invalid': blenderExeCheckResult != null && !blenderExeCheckResult.is_usable,
+                }"
+                type="text"
+                placeholder="Path to Blender executable" />
 
-          <p v-if="isBlenderExeChecking" class="is-in-progress">Checking...</p>
-          <p
-            v-if="blenderExeCheckResult != null && !blenderExeCheckResult.is_usable"
-            class="check-failed">
-            {{ blenderExeCheckResult.cause }}
-          </p>
-        </div>
+              <p v-if="isBlenderExeChecking" class="is-in-progress">Checking...</p>
+              <p
+                v-if="blenderExeCheckResult != null && !blenderExeCheckResult.is_usable"
+                class="check-failed">
+                {{ blenderExeCheckResult.cause }}
+              </p>
+            </div>
+          </label>
+
+          <label for="skip_blender-input_path">
+            <div>
+              <input
+                v-model="skipCustomBlenderExe"
+                value="true"
+                type="radio"
+                name="blender"
+                id="skip_blender-input_path" />
+              Skip, let the Workers use whatever Blender is available.
+            </div>
+          </label>
+        </fieldset>
       </step-item>
 
       <step-item
@@ -236,9 +263,12 @@
               >" as found on <code>$PATH</code> (currently "<code>{{ selectedBlender.path }}</code
               >")
             </dd>
-            <dd v-if="selectedBlender.source == 'input_path'">
+            <dd v-if="selectedBlender.source == 'input_path' && !skipCustomBlenderExe">
               The command you provided: "<code>{{ selectedBlender.path }}</code
               >"
+            </dd>
+            <dd v-if="selectedBlender.source == 'input_path' && skipCustomBlenderExe">
+              You have choosen to skip adding a blender path.
             </dd>
           </dl>
         </div>
@@ -286,6 +316,7 @@ export default {
     selectedBlender: null, // the chosen api.BlenderPathCheckResult
 
     customBlenderExe: '',
+    skipCustomBlenderExe: false,
     isBlenderExeChecking: false,
     blenderExeCheckResult: null, // api.BlenderPathCheckResult
     sourceLabels: {
@@ -387,6 +418,17 @@ export default {
     },
 
     checkBlenderExePath() {
+      if (this.skipCustomBlenderExe) {
+        this.selectedBlender = {
+          input: 'blender',
+          path: 'blender',
+          source: 'input_path',
+          is_usable: true,
+          cause: 'blender',
+        };
+        return;
+      }
+
       const exeToTry = this.cleanCustomBlenderExe;
       if (exeToTry == '') {
         // Just erase any previously-found custom Blender executable.
