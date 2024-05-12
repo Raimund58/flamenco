@@ -5,14 +5,15 @@ package persistence
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
+	"github.com/glebarez/sqlite"
 	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
 
-	// sqlite "projects.blender.org/studio/flamenco/pkg/gorm-modernc-sqlite"
-	"github.com/glebarez/sqlite"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 )
 
 // DB provides the database interface.
@@ -73,6 +74,10 @@ func OpenDB(ctx context.Context, dsn string) (*DB, error) {
 	if !db.performIntegrityCheck(ctx) {
 		return nil, ErrIntegrity
 	}
+
+	// Perform another vacuum after database migration, as that may have copied a
+	// lot of data and then dropped another lot of data.
+	db.vacuum()
 
 	closeConnOnReturn = false
 	return db, nil
@@ -169,6 +174,25 @@ func (db *DB) Close() error {
 		return err
 	}
 	return sqldb.Close()
+}
+
+// queries returns the SQLC Queries struct, connected to this database.
+// It is intended that all GORM queries will be migrated to use this interface
+// instead.
+func (db *DB) queries() (*sqlc.Queries, error) {
+	sqldb, err := db.gormDB.DB()
+	if err != nil {
+		return nil, fmt.Errorf("could not get low-level database driver: %w", err)
+	}
+	return sqlc.New(sqldb), nil
+}
+
+// now returns the result of `nowFunc()` wrapped in a sql.NullTime.
+func (db *DB) now() sql.NullTime {
+	return sql.NullTime{
+		Time:  db.gormDB.NowFunc(),
+		Valid: true,
+	}
 }
 
 func (db *DB) pragmaForeignKeys(enabled bool) error {

@@ -55,6 +55,23 @@ const (
 	BlenderPathSourcePathEnvvar BlenderPathSource = "path_envvar"
 )
 
+// Defines values for FarmStatus.
+const (
+	FarmStatusActive FarmStatus = "active"
+
+	FarmStatusAsleep FarmStatus = "asleep"
+
+	FarmStatusIdle FarmStatus = "idle"
+
+	FarmStatusInoperative FarmStatus = "inoperative"
+
+	FarmStatusStarting FarmStatus = "starting"
+
+	FarmStatusUnknown FarmStatus = "unknown"
+
+	FarmStatusWaiting FarmStatus = "waiting"
+)
+
 // Defines values for JobStatus.
 const (
 	JobStatusActive JobStatus = "active"
@@ -198,6 +215,9 @@ type AvailableJobSetting struct {
 	// Identifier for the setting, must be unique within the job type.
 	Key string `json:"key"`
 
+	// Label for displaying this setting. If not specified, the key is used to generate a reasonable label.
+	Label *interface{} `json:"label,omitempty"`
+
 	// Any extra arguments to the bpy.props.SomeProperty() call used to create this property.
 	Propargs *map[string]interface{} `json:"propargs,omitempty"`
 
@@ -225,6 +245,9 @@ type AvailableJobSettingVisibility string
 
 // Job type supported by this Manager, and its parameters.
 type AvailableJobType struct {
+	// The description/tooltip shown in the user interface.
+	Description *string `json:"description,omitempty"`
+
 	// Hash of the job type. If the job settings or the label change, this etag will change. This is used on job submission to ensure that the submitted job settings are up to date.
 	Etag     string                `json:"etag"`
 	Label    string                `json:"label"`
@@ -272,6 +295,9 @@ type Error struct {
 	Code    int32  `json:"code"`
 	Message string `json:"message"`
 }
+
+// EventFarmStatus defines model for EventFarmStatus.
+type EventFarmStatus FarmStatusReport
 
 // Subset of a Job, sent over SocketIO/MQTT when a job changes. For new jobs, `previous_status` will be excluded.
 type EventJobUpdate struct {
@@ -371,6 +397,14 @@ type EventWorkerUpdate struct {
 	// Timestamp of last update
 	Updated time.Time `json:"updated"`
 	Version string    `json:"version"`
+}
+
+// FarmStatus defines model for FarmStatus.
+type FarmStatus string
+
+// FarmStatusReport defines model for FarmStatusReport.
+type FarmStatusReport struct {
+	Status FarmStatus `json:"status"`
 }
 
 // FlamencoVersion defines model for FlamencoVersion.
