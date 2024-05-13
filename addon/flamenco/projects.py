@@ -2,7 +2,7 @@
 # <pep8 compliant>
 
 from pathlib import Path
-from typing import Callable, TypeAlias
+from typing import Callable
 import dataclasses
 
 from .bat.submodules import bpathlib
@@ -45,7 +45,7 @@ def _finder_subversion(blendfile: Path) -> Path:
 def _search_path_marker(blendfile: Path, marker_path: str) -> Path:
     """Go up the directory hierarchy until a file or directory 'marker_path' is found."""
 
-    blendfile_dir = bpathlib.make_absolute(blendfile).parent
+    blendfile_dir: Path = bpathlib.make_absolute(blendfile).parent
 
     directory = blendfile_dir
     while True:
@@ -64,7 +64,7 @@ def _search_path_marker(blendfile: Path, marker_path: str) -> Path:
     return blendfile_dir
 
 
-Finder: TypeAlias = Callable[[Path], Path]
+Finder = Callable[[Path], Path]
 
 
 @dataclasses.dataclass
