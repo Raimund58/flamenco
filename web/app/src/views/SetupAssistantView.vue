@@ -102,7 +102,7 @@
         @next-clicked="nextStepAfterCheckBlenderExePath"
         @back-clicked="prevStep"
         :is-next-clickable="
-          selectedBlender != null || customBlenderExe != (null || '') || skipCustomBlenderExe
+          selectedBlender != null || customBlenderExe != '' || skipCustomBlenderExe
         "
         title="Blender">
         <div v-if="isBlenderExeFinding" class="is-in-progress">Looking for Blender installs...</div>
