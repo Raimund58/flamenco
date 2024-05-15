@@ -13,7 +13,7 @@ in this process.
 
 ## SQLC
 
-Flamenco mostly uses [GORM](https://gorm.io/index.html) for interfacing with its SQLite database. This
+Flamenco mostly uses [GORM](https://gorm.io/) for interfacing with its SQLite database. This
 is gradually being phased out, to be replaced with [SQLC](https://sqlc.dev/).
 
 To generate the SQLC schema file:
