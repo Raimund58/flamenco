@@ -8,6 +8,9 @@
         <button class="btn delete dangerous" v-on:click="onButtonDeleteConfirmed">Delete</button>
       </div>
     </div>
+    <button class="btn pause" :disabled="!jobs.canPause" v-on:click="onButtonPause">
+      Pause Job
+    </button>
     <button class="btn cancel" :disabled="!jobs.canCancel" v-on:click="onButtonCancel">
       Cancel Job
     </button>
