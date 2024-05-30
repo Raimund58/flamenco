@@ -1296,6 +1296,7 @@ with flamenco.manager.ApiClient() as api_client:
             shaman_checkout_id="shaman_checkout_id_example",
         ),
         worker_tag="worker_tag_example",
+        submit_as_paused=False,
     ) # SubmittedJob | Job to submit
 
     # example passing only required values which don't have defaults set
@@ -1332,7 +1333,7 @@ No authorization required
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**200** | Job was succesfully compiled into individual tasks. |  -  |
+**200** | Job was successfully compiled into individual tasks. |  -  |
 **412** | The given job type etag does not match the job type etag on the Manager. This is likely due to the client caching the job type for too long.  |  -  |
 **0** | Error message |  -  |
 
@@ -1378,6 +1379,7 @@ with flamenco.manager.ApiClient() as api_client:
             shaman_checkout_id="shaman_checkout_id_example",
         ),
         worker_tag="worker_tag_example",
+        submit_as_paused=False,
     ) # SubmittedJob | Job to check
 
     # example passing only required values which don't have defaults set

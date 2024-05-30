@@ -116,8 +116,7 @@ func (sm *StateMachine) updateJobAfterTaskStatusChange(
 		return sm.jobStatusIfAThenB(ctx, logger, job, api.JobStatusCompleted, api.JobStatusRequeueing, "task was queued")
 
 	case api.TaskStatusPaused:
-		// Pausing a task has no impact on the job.
-		return nil
+		return sm.updateJobOnTaskStatusPaused(ctx, logger, job)
 
 	case api.TaskStatusCanceled:
 		return sm.updateJobOnTaskStatusCanceled(ctx, logger, job)
@@ -175,6 +174,38 @@ func (sm *StateMachine) updateJobOnTaskStatusCanceled(ctx context.Context, logge
 		// NOTE: this does NOT cancel any non-runnable (paused/failed) tasks. If that's desired, just cancel the job as a whole.
 		logger.Info().Msg("canceled task was last runnable task of job, canceling job")
 		return sm.JobStatusChange(ctx, job, api.JobStatusCanceled, "canceled task was last runnable task of job, canceling job")
+	}
+
+	return nil
+}
+
+// updateJobOnTaskStatusPaused conditionally escalates the pausing of a task to pause the job.
+func (sm *StateMachine) updateJobOnTaskStatusPaused(ctx context.Context, logger zerolog.Logger, job *persistence.Job) error {
+	// If no more tasks can run, pause the job.
+	numRunnable, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job,
+		api.TaskStatusActive, api.TaskStatusQueued, api.TaskStatusSoftFailed)
+	if err != nil {
+		return err
+	}
+	if numRunnable == 0 {
+		logger.Info().Msg("paused task was last runnable task of job, pausing job")
+		return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "paused task was last runnable task of job, pausing job")
+	}
+
+	if job.Status == api.JobStatusPauseRequested {
+		// if the job is in pause-requested state, and all other tasks are paused,
+		// then the job can be paused.
+		numPaused, numTotal, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusPaused)
+		if err != nil {
+			return err
+		}
+		if numPaused == numTotal {
+			logger.Info().Msg("all tasks of job are paused, job is paused")
+			return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks paused")
+		}
+	} else {
+		// if the job is not in pause-requested state, then some error occurred and the job should be failed.
+		logger.Info().Msg("task cannot be changed to paused when job is not in pause-requested state")
 	}
 
 	return nil
@@ -382,6 +413,13 @@ func (sm *StateMachine) updateTasksAfterJobStatusChange(
 			massTaskUpdate:     true,
 		}, err
 
+	case api.JobStatusPauseRequested:
+		jobStatus, err := sm.pauseTasks(ctx, logger, job)
+		return tasksUpdateResult{
+			followingJobStatus: jobStatus,
+			massTaskUpdate:     true,
+		}, err
+
 	case api.JobStatusRequeueing:
 		jobStatus, err := sm.requeueTasks(ctx, logger, job, oldJobStatus)
 		return tasksUpdateResult{
@@ -432,6 +470,37 @@ func (sm *StateMachine) cancelTasks(
 
 	// This could mean cancellation was triggered by failure of the job, in which
 	// case the job is already in the correct status.
+	return "", nil
+}
+
+func (sm *StateMachine) pauseTasks(
+	ctx context.Context, logger zerolog.Logger, job *persistence.Job,
+) (api.JobStatus, error) {
+	logger.Info().Msg("pausing tasks of job")
+
+	// Any task that might run in the future should get paused.
+	// Active jobs should remain active until finished
+	taskStatusesToPause := []api.TaskStatus{
+		api.TaskStatusActive,
+		api.TaskStatusQueued,
+		api.TaskStatusCanceled,
+	}
+	err := sm.persist.UpdateJobsTaskStatusesConditional(
+		ctx, job, taskStatusesToPause, api.TaskStatusPaused,
+		fmt.Sprintf("Manager paused this task because the job got status %q.", job.Status),
+	)
+	if err != nil {
+		return "", fmt.Errorf("pausing tasks of job %s: %w", job.UUID, err)
+	}
+
+	// If pause was requested, it has now happened, so the job can transition.
+	if job.Status == api.JobStatusPauseRequested {
+		logger.Info().Msg("all tasks of job paused, job can go to 'paused' status")
+		return api.JobStatusPaused, nil
+	}
+
+	// This could mean pause was triggered by failure of the job, in which case the
+	// job is already in the correct status.
 	return "", nil
 }
 

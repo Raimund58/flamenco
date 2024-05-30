@@ -100,6 +100,9 @@ class Job {
             if (data.hasOwnProperty('worker_tag')) {
                 obj['worker_tag'] = ApiClient.convertToType(data['worker_tag'], 'String');
             }
+            if (data.hasOwnProperty('submit_as_paused')) {
+                obj['submit_as_paused'] = ApiClient.convertToType(data['submit_as_paused'], 'Boolean');
+            }
             if (data.hasOwnProperty('id')) {
                 obj['id'] = ApiClient.convertToType(data['id'], 'String');
             }
@@ -174,6 +177,13 @@ Job.prototype['storage'] = undefined;
  * @member {String} worker_tag
  */
 Job.prototype['worker_tag'] = undefined;
+
+/**
+ * Whether to submit this job as paused. This is useful for jobs that should not start immediately, but only after manual intervention. 
+ * @member {Boolean} submit_as_paused
+ * @default false
+ */
+Job.prototype['submit_as_paused'] = false;
 
 /**
  * UUID of the Job
@@ -253,6 +263,12 @@ SubmittedJob.prototype['storage'] = undefined;
  * @member {String} worker_tag
  */
 SubmittedJob.prototype['worker_tag'] = undefined;
+/**
+ * Whether to submit this job as paused. This is useful for jobs that should not start immediately, but only after manual intervention. 
+ * @member {Boolean} submit_as_paused
+ * @default false
+ */
+SubmittedJob.prototype['submit_as_paused'] = false;
 // Implement JobAllOf interface:
 /**
  * UUID of the Job

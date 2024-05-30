@@ -84,6 +84,9 @@ class SubmittedJob {
             if (data.hasOwnProperty('worker_tag')) {
                 obj['worker_tag'] = ApiClient.convertToType(data['worker_tag'], 'String');
             }
+            if (data.hasOwnProperty('submit_as_paused')) {
+                obj['submit_as_paused'] = ApiClient.convertToType(data['submit_as_paused'], 'Boolean');
+            }
         }
         return obj;
     }
@@ -140,6 +143,13 @@ SubmittedJob.prototype['storage'] = undefined;
  * @member {String} worker_tag
  */
 SubmittedJob.prototype['worker_tag'] = undefined;
+
+/**
+ * Whether to submit this job as paused. This is useful for jobs that should not start immediately, but only after manual intervention. 
+ * @member {Boolean} submit_as_paused
+ * @default false
+ */
+SubmittedJob.prototype['submit_as_paused'] = false;
 
 
 
