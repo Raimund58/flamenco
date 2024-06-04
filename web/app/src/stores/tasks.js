@@ -18,9 +18,6 @@ export const useTasks = defineStore('tasks', {
     activeTaskID: '',
   }),
   getters: {
-    canPause() {
-      return this._anyTaskWithStatus(['active', 'queued', 'cancelled']);
-    },
     canCancel() {
       return this._anyTaskWithStatus(['queued', 'active', 'soft-failed']);
     },

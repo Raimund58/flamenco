@@ -72,6 +72,9 @@ export default {
     onButtonRequeue() {
       return this._handleJobActionPromise(this.jobs.requeueJobs(), 'requeueing');
     },
+    onButtonPause() {
+      return this._handleJobActionPromise(this.jobs.pauseJobs(), 'marked for pausing');
+    },
 
     _handleJobActionPromise(promise, description) {
       return promise.then(() => {
