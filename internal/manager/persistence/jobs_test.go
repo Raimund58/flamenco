@@ -19,7 +19,7 @@ import (
 )
 
 func TestStoreAuthoredJob(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	job := createTestAuthoredJobWithTasks()
@@ -59,7 +59,7 @@ func TestStoreAuthoredJob(t *testing.T) {
 }
 
 func TestStoreAuthoredJobWithShamanCheckoutID(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	job := createTestAuthoredJobWithTasks()
@@ -75,10 +75,23 @@ func TestStoreAuthoredJobWithShamanCheckoutID(t *testing.T) {
 	assert.Equal(t, job.Storage.ShamanCheckoutID, fetchedJob.Storage.ShamanCheckoutID)
 }
 
+func TestFetchTaskJobUUID(t *testing.T) {
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
+	defer cancel()
+
+	job := createTestAuthoredJobWithTasks()
+	err := db.StoreAuthoredJob(ctx, job)
+	require.NoError(t, err)
+
+	jobUUID, err := db.FetchTaskJobUUID(ctx, job.Tasks[0].UUID)
+	require.NoError(t, err)
+	assert.Equal(t, job.JobID, jobUUID)
+}
+
 func TestSaveJobStorageInfo(t *testing.T) {
 	// Test that saving job storage info doesn't count as "update".
 	// This is necessary for `cmd/shaman-checkout-id-setter` to do its work quietly.
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	startTime := time.Date(2023, time.February, 7, 15, 0, 0, 0, time.UTC)
@@ -109,7 +122,7 @@ func TestSaveJobStorageInfo(t *testing.T) {
 }
 
 func TestSaveJobPriority(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	// Create test job.
@@ -133,7 +146,7 @@ func TestSaveJobPriority(t *testing.T) {
 }
 
 func TestDeleteJob(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	authJob := createTestAuthoredJobWithTasks()
@@ -179,8 +192,31 @@ func TestDeleteJob(t *testing.T) {
 		"all remaining tasks should belong to the other job")
 }
 
+func TestFetchJobShamanCheckoutID(t *testing.T) {
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
+	defer cancel()
+
+	authJob := createTestAuthoredJobWithTasks()
+	authJob.JobID = "e1a034cc-b709-45f5-b80f-9cf16511c678"
+	authJob.Name = "Job to delete"
+	authJob.Storage.ShamanCheckoutID = "some-✓out-id-string"
+	persistAuthoredJob(t, ctx, db, authJob)
+
+	{ // Test fetching a non-existing job.
+		checkoutID, err := db.FetchJobShamanCheckoutID(ctx, "4cb20f0d-f1f6-4d56-8277-9b208a99fed0")
+		assert.ErrorIs(t, err, ErrJobNotFound)
+		assert.Equal(t, "", checkoutID)
+	}
+
+	{ // Test existing job.
+		checkoutID, err := db.FetchJobShamanCheckoutID(ctx, authJob.JobID)
+		require.NoError(t, err)
+		assert.Equal(t, authJob.Storage.ShamanCheckoutID, checkoutID)
+	}
+}
+
 func TestDeleteJobWithoutFK(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	authJob := createTestAuthoredJobWithTasks()
@@ -383,6 +419,12 @@ func TestCountTasksOfJobInStatus(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, numActive)
 	assert.Equal(t, 3, numTotal)
+
+	numCounted, numTotal, err := db.CountTasksOfJobInStatus(ctx, job,
+		api.TaskStatusFailed, api.TaskStatusQueued)
+	require.NoError(t, err)
+	assert.Equal(t, 3, numCounted)
+	assert.Equal(t, 3, numTotal)
 }
 
 func TestCheckIfJobsHoldLargeNumOfTasks(t *testing.T) {
@@ -471,6 +513,26 @@ func TestFetchTasksOfJobInStatus(t *testing.T) {
 	tasks, err = db.FetchTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
 	require.NoError(t, err)
 	assert.Empty(t, tasks)
+}
+
+func TestSaveTaskActivity(t *testing.T) {
+	ctx, close, db, _, authoredJob := jobTasksTestFixtures(t)
+	defer close()
+
+	taskUUID := authoredJob.Tasks[0].UUID
+	task, err := db.FetchTask(ctx, taskUUID)
+	require.NoError(t, err)
+	require.Equal(t, api.TaskStatusQueued, task.Status)
+
+	task.Activity = "Somebody ran a ünit test"
+	task.Status = api.TaskStatusPaused // Should not be saved.
+	require.NoError(t, db.SaveTaskActivity(ctx, task))
+
+	dbTask, err := db.FetchTask(ctx, taskUUID)
+	require.NoError(t, err)
+	require.Equal(t, "Somebody ran a ünit test", dbTask.Activity)
+	require.Equal(t, api.TaskStatusQueued, dbTask.Status,
+		"SaveTaskActivity() should not save the task status")
 }
 
 func TestTaskAssignToWorker(t *testing.T) {
@@ -857,7 +919,7 @@ func createTestAuthoredJob(jobID string, tasks ...job_compilers.AuthoredTask) jo
 	return job
 }
 
-func persistAuthoredJob(t *testing.T, ctx context.Context, db *DB, authoredJob job_compilers.AuthoredJob) *Job {
+func persistAuthoredJob(t require.TestingT, ctx context.Context, db *DB, authoredJob job_compilers.AuthoredJob) *Job {
 	err := db.StoreAuthoredJob(ctx, authoredJob)
 	require.NoError(t, err, "error storing authored job in DB")
 
@@ -906,7 +968,7 @@ func duplicateJobAndTasks(job job_compilers.AuthoredJob) job_compilers.AuthoredJ
 }
 
 func jobTasksTestFixtures(t *testing.T) (context.Context, context.CancelFunc, *DB, *Job, job_compilers.AuthoredJob) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 
 	authoredJob := createTestAuthoredJobWithTasks()
 	dbJob := persistAuthoredJob(t, ctx, db, authoredJob)
@@ -916,7 +978,7 @@ func jobTasksTestFixtures(t *testing.T) (context.Context, context.CancelFunc, *D
 
 // This created Test Jobs using the new function createTestAuthoredJobWithNumTasks so that you can set the number of tasks
 func jobTasksTestFixturesWithTaskNum(t *testing.T, numtasks int) (context.Context, context.CancelFunc, *DB, *Job, job_compilers.AuthoredJob) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeoutlong)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeoutlong)
 
 	authoredJob := createTestAuthoredJobWithNumTasks(numtasks)
 	dbJob := persistAuthoredJob(t, ctx, db, authoredJob)

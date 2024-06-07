@@ -5,6 +5,7 @@ package persistence
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -16,7 +17,7 @@ import (
 )
 
 func TestCreateFetchWorker(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	// Test fetching non-existent worker
@@ -37,6 +38,7 @@ func TestCreateFetchWorker(t *testing.T) {
 
 	err = db.CreateWorker(ctx, &w)
 	require.NoError(t, err)
+	assert.NotZero(t, w.ID)
 
 	fetchedWorker, err = db.FetchWorker(ctx, w.UUID)
 	require.NoError(t, err)
@@ -49,12 +51,13 @@ func TestCreateFetchWorker(t *testing.T) {
 	assert.Equal(t, w.Platform, fetchedWorker.Platform)
 	assert.Equal(t, w.Software, fetchedWorker.Software)
 	assert.Equal(t, w.Status, fetchedWorker.Status)
+	assert.False(t, fetchedWorker.DeletedAt.Valid)
 
 	assert.EqualValues(t, w.SupportedTaskTypes, fetchedWorker.SupportedTaskTypes)
 }
 
 func TestFetchWorkerTask(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 10*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(10 * time.Second)
 	defer cancel()
 
 	// Worker without task.
@@ -135,7 +138,7 @@ func TestFetchWorkerTask(t *testing.T) {
 }
 
 func TestSaveWorker(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	w := Worker{
@@ -190,7 +193,7 @@ func TestSaveWorker(t *testing.T) {
 }
 
 func TestFetchWorkers(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	// No workers
@@ -250,7 +253,7 @@ func TestFetchWorkers(t *testing.T) {
 }
 
 func TestDeleteWorker(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	// Test deleting non-existent worker
@@ -315,7 +318,7 @@ func TestDeleteWorker(t *testing.T) {
 }
 
 func TestDeleteWorkerNoForeignKeys(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
+	ctx, cancel, db := persistenceTestFixtures(1 * time.Second)
 	defer cancel()
 
 	// Create a Worker to delete.
@@ -408,10 +411,21 @@ func TestSummarizeWorkerStatusesTimeout(t *testing.T) {
 
 	// Force a timeout of the context. And yes, even when a nanosecond is quite
 	// short, it is still necessary to wait.
-	time.Sleep(2 * time.Nanosecond)
+	time.Sleep(1 * time.Millisecond)
 
 	// Test the summary.
 	summary, err := f.db.SummarizeWorkerStatuses(subCtx)
-	assert.ErrorIs(t, err, context.DeadlineExceeded)
+
+	// Unfortunately, the exact error returned seems to be non-deterministic.
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		// Good!
+	case errors.Is(err, ErrContextCancelled):
+		// Also good!
+	case err == nil:
+		t.Fatal("no error returned where a timeout error was expected")
+	default:
+		t.Fatalf("unexpected error returned: %v", err)
+	}
 	assert.Nil(t, summary)
 }

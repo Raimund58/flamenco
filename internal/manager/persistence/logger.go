@@ -4,13 +4,16 @@ package persistence
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 )
 
 // dbLogger implements the behaviour of Gorm's default logger on top of Zerolog.
@@ -82,7 +85,7 @@ func (l *dbLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql st
 	// Function to lazily get the SQL, affected rows, and logger.
 	buildLogger := func() (loggerPtr *zerolog.Logger, sql string) {
 		sql, rows := fc()
-		logCtx = logCtx.Err(err)
+		logCtx = logCtx.AnErr("cause", err)
 		if rows >= 0 {
 			logCtx = logCtx.Int64("rowsAffected", rows)
 		}
@@ -91,9 +94,13 @@ func (l *dbLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql st
 	}
 
 	switch {
-	case err != nil && zlogLevel <= zerolog.ErrorLevel && (!errors.Is(err, gorm.ErrRecordNotFound) || !l.IgnoreRecordNotFoundError):
+	case err != nil && zlogLevel <= zerolog.ErrorLevel:
 		logger, sql := buildLogger()
-		logger.Error().Msg(sql)
+		if l.silenceLoggingError(err) {
+			logger.Debug().Msg(sql)
+		} else {
+			logger.Error().Msg(sql)
+		}
 
 	case elapsed > l.SlowThreshold && l.SlowThreshold != 0 && zlogLevel <= zerolog.WarnLevel:
 		logger, sql := buildLogger()
@@ -109,13 +116,27 @@ func (l *dbLogger) Trace(ctx context.Context, begin time.Time, fc func() (sql st
 	}
 }
 
+func (l dbLogger) silenceLoggingError(err error) bool {
+	switch {
+	case l.IgnoreRecordNotFoundError && errors.Is(err, gorm.ErrRecordNotFound):
+		return true
+	case errors.Is(err, context.Canceled):
+		// These are usually caused by the HTTP client connection closing. Stopping
+		// a database query is normal behaviour in such a case, so this shouldn't be
+		// logged as an error.
+		return true
+	default:
+		return false
+	}
+}
+
 // logEvent logs an even at the given level.
 func (l dbLogger) logEvent(level zerolog.Level, msg string, args ...interface{}) {
 	if l.zlog.GetLevel() > level {
 		return
 	}
 	logger := l.logger(args)
-	logger.WithLevel(level).Msg(msg)
+	logger.WithLevel(level).Msg("logEvent: " + msg)
 }
 
 // logger constructs a zerolog logger. The given arguments are added via reflection.
@@ -125,4 +146,29 @@ func (l dbLogger) logger(args ...interface{}) zerolog.Logger {
 		logCtx.Interface(fmt.Sprintf("arg%d", idx), arg)
 	}
 	return logCtx.Logger()
+}
+
+// LoggingDBConn wraps a database/sql.DB connection, so that it can be used with
+// sqlc and log all the queries.
+type LoggingDBConn struct {
+	wrappedConn sqlc.DBTX
+}
+
+var _ sqlc.DBTX = (*LoggingDBConn)(nil)
+
+func (ldbc *LoggingDBConn) ExecContext(ctx context.Context, sql string, args ...interface{}) (sql.Result, error) {
+	log.Trace().Str("sql", sql).Interface("args", args).Msg("database: query Exec")
+	return ldbc.wrappedConn.ExecContext(ctx, sql, args...)
+}
+func (ldbc *LoggingDBConn) PrepareContext(ctx context.Context, sql string) (*sql.Stmt, error) {
+	log.Trace().Str("sql", sql).Msg("database: query Prepare")
+	return ldbc.wrappedConn.PrepareContext(ctx, sql)
+}
+func (ldbc *LoggingDBConn) QueryContext(ctx context.Context, sql string, args ...interface{}) (*sql.Rows, error) {
+	log.Trace().Str("sql", sql).Interface("args", args).Msg("database: query Query")
+	return ldbc.wrappedConn.QueryContext(ctx, sql, args...)
+}
+func (ldbc *LoggingDBConn) QueryRowContext(ctx context.Context, sql string, args ...interface{}) *sql.Row {
+	log.Trace().Str("sql", sql).Interface("args", args).Msg("database: query QueryRow")
+	return ldbc.wrappedConn.QueryRowContext(ctx, sql, args...)
 }
