@@ -355,11 +355,11 @@ export default {
     },
     blenderFromDefaultSource() {
       return {
-        input: 'blender',
-        path: 'blender',
+        input: '',
+        path: '',
         source: 'default',
         is_usable: true,
-        cause: 'blender',
+        cause: '',
       };
     },
     setupConfirmIsClickable() {
