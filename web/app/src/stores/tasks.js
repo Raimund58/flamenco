@@ -23,11 +23,11 @@ export const useTasks = defineStore('tasks', {
       const jobs = useJobs();
       const activeJob = jobs.activeJob;
 
-      // Check if the job status is 'pause-requested'
+      // Check if the job status is 'pause-requested'.
       if (activeJob && activeJob.status === 'pause-requested') {
         return false;
       }
-      // Allow cancellation for specified task statuses
+      // Allow cancellation for specified task statuses.
       return this._anyTaskWithStatus(['queued', 'active', 'soft-failed']);
     },
     canRequeue() {
