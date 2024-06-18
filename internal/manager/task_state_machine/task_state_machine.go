@@ -189,13 +189,12 @@ func (sm *StateMachine) updateJobOnTaskStatusCanceled(ctx context.Context, logge
 			return err
 		}
 		if numActive == 0 {
-			// there is no active task, and the job is in pause-requested status, so we can pause the job
-			logger.Info().Msg("all tasks of job are completed, job is paused")
+			// There is no active task, and the job is in pause-requested status, so we can pause the job.
+			logger.Info().Msg("No more active tasks, job is paused")
 			return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
 		}
 	}
 
-	// Execution should not reach here.
 	return nil
 }
 
@@ -221,15 +220,21 @@ func (sm *StateMachine) updateJobOnTaskStatusFailed(ctx context.Context, logger 
 	// If the job didn't fail, this failure indicates that at least the job is active.
 	failLogger.Info().Msg("task failed, but not enough to fail the job")
 
-	numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
-	if err != nil {
-		return err
+	if job.Status != api.JobStatusPauseRequested {
+		return sm.jobStatusIfAThenB(ctx, logger, job, api.JobStatusQueued, api.JobStatusActive,
+			"task failed, but not enough to fail the job")
+	} else {
+		numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
+		if err != nil {
+			return err
+		}
+		if numActive == 0 {
+			// There is no active task, and the job is in pause-requested status, so we can pause the job.
+			failLogger.Info().Msg("No more active tasks, job is paused")
+			return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
+		}
 	}
-	if numActive == 0 && job.Status == api.JobStatusPauseRequested {
-		// there is no active task, and the job is in pause-requested status, so we can pause the job
-		logger.Info().Msg("all tasks of job are completed, job is paused")
-		return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
-	}
+
 	return sm.jobStatusIfAThenB(ctx, logger, job, api.JobStatusQueued, api.JobStatusActive,
 		"task failed, but not enough to fail the job")
 }
@@ -240,19 +245,29 @@ func (sm *StateMachine) updateJobOnTaskStatusCompleted(ctx context.Context, logg
 	if err != nil {
 		return err
 	}
-	numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
-	if err != nil {
-		return err
-	}
 	if numComplete == numTotal {
 		logger.Info().Msg("all tasks of job are completed, job is completed")
 		return sm.JobStatusChange(ctx, job, api.JobStatusCompleted, "all tasks completed")
 	}
-	if numActive == 0 && job.Status == api.JobStatusPauseRequested {
-		// there is no active task, and the job is in pause-requested status, so we can pause the job
-		logger.Info().Msg("all tasks of job are completed, job is paused")
-		return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
+
+	if job.Status != api.JobStatusPauseRequested {
+		logger.Info().
+			Int("taskNumTotal", numTotal).
+			Int("taskNumComplete", numComplete).
+			Msg("task completed; there are more tasks to do")
+		return sm.jobStatusIfAThenB(ctx, logger, job, api.JobStatusQueued, api.JobStatusActive, "no more tasks to do")
+	} else {
+		numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
+		if err != nil {
+			return err
+		}
+		if numActive == 0 {
+			// There is no active task, and the job is in pause-requested status, so we can pause the job.
+			logger.Info().Msg("No more active tasks, job is paused")
+			return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
+		}
 	}
+
 	logger.Info().
 		Int("taskNumTotal", numTotal).
 		Int("taskNumComplete", numComplete).
