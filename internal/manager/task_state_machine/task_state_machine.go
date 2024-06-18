@@ -5,6 +5,7 @@ package task_state_machine
 import (
 	"context"
 	"fmt"
+
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
