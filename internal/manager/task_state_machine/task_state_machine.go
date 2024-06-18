@@ -180,16 +180,22 @@ func (sm *StateMachine) updateJobOnTaskStatusCanceled(ctx context.Context, logge
 		return sm.JobStatusChange(ctx, job, api.JobStatusCanceled, "canceled task was last runnable task of job, canceling job")
 	}
 
-	numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
-	if err != nil {
-		return err
-	}
-	if numActive == 0 && job.Status == api.JobStatusPauseRequested {
-		// there is no active task, and the job is in pause-requested status, so we can pause the job
-		logger.Info().Msg("all tasks of job are completed, job is paused")
-		return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
+	// Deal with the special case when the job is in pause-requested status.
+	if job.Status != api.JobStatusPauseRequested {
+		return nil
+	} else {
+		numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
+		if err != nil {
+			return err
+		}
+		if numActive == 0 {
+			// there is no active task, and the job is in pause-requested status, so we can pause the job
+			logger.Info().Msg("all tasks of job are completed, job is paused")
+			return sm.JobStatusChange(ctx, job, api.JobStatusPaused, "all tasks completed")
+		}
 	}
 
+	// Execution should not reach here.
 	return nil
 }
 
