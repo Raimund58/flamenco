@@ -711,6 +711,9 @@ type SubmittedJob struct {
 	// Storage info of a job, which Flamenco can use to remove job-related files when necessary.
 	Storage *JobStorageInfo `json:"storage,omitempty"`
 
+	// Whether to submit this job as paused. This is useful for jobs that need manual intervention before they can be started.
+	SubmitAsPaused *bool `json:"submit_as_paused,omitempty"`
+
 	// Operating system of the submitter. This is used to recognise two-way variables. This should be a lower-case version of the platform, like "linux", "windows", "darwin", "openbsd", etc. Should be ompatible with Go's `runtime.GOOS`; run `go tool dist list` to get a list of possible platforms.
 	// As a special case, the platform "manager" can be given, which will be interpreted as "the Manager's platform". This is mostly to make test/debug scripts easier, as they can use a static document on all platforms.
 	SubmitterPlatform string `json:"submitter_platform"`
