@@ -509,11 +509,11 @@ func (sm *StateMachine) pauseTasks(
 	}
 
 	// If pausing was requested, it has now happened, so the job can transition.
-	numActive, _, err := sm.persist.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
+	toBePaused, err := sm.shouldJobBePaused(ctx, logger, job)
 	if err != nil {
 		return "", fmt.Errorf("error when accessing number of active tasks")
 	}
-	if job.Status == api.JobStatusPauseRequested && numActive == 0 {
+	if toBePaused {
 		logger.Info().Msg("all tasks of job paused, job can go to 'paused' status")
 		return api.JobStatusPaused, nil
 	}
