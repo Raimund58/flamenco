@@ -265,16 +265,16 @@ type AvailableJobTypes struct {
 // BlenderPathCheckResult defines model for BlenderPathCheckResult.
 type BlenderPathCheckResult struct {
 	// Description of why this path is (not) usable.
-	Cause string `json:"cause"`
+	Cause *string `json:"cause,omitempty"`
 
 	// The input that was given to find this Blender.
-	Input string `json:"input"`
+	Input *string `json:"input,omitempty"`
 
 	// Whether the path is usable or not.
-	IsUsable bool `json:"is_usable"`
+	IsUsable *bool `json:"is_usable,omitempty"`
 
 	// The path that was found.
-	Path   string            `json:"path"`
+	Path   *string           `json:"path,omitempty"`
 	Source BlenderPathSource `json:"source"`
 }
 
