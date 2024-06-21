@@ -1527,7 +1527,7 @@ components:
         "cause":
           description: Description of why this path is (not) usable.
           type: string
-      required: [input, path, source, is_usable, cause]
+      required: [source]
 
     BlenderPathSource:
       type: string
