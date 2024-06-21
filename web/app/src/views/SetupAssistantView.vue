@@ -355,11 +355,8 @@ export default {
     },
     blenderFromDefaultSource() {
       return {
-        input: '',
-        path: '',
         source: 'default',
         is_usable: true,
-        cause: '',
       };
     },
     setupConfirmIsClickable() {
