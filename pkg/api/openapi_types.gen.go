@@ -702,8 +702,7 @@ type SocketIOSubscriptionType string
 
 // Job definition submitted to Flamenco.
 type SubmittedJob struct {
-	// Initial status of the job. If not given, the job will start in the 'queued' status. Currently only 'queued' and 'paused' are supported.
-	InitialStatus *string `json:"initial_status,omitempty"`
+	InitialStatus *JobStatus `json:"initial_status,omitempty"`
 
 	// Arbitrary metadata strings. More complex structures can be modeled by using `a.b.c` notation for the key.
 	Metadata *JobMetadata `json:"metadata,omitempty"`

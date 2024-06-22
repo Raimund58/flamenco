@@ -14,7 +14,7 @@ Name | Type | Description | Notes
 **metadata** | [**JobMetadata**](JobMetadata.md) |  | [optional] 
 **storage** | [**JobStorageInfo**](JobStorageInfo.md) |  | [optional] 
 **worker_tag** | **str** | Worker tag that should execute this job. When a tag ID is given, only Workers in that tag will be scheduled to work on it. If empty or ommitted, all workers can work on this job.  | [optional] 
-**initial_status** | **str** | Initial status of the job. If not given, the job will start in the &#39;queued&#39; status. Currently only &#39;queued&#39; and &#39;paused&#39; are supported.  | [optional] 
+**initial_status** | [**JobStatus**](JobStatus.md) |  | [optional] 
 **any string name** | **bool, date, datetime, dict, float, int, list, str, none_type** | any string name can be used but the value must be the correct type | [optional]
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)

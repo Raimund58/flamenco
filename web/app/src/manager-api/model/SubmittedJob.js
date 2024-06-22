@@ -12,6 +12,7 @@
  */
 
 import ApiClient from '../ApiClient';
+import JobStatus from './JobStatus';
 import JobStorageInfo from './JobStorageInfo';
 
 /**
@@ -85,7 +86,7 @@ class SubmittedJob {
                 obj['worker_tag'] = ApiClient.convertToType(data['worker_tag'], 'String');
             }
             if (data.hasOwnProperty('initial_status')) {
-                obj['initial_status'] = ApiClient.convertToType(data['initial_status'], 'String');
+                obj['initial_status'] = JobStatus.constructFromObject(data['initial_status']);
             }
         }
         return obj;
@@ -145,8 +146,7 @@ SubmittedJob.prototype['storage'] = undefined;
 SubmittedJob.prototype['worker_tag'] = undefined;
 
 /**
- * Initial status of the job. If not given, the job will start in the 'queued' status. Currently only 'queued' and 'paused' are supported. 
- * @member {String} initial_status
+ * @member {module:model/JobStatus} initial_status
  */
 SubmittedJob.prototype['initial_status'] = undefined;
 
