@@ -131,6 +131,10 @@ func (s *Service) Compile(ctx context.Context, sj api.SubmittedJob) (*AuthoredJo
 		aj.WorkerTagUUID = *sj.WorkerTag
 	}
 
+	if sj.InitialStatus != nil {
+		aj.Status = *sj.InitialStatus
+	}
+
 	compiler, err := vm.getCompileJob()
 	if err != nil {
 		return nil, err
@@ -144,6 +148,7 @@ func (s *Service) Compile(ctx context.Context, sj api.SubmittedJob) (*AuthoredJo
 		Str("name", aj.Name).
 		Str("jobtype", aj.JobType).
 		Str("job", aj.JobID).
+		Str("status", string(aj.Status)).
 		Msg("job compiled")
 
 	return &aj, nil

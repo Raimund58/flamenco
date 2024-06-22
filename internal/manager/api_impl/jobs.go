@@ -92,7 +92,9 @@ func (f *Flamenco) SubmitJob(e echo.Context) error {
 	logger = logger.With().Str("job_id", authoredJob.JobID).Logger()
 
 	// TODO: check whether this job should be queued immediately or start paused.
-	authoredJob.Status = api.JobStatusQueued
+	if authoredJob.Status == api.JobStatusUnderConstruction {
+		authoredJob.Status = api.JobStatusQueued
+	}
 
 	if err := f.persist.StoreAuthoredJob(ctx, *authoredJob); err != nil {
 		logger.Error().Err(err).Msg("error persisting job in database")

@@ -18,5 +18,6 @@ curl -X 'POST' \
     "message": "Blender is {blender}"
   },
   "type": "echo-sleep-test",
-  "submitter_platform": "manager"
+  "submitter_platform": "manager",
+  "initial_status": "paused"
 }'
