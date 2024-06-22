@@ -100,8 +100,8 @@ class Job {
             if (data.hasOwnProperty('worker_tag')) {
                 obj['worker_tag'] = ApiClient.convertToType(data['worker_tag'], 'String');
             }
-            if (data.hasOwnProperty('submit_as_paused')) {
-                obj['submit_as_paused'] = ApiClient.convertToType(data['submit_as_paused'], 'Boolean');
+            if (data.hasOwnProperty('initial_status')) {
+                obj['initial_status'] = ApiClient.convertToType(data['initial_status'], 'String');
             }
             if (data.hasOwnProperty('id')) {
                 obj['id'] = ApiClient.convertToType(data['id'], 'String');
@@ -179,10 +179,10 @@ Job.prototype['storage'] = undefined;
 Job.prototype['worker_tag'] = undefined;
 
 /**
- * Whether to submit this job as paused. This is useful for jobs that need manual intervention before they can be started. 
- * @member {Boolean} submit_as_paused
+ * Initial status of the job. If not given, the job will start in the 'queued' status. Currently only 'queued' and 'paused' are supported. 
+ * @member {String} initial_status
  */
-Job.prototype['submit_as_paused'] = undefined;
+Job.prototype['initial_status'] = undefined;
 
 /**
  * UUID of the Job
@@ -263,10 +263,10 @@ SubmittedJob.prototype['storage'] = undefined;
  */
 SubmittedJob.prototype['worker_tag'] = undefined;
 /**
- * Whether to submit this job as paused. This is useful for jobs that need manual intervention before they can be started. 
- * @member {Boolean} submit_as_paused
+ * Initial status of the job. If not given, the job will start in the 'queued' status. Currently only 'queued' and 'paused' are supported. 
+ * @member {String} initial_status
  */
-SubmittedJob.prototype['submit_as_paused'] = undefined;
+SubmittedJob.prototype['initial_status'] = undefined;
 // Implement JobAllOf interface:
 /**
  * UUID of the Job

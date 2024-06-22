@@ -702,6 +702,9 @@ type SocketIOSubscriptionType string
 
 // Job definition submitted to Flamenco.
 type SubmittedJob struct {
+	// Initial status of the job. If not given, the job will start in the 'queued' status. Currently only 'queued' and 'paused' are supported.
+	InitialStatus *string `json:"initial_status,omitempty"`
+
 	// Arbitrary metadata strings. More complex structures can be modeled by using `a.b.c` notation for the key.
 	Metadata *JobMetadata `json:"metadata,omitempty"`
 	Name     string       `json:"name"`
@@ -710,9 +713,6 @@ type SubmittedJob struct {
 
 	// Storage info of a job, which Flamenco can use to remove job-related files when necessary.
 	Storage *JobStorageInfo `json:"storage,omitempty"`
-
-	// Whether to submit this job as paused. This is useful for jobs that need manual intervention before they can be started.
-	SubmitAsPaused *bool `json:"submit_as_paused,omitempty"`
 
 	// Operating system of the submitter. This is used to recognise two-way variables. This should be a lower-case version of the platform, like "linux", "windows", "darwin", "openbsd", etc. Should be ompatible with Go's `runtime.GOOS`; run `go tool dist list` to get a list of possible platforms.
 	// As a special case, the platform "manager" can be given, which will be interpreted as "the Manager's platform". This is mostly to make test/debug scripts easier, as they can use a static document on all platforms.
