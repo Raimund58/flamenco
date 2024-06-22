@@ -1867,11 +1867,11 @@ components:
             Worker tag that should execute this job. When a tag ID is
             given, only Workers in that tag will be scheduled to work on it.
             If empty or ommitted, all workers can work on this job.
-        "submit_as_paused":
-          type: boolean
+        "initial_status":
+          type: string
           description: >
-            Whether to submit this job as paused. This is useful for jobs that
-            need manual intervention before they can be started.
+            Initial status of the job. If not given, the job will start in the
+            'queued' status. Currently only 'queued' and 'paused' are supported.
       required: [name, type, priority, submitter_platform]
       example:
         type: "simple-blender-render"
