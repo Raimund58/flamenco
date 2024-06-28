@@ -87,9 +87,9 @@ class BlenderPathCheckResult(ModelNormal):
         """
         lazy_import()
         return {
-            'source': (BlenderPathSource,),  # noqa: E501
             'input': (str,),  # noqa: E501
             'path': (str,),  # noqa: E501
+            'source': (BlenderPathSource,),  # noqa: E501
             'is_usable': (bool,),  # noqa: E501
             'cause': (str,),  # noqa: E501
         }
@@ -100,9 +100,9 @@ class BlenderPathCheckResult(ModelNormal):
 
 
     attribute_map = {
-        'source': 'source',  # noqa: E501
         'input': 'input',  # noqa: E501
         'path': 'path',  # noqa: E501
+        'source': 'source',  # noqa: E501
         'is_usable': 'is_usable',  # noqa: E501
         'cause': 'cause',  # noqa: E501
     }
@@ -114,11 +114,15 @@ class BlenderPathCheckResult(ModelNormal):
 
     @classmethod
     @convert_js_args_to_python_args
-    def _from_openapi_data(cls, source, *args, **kwargs):  # noqa: E501
+    def _from_openapi_data(cls, input, path, source, is_usable, cause, *args, **kwargs):  # noqa: E501
         """BlenderPathCheckResult - a model defined in OpenAPI
 
         Args:
+            input (str): The input that was given to find this Blender.
+            path (str): The path that was found.
             source (BlenderPathSource):
+            is_usable (bool): Whether the path is usable or not.
+            cause (str): Description of why this path is (not) usable.
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types
@@ -151,10 +155,6 @@ class BlenderPathCheckResult(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            input (str): The input that was given to find this Blender.. [optional]  # noqa: E501
-            path (str): The path that was found.. [optional]  # noqa: E501
-            is_usable (bool): Whether the path is usable or not.. [optional]  # noqa: E501
-            cause (str): Description of why this path is (not) usable.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -182,7 +182,11 @@ class BlenderPathCheckResult(ModelNormal):
         self._configuration = _configuration
         self._visited_composed_classes = _visited_composed_classes + (self.__class__,)
 
+        self.input = input
+        self.path = path
         self.source = source
+        self.is_usable = is_usable
+        self.cause = cause
         for var_name, var_value in kwargs.items():
             if var_name not in self.attribute_map and \
                         self._configuration is not None and \
@@ -203,11 +207,15 @@ class BlenderPathCheckResult(ModelNormal):
     ])
 
     @convert_js_args_to_python_args
-    def __init__(self, source, *args, **kwargs):  # noqa: E501
+    def __init__(self, input, path, source, is_usable, cause, *args, **kwargs):  # noqa: E501
         """BlenderPathCheckResult - a model defined in OpenAPI
 
         Args:
+            input (str): The input that was given to find this Blender.
+            path (str): The path that was found.
             source (BlenderPathSource):
+            is_usable (bool): Whether the path is usable or not.
+            cause (str): Description of why this path is (not) usable.
 
         Keyword Args:
             _check_type (bool): if True, values for parameters in openapi_types
@@ -240,10 +248,6 @@ class BlenderPathCheckResult(ModelNormal):
                                 Animal class but this time we won't travel
                                 through its discriminator because we passed in
                                 _visited_composed_classes = (Animal,)
-            input (str): The input that was given to find this Blender.. [optional]  # noqa: E501
-            path (str): The path that was found.. [optional]  # noqa: E501
-            is_usable (bool): Whether the path is usable or not.. [optional]  # noqa: E501
-            cause (str): Description of why this path is (not) usable.. [optional]  # noqa: E501
         """
 
         _check_type = kwargs.pop('_check_type', True)
@@ -269,7 +273,11 @@ class BlenderPathCheckResult(ModelNormal):
         self._configuration = _configuration
         self._visited_composed_classes = _visited_composed_classes + (self.__class__,)
 
+        self.input = input
+        self.path = path
         self.source = source
+        self.is_usable = is_usable
+        self.cause = cause
         for var_name, var_value in kwargs.items():
             if var_name not in self.attribute_map and \
                         self._configuration is not None and \
