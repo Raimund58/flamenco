@@ -1682,6 +1682,7 @@ components:
         - completed
         - failed
         - paused
+        - pause-requested
         - queued
         - cancel-requested
         - requeueing
