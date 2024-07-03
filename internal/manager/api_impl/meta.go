@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v4"
+	"github.com/rs/zerolog"
 	"projects.blender.org/studio/flamenco/internal/appinfo"
 	"projects.blender.org/studio/flamenco/internal/find_blender"
 	"projects.blender.org/studio/flamenco/internal/manager/config"
@@ -266,9 +267,9 @@ func (f *Flamenco) SaveSetupAssistantConfig(e echo.Context) error {
 	logger = logger.With().Interface("config", setupAssistantCfg).Logger()
 
 	if setupAssistantCfg.StorageLocation == "" ||
-		isBlenderPathCheckResultIncomplete(setupAssistantCfg.BlenderExecutable) {
-		logger.Warn().Msg("setup assistant: configuration is invalid or incomplete, unable to accept")
-		return sendAPIError(e, http.StatusBadRequest, "configuration is invalid or incomplete")
+		isBlenderPathCheckResultIncomplete(setupAssistantCfg.BlenderExecutable, logger) {
+		logger.Warn().Msg("setup assistant: configuration is incomplete, unable to accept")
+		return sendAPIError(e, http.StatusBadRequest, "configuration is incomplete")
 	}
 
 	conf := f.config.Get()
@@ -336,7 +337,7 @@ func commandNeedsQuoting(cmd string) bool {
 	return strings.ContainsAny(cmd, "\n\t;()")
 }
 
-func isBlenderPathCheckResultIncomplete(checkResult api.BlenderPathCheckResult) bool {
+func isBlenderPathCheckResultIncomplete(checkResult api.BlenderPathCheckResult, logger zerolog.Logger) bool {
 	switch checkResult.Source {
 	case api.BlenderPathSourceDefault:
 		if !checkResult.IsUsable {
@@ -357,5 +358,7 @@ func isBlenderPathCheckResultIncomplete(checkResult api.BlenderPathCheckResult) 
 		}
 		return false
 	}
+
+	logger.Warn().Msg("received an unexpected blender path source")
 	return true
 }
