@@ -2,6 +2,7 @@
 
 const JOB_TYPE = {
     label: "Single-frame Blender Render",
+    description: "Render a single frame using tiling, merge the tiles afterwards",
     settings: [
         // Settings for artists to determine:
         { key: "frame", type: "int32", required: true, eval: "C.scene.frame_current",
