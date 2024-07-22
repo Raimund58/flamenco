@@ -123,17 +123,10 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
     log = _log.getChild(bl_idname)
 
     @classmethod
-    def description(cls, context: bpy.types.Context, properties) -> str:
-        tip_text = cls.bl_description
-        job_type = job_types.active_job_type(context.scene)
-        if job_type is not None: 
-            return tip_text
-        return tip_text + "\nA job type must be selected first"
-    
-    @classmethod
     def poll(cls, context: bpy.types.Context) -> bool:
         # Only allow submission when there is a job type selected.
         job_type = job_types.active_job_type(context.scene)
+        cls.poll_message_set("A job type must be selected first")
         return job_type is not None
 
     def execute(self, context: bpy.types.Context) -> set[str]:
