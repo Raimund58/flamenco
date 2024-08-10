@@ -34,16 +34,6 @@
             <span @click="copyElementText" class="click-to-copy">{{ jobData.id }}</span>
           </dd>
 
-          <template v-if="workerTag">
-            <!-- TODO: fetch tag name and show that instead, and allow editing of the tag. -->
-            <dt class="field-name" title="Worker Tag">Tag</dt>
-            <dd :title="workerTag.description">
-              <span @click="copyElementData" class="click-to-copy" :data-clipboard="workerTag.id">{{
-                workerTag.name
-              }}</span>
-            </dd>
-          </template>
-
           <dt class="field-name" title="Name">Name</dt>
           <dd>{{ jobData.name }}</dd>
 
@@ -52,8 +42,14 @@
             {{ jobData.status }}
           </dd>
 
-          <dt class="field-type" title="Type">Type</dt>
+          <dt class="field-type" title="Job Type">Job Type</dt>
           <dd>{{ jobType ? jobType.label : jobData.type }}</dd>
+
+          <dt class="field-worker-tag" title="Worker Tag">Worker Tag</dt>
+          <dd v-if="workerTag" :title="workerTag.description">
+            {{ workerTag.name }}
+          </dd>
+          <dd v-else class="no-worker-tag">All Workers</dd>
 
           <dt class="field-priority" title="Priority">Priority</dt>
           <dd>
@@ -288,5 +284,9 @@ export default {
 .field-status-label {
   color: var(--indicator-color);
   font-weight: bold;
+}
+
+dd.no-worker-tag {
+  color: var(--color-text-muted);
 }
 </style>
