@@ -153,6 +153,7 @@ scene = bpy.context.scene
 render = scene.render
 render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'
 render.use_compositing = False
+render.use_stamp = False
 overscan = 16
 
 render.border_min_x = max(${border[0]} - overscan, 0) / ${settings.resolution_x}
@@ -189,6 +190,7 @@ render.resolution_x = ${settings.resolution_x}
 render.resolution_y = ${settings.resolution_y}
 bpy.context.scene.use_nodes = True
 render.use_compositing = True
+render.use_stamp = True
 node_tree = bpy.context.scene.node_tree
 overscan = 16
 
