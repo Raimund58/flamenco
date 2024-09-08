@@ -235,7 +235,7 @@
               >"
             </dd>
             <dd v-if="selectedBlender.source == 'default'">
-              You have choosen to skip adding a blender path.
+              You have chosen to skip adding a blender path.
             </dd>
           </dl>
         </div>
