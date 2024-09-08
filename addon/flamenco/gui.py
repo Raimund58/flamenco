@@ -22,7 +22,7 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
     bl_space_type = "PROPERTIES"
     bl_region_type = "WINDOW"
     bl_context = "output"
-    bl_label = "Flamenco 3"
+    bl_label = "Flamenco"
 
     # A temporary job can be constructed so that dynamic, read-only properties can be evaluated.
     # This is only scoped to a single draw() call.
@@ -42,6 +42,9 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
         col = layout.column(align=True)
         col.prop(context.scene, "flamenco_job_name", text="Job Name")
         col.prop(context.scene, "flamenco_job_priority", text="Priority")
+        col.prop(
+            context.scene, "flamenco_job_submit_as_paused", text="Submit as Paused"
+        )
 
         # Refreshables:
         col = layout.column(align=True)
@@ -50,7 +53,7 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
         )
         if not job_types.are_job_types_available():
             return
-        col.prop(context.scene, "flamenco_worker_tag", text="Tag")
+        col.prop(context.scene, "flamenco_worker_tag", text="Worker Tag")
 
         # Job properties:
         job_col = layout.column(align=True)

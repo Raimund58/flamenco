@@ -3,7 +3,7 @@
 # <pep8 compliant>
 
 bl_info = {
-    "name": "Flamenco 3",
+    "name": "Flamenco",
     "author": "Sybren A. Stüvel",
     "version": (3, 6),
     "blender": (3, 1, 0),
@@ -154,6 +154,12 @@ def register() -> None:
         default=50,
         min=0,
         max=100,
+    )
+
+    bpy.types.Scene.flamenco_job_submit_as_paused = bpy.props.BoolProperty(
+        name="Flamenco Job Submit as Paused",
+        description="Whether the job is paused initially; Checked sets the job to `paused`, and Unchecked sets the job to `queued`",
+        default=False,
     )
 
     preferences.register()
