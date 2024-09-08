@@ -114,7 +114,7 @@
 
         <p v-else>Choose how a Worker should invoke the Blender command when performing a task:</p>
 
-        <fieldset v-if="autoFoundBlenders.length >= 1">
+        <fieldset>
           <label v-if="autoFoundBlenderPathEnvvar" for="blender-path_envvar">
             <div>
               <input
@@ -183,37 +183,6 @@
                 }"
                 type="text"
                 placeholder="Path to Blender" />
-              <p v-if="isBlenderExeChecking" class="is-in-progress">Checking...</p>
-              <p
-                v-if="blenderExeCheckResult != null && !blenderExeCheckResult.is_usable"
-                class="check-failed">
-                {{ blenderExeCheckResult.cause }}
-              </p>
-            </div>
-          </label>
-        </fieldset>
-
-        <fieldset v-if="autoFoundBlenders.length === 0">
-          <label for="blender-input_path">
-            <div>
-              <input
-                type="radio"
-                v-model="selectedBlender"
-                name="blender"
-                :value="blenderFromInputPath"
-                id="blender-input_path" />
-              {{ sourceLabels['input_path'] }}
-            </div>
-            <div>
-              <input
-                v-model="customBlenderExe"
-                @keyup.enter="nextStepAfterCheckBlenderExePath"
-                :class="{
-                  'is-invalid': blenderExeCheckResult != null && !blenderExeCheckResult.is_usable,
-                }"
-                type="text"
-                placeholder="Path to Blender executable" />
-
               <p v-if="isBlenderExeChecking" class="is-in-progress">Checking...</p>
               <p
                 v-if="blenderExeCheckResult != null && !blenderExeCheckResult.is_usable"
