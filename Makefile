@@ -147,10 +147,8 @@ swagger-ui:
 	@echo
 	@echo 'Now update pkg/api/static/swagger-ui/index.html to have url: "/api/openapi3.json",'
 
-test:
-# Ensure the web-static directory exists, so that `web/web_app.go` can embed something.
-	mkdir -p ${WEB_STATIC}
-	go test -short -failfast ./...
+test: buildtool
+	"${BUILDTOOL_PATH}" test
 
 clean:
 	@go clean -i -x

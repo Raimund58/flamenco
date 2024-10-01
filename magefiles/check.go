@@ -19,7 +19,11 @@ import (
 )
 
 func Check(ctx context.Context) {
-	mg.CtxDeps(ctx, Govulncheck, Staticcheck, Vet)
+	mg.CtxDeps(ctx, Test, Govulncheck, Staticcheck, Vet)
+}
+
+func Test(ctx context.Context) error {
+	return sh.RunV(mg.GoCmd(), "test", "-short", "-failfast", "./...")
 }
 
 // Check for known vulnerabilities.
