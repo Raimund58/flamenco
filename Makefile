@@ -213,6 +213,7 @@ update-version:
 		addon/flamenco/__init__.py \
 		addon/flamenco/manager \
 		addon/flamenco/manager_README.md \
+		magefiles/version.go \
 		web/app/src/manager-api \
 		web/project-website/data/flamenco.yaml
 	@echo 'git tag -a -m "Tagged version ${VERSION}" v${VERSION}'
