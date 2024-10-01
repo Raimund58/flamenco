@@ -38,7 +38,7 @@ func (r *Runner) Run(cmd string, args ...string) {
 		if err := r.ctx.Err(); err != nil {
 			return err
 		}
-		return sh.Run(cmd, args...)
+		return sh.RunV(cmd, args...)
 	})
 }
 

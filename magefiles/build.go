@@ -55,10 +55,15 @@ func WebappStatic() error {
 		return err
 	}
 
+	env := map[string]string{
+		"MSYS2_ARG_CONV_EXCL": "*",
+	}
+
 	// When changing the base URL, also update the line
 	// e.GET("/app/*", echo.WrapHandler(webAppHandler))
 	// in `cmd/flamenco-manager/main.go`
-	err := sh.Run("yarn",
+	err := sh.RunWithV(env,
+		"yarn",
 		"--cwd", "web/app",
 		"build",
 		"--outDir", "../static",
@@ -87,7 +92,7 @@ func build(exePackage string) error {
 	args := []string{"build", "-v"}
 	args = append(args, flags...)
 	args = append(args, exePackage)
-	return sh.Run(mg.GoCmd(), args...)
+	return sh.RunV(mg.GoCmd(), args...)
 }
 
 func buildFlags() ([]string, error) {

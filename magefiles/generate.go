@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -41,7 +42,6 @@ func GeneratePy() error {
 	sh.Rm("addon/flamenco/manager")
 
 	// See https://openapi-generator.tech/docs/generators/python for the options.
-
 	err := sh.Run("java",
 		"-jar", "addon/openapi-generator-cli.jar",
 		"generate",
@@ -49,10 +49,10 @@ func GeneratePy() error {
 		"-g", "python",
 		"-o", "addon/",
 		"--package-name", "flamenco.manager",
-		"--http-user-agent", fmt.Sprintf("Flamenco/%s / (Blender add-on)", version),
+		"--http-user-agent", fmt.Sprintf("Flamenco/%s (Blender add-on)", version),
 		"-p", "generateSourceCodeOnly=true",
 		"-p", "projectName=Flamenco",
-		"-p", fmt.Sprintf("packageVersion=\"%s\"", version))
+		"-p", fmt.Sprintf("packageVersion=%s", version))
 	if err != nil {
 		return err
 	}
@@ -64,16 +64,19 @@ func GeneratePy() error {
 	// The generators always produce UNIX line-ends. This creates false file
 	// modifications with Git. Convert them to DOS line-ends to avoid this.
 	if runtime.GOOS == "windows" {
-		// TODO: Go'ify this:
-		// git status --porcelain | grep '^ M addon/flamenco/manager' | cut -d' ' -f3 | xargs unix2dos --keepdate
+		unix2dosModifiedFiles("addon/flamenco/manager")
 	}
 
 	return nil
 }
 
 func GenerateJS() error {
-	sh.Rm("web/app/src/manager-api")
-	sh.Rm("web/_tmp-manager-api-javascript")
+	const (
+		jsOutDir  = "web/app/src/manager-api"
+		jsTempDir = "web/_tmp-manager-api-javascript"
+	)
+	sh.Rm(jsOutDir)
+	sh.Rm(jsTempDir)
 
 	// See https://openapi-generator.tech/docs/generators/javascript for the options.
 	// Version '0.0.0' is used as NPM doesn't like Git hashes as versions.
@@ -81,12 +84,12 @@ func GenerateJS() error {
 	// -p modelPropertyNaming=original is needed because otherwise the generator will
 	// use original naming internally, but generate docs with camelCase, and then
 	// things don't work properly.
-	return sh.Run("java",
+	err := sh.Run("java",
 		"-jar", "addon/openapi-generator-cli.jar",
 		"generate",
 		"-i", "pkg/api/flamenco-openapi.yaml",
 		"-g", "javascript",
-		"-o", "web/_tmp-manager-api-javascript",
+		"-o", jsTempDir,
 		"--http-user-agent", fmt.Sprintf("Flamenco/%s / webbrowser", version),
 		"-p", "projectName=flamenco-manager",
 		"-p", "projectVersion=0.0.0",
@@ -94,6 +97,21 @@ func GenerateJS() error {
 		"-p", "disallowAdditionalPropertiesIfNotPresent=false",
 		"-p", "usePromises=true",
 		"-p", "moduleName=flamencoManager")
+	if err != nil {
+		return err
+	}
+
+	// Cherry-pick the generated sources, and remove everything else.
+	if err := os.Rename(filepath.Join(jsTempDir, "src"), jsOutDir); err != nil {
+		return err
+	}
+	sh.Rm(jsTempDir)
+
+	if runtime.GOOS == "windows" {
+		unix2dosModifiedFiles(jsOutDir)
+	}
+
+	return nil
 }
 
 // unix2dosModifiedFiles changes line ends in files Git considers modified that match the given pattern.
