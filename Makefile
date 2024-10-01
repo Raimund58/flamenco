@@ -89,12 +89,6 @@ db-migrate-down:
 	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite down
 .PHONY: db-migrate-status db-migrate-up db-migrate-down
 
-flamenco-addon.zip: addon-packer
-	./addon-packer -filename ./flamenco-addon.zip
-
-addon-packer: cmd/addon-packer/addon-packer.go
-	go build -v ${BUILD_FLAGS} ${PKG}/cmd/addon-packer
-
 webapp:
 	yarn --cwd web/app install
 
