@@ -21,7 +21,7 @@ require (
 	github.com/labstack/echo/v4 v4.9.1
 	github.com/magefile/mage v1.15.0
 	github.com/mattn/go-colorable v0.1.12
-	github.com/pkg/browser v0.0.0-20210911075715-681adbf594b8
+	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
 	github.com/pressly/goose/v3 v3.15.1
 	github.com/rs/zerolog v1.26.1
 	github.com/stretchr/testify v1.8.4
@@ -83,3 +83,7 @@ require (
 	modernc.org/strutil v1.2.0 // indirect
 	modernc.org/token v1.1.0 // indirect
 )
+
+// Replace staticcheck release with a specific revision of their `main` branch,
+// so that it includes my PR https://github.com/dominikh/go-tools/pull/1597
+replace honnef.co/go/tools v0.5.1 => honnef.co/go/tools v0.0.0-20240920144234-9f4b51e3ab5a
