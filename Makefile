@@ -54,11 +54,10 @@ with-deps:
 	go install github.com/golang/mock/mockgen@v1.6.0
 	$(MAKE) application
 
-vet:
-	go vet ./...
-	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+vet: buildtool
+	"${BUILDTOOL_PATH}" vet
 
-application: webapp flamenco-manager flamenco-worker
+application: flamenco-manager flamenco-worker
 
 flamenco-manager: buildtool
 	"${BUILDTOOL_PATH}" flamencoManager
@@ -88,9 +87,6 @@ db-migrate-up:
 db-migrate-down:
 	goose -dir ./internal/manager/persistence/migrations/ sqlite3 flamenco-manager.sqlite down
 .PHONY: db-migrate-status db-migrate-up db-migrate-down
-
-webapp:
-	yarn --cwd web/app install
 
 webapp-static: buildtool
 	"${BUILDTOOL_PATH}" webappStatic
