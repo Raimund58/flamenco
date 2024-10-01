@@ -4,35 +4,38 @@ package persistence
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/rs/zerolog/log"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 type Worker struct {
 	Model
-	DeletedAt gorm.DeletedAt `gorm:"index"`
+	DeletedAt sql.NullTime
 
-	UUID   string `gorm:"type:char(36);default:'';unique;index"`
-	Secret string `gorm:"type:varchar(255);default:''"`
-	Name   string `gorm:"type:varchar(64);default:''"`
+	UUID   string
+	Secret string
+	Name   string
 
-	Address    string           `gorm:"type:varchar(39);default:'';index"` // 39 = max length of IPv6 address.
-	Platform   string           `gorm:"type:varchar(16);default:''"`
-	Software   string           `gorm:"type:varchar(32);default:''"`
-	Status     api.WorkerStatus `gorm:"type:varchar(16);default:''"`
-	LastSeenAt time.Time        `gorm:"index"` // Should contain UTC timestamps.
-	CanRestart bool             `gorm:"type:smallint;default:false"`
+	Address    string // 39 = max length of IPv6 address.
+	Platform   string
+	Software   string
+	Status     api.WorkerStatus
+	LastSeenAt time.Time // Should contain UTC timestamps.
+	CanRestart bool
 
-	StatusRequested   api.WorkerStatus `gorm:"type:varchar(16);default:''"`
-	LazyStatusRequest bool             `gorm:"type:smallint;default:false"`
+	StatusRequested   api.WorkerStatus
+	LazyStatusRequest bool
 
-	SupportedTaskTypes string `gorm:"type:varchar(255);default:''"` // comma-separated list of task types.
+	SupportedTaskTypes string // comma-separated list of task types.
 
-	Tags []*WorkerTag `gorm:"many2many:worker_tag_membership;constraint:OnDelete:CASCADE"`
+	Tags []*WorkerTag
 }
 
 func (w *Worker) Identifier() string {
@@ -65,102 +68,198 @@ func (w *Worker) StatusChangeClear() {
 }
 
 func (db *DB) CreateWorker(ctx context.Context, w *Worker) error {
-	if err := db.gormDB.WithContext(ctx).Create(w).Error; err != nil {
+	queries := db.queries()
+
+	now := db.nowNullable().Time
+	workerID, err := queries.CreateWorker(ctx, sqlc.CreateWorkerParams{
+		CreatedAt: now,
+		UUID:      w.UUID,
+		Secret:    w.Secret,
+		Name:      w.Name,
+		Address:   w.Address,
+		Platform:  w.Platform,
+		Software:  w.Software,
+		Status:    string(w.Status),
+		LastSeenAt: sql.NullTime{
+			Time:  w.LastSeenAt.UTC(),
+			Valid: !w.LastSeenAt.IsZero(),
+		},
+		StatusRequested:    string(w.StatusRequested),
+		LazyStatusRequest:  w.LazyStatusRequest,
+		SupportedTaskTypes: w.SupportedTaskTypes,
+		DeletedAt:          sql.NullTime(w.DeletedAt),
+		CanRestart:         w.CanRestart,
+	})
+	if err != nil {
 		return fmt.Errorf("creating new worker: %w", err)
 	}
+
+	w.ID = uint(workerID)
+	w.CreatedAt = now
+
+	// TODO: remove the create-with-tags functionality to a higher-level function.
+	// This code is just here to make this function work like the GORM code did.
+	for _, tag := range w.Tags {
+		err := queries.WorkerAddTagMembership(ctx, sqlc.WorkerAddTagMembershipParams{
+			WorkerTagID: int64(tag.ID),
+			WorkerID:    workerID,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
 func (db *DB) FetchWorker(ctx context.Context, uuid string) (*Worker, error) {
-	w := Worker{}
-	tx := db.gormDB.WithContext(ctx).
-		Preload("Tags").
-		Find(&w, "uuid = ?", uuid).
-		Limit(1)
-	if tx.Error != nil {
-		return nil, workerError(tx.Error, "fetching worker")
+	queries := db.queries()
+
+	worker, err := queries.FetchWorker(ctx, uuid)
+	if err != nil {
+		return nil, workerError(err, "fetching worker %s", uuid)
 	}
-	if w.ID == 0 {
-		return nil, ErrWorkerNotFound
+
+	// TODO: remove this code, and let the caller fetch the tags when interested in them.
+	workerTags, err := queries.FetchTagsOfWorker(ctx, uuid)
+	if err != nil {
+		return nil, workerTagError(err, "fetching tags of worker %s", uuid)
 	}
-	return &w, nil
+
+	convertedWorker := convertSqlcWorker(worker)
+	convertedWorker.Tags = make([]*WorkerTag, len(workerTags))
+	for index := range workerTags {
+		convertedWorker.Tags[index] = convertSqlcWorkerTag(workerTags[index])
+	}
+
+	return convertedWorker, nil
 }
 
 func (db *DB) DeleteWorker(ctx context.Context, uuid string) error {
-	tx := db.gormDB.WithContext(ctx).
-		Where("uuid = ?", uuid).
-		Delete(&Worker{})
-	if tx.Error != nil {
-		return workerError(tx.Error, "deleting worker")
+	// As a safety measure, refuse to delete unless foreign key constraints are active.
+	fkEnabled, err := db.areForeignKeysEnabled(ctx)
+	switch {
+	case err != nil:
+		return err
+	case !fkEnabled:
+		return ErrDeletingWithoutFK
 	}
-	if tx.RowsAffected == 0 {
+
+	queries := db.queries()
+
+	rowsAffected, err := queries.SoftDeleteWorker(ctx, sqlc.SoftDeleteWorkerParams{
+		DeletedAt: db.nowNullable(),
+		UUID:      uuid,
+	})
+	if err != nil {
+		return workerError(err, "deleting worker")
+	}
+	if rowsAffected == 0 {
 		return ErrWorkerNotFound
 	}
 	return nil
 }
 
 func (db *DB) FetchWorkers(ctx context.Context) ([]*Worker, error) {
-	workers := make([]*Worker, 0)
-	tx := db.gormDB.WithContext(ctx).Model(&Worker{}).Scan(&workers)
-	if tx.Error != nil {
-		return nil, workerError(tx.Error, "fetching all workers")
+	queries := db.queries()
+
+	workers, err := queries.FetchWorkers(ctx)
+	if err != nil {
+		return nil, workerError(err, "fetching all workers")
 	}
-	return workers, nil
+
+	gormWorkers := make([]*Worker, len(workers))
+	for idx := range workers {
+		gormWorkers[idx] = convertSqlcWorker(workers[idx].Worker)
+	}
+	return gormWorkers, nil
 }
 
 // FetchWorkerTask returns the most recent task assigned to the given Worker.
 func (db *DB) FetchWorkerTask(ctx context.Context, worker *Worker) (*Task, error) {
-	task := Task{}
+	queries := db.queries()
 
-	// See if there is a task assigned to this worker in the same way that the
-	// task scheduler does.
-	query := db.gormDB.WithContext(ctx)
-	query = taskAssignedAndRunnableQuery(query, worker)
-	tx := query.
-		Order("tasks.updated_at").
-		Preload("Job").
-		Find(&task)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "fetching task assigned to Worker %s", worker.UUID)
-	}
-	if task.ID != 0 {
-		// Found a task!
-		return &task, nil
-	}
+	// Convert the WorkerID to a NullInt64. As task.worker_id can be NULL, this is
+	// what sqlc expects us to pass in.
+	workerID := sql.NullInt64{Int64: int64(worker.ID), Valid: true}
 
-	// If not found, just find the last-modified task associated with this Worker.
-	tx = db.gormDB.WithContext(ctx).
-		Where("worker_id = ?", worker.ID).
-		Order("tasks.updated_at DESC").
-		Preload("Job").
-		Find(&task)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "fetching task assigned to Worker %s", worker.UUID)
-	}
-	if task.ID == 0 {
+	row, err := queries.FetchWorkerTask(ctx, sqlc.FetchWorkerTaskParams{
+		TaskStatusActive: string(api.TaskStatusActive),
+		JobStatusActive:  string(api.JobStatusActive),
+		WorkerID:         workerID,
+	})
+
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
 		return nil, nil
+	case err != nil:
+		return nil, taskError(err, "fetching task assigned to Worker %s", worker.UUID)
 	}
 
-	return &task, nil
+	// Found a task!
+	if row.Job.ID == 0 {
+		panic(fmt.Sprintf("task found but with no job: %#v", row))
+	}
+	if row.Task.ID == 0 {
+		panic(fmt.Sprintf("task found but with zero ID: %#v", row))
+	}
+
+	// Convert the task & job to gorm data types.
+	gormTask, err := convertSqlcTask(row.Task, row.Job.UUID, worker.UUID)
+	if err != nil {
+		return nil, err
+	}
+	gormJob, err := convertSqlcJob(row.Job)
+	if err != nil {
+		return nil, err
+	}
+	gormTask.Job = &gormJob
+	gormTask.Worker = worker
+
+	return gormTask, nil
 }
 
 func (db *DB) SaveWorkerStatus(ctx context.Context, w *Worker) error {
-	err := db.gormDB.WithContext(ctx).
-		Model(w).
-		Select("status", "status_requested", "lazy_status_request").
-		Updates(Worker{
-			Status:            w.Status,
-			StatusRequested:   w.StatusRequested,
-			LazyStatusRequest: w.LazyStatusRequest,
-		}).Error
+	queries := db.queries()
+
+	err := queries.SaveWorkerStatus(ctx, sqlc.SaveWorkerStatusParams{
+		UpdatedAt:         db.nowNullable(),
+		Status:            string(w.Status),
+		StatusRequested:   string(w.StatusRequested),
+		LazyStatusRequest: w.LazyStatusRequest,
+		ID:                int64(w.ID),
+	})
 	if err != nil {
-		return fmt.Errorf("saving worker: %w", err)
+		return fmt.Errorf("saving worker status: %w", err)
 	}
 	return nil
 }
 
 func (db *DB) SaveWorker(ctx context.Context, w *Worker) error {
-	if err := db.gormDB.WithContext(ctx).Save(w).Error; err != nil {
+	// TODO: remove this code, and just let the caller call CreateWorker() directly.
+	if w.ID == 0 {
+		return db.CreateWorker(ctx, w)
+	}
+
+	queries := db.queries()
+
+	err := queries.SaveWorker(ctx, sqlc.SaveWorkerParams{
+		UpdatedAt:          db.nowNullable(),
+		UUID:               w.UUID,
+		Secret:             w.Secret,
+		Name:               w.Name,
+		Address:            w.Address,
+		Platform:           w.Platform,
+		Software:           w.Software,
+		Status:             string(w.Status),
+		LastSeenAt:         sql.NullTime{Time: w.LastSeenAt, Valid: !w.LastSeenAt.IsZero()},
+		StatusRequested:    string(w.StatusRequested),
+		LazyStatusRequest:  w.LazyStatusRequest,
+		SupportedTaskTypes: w.SupportedTaskTypes,
+		CanRestart:         w.CanRestart,
+		ID:                 int64(w.ID),
+	})
+	if err != nil {
 		return fmt.Errorf("saving worker: %w", err)
 	}
 	return nil
@@ -168,11 +267,83 @@ func (db *DB) SaveWorker(ctx context.Context, w *Worker) error {
 
 // WorkerSeen marks the worker as 'seen' by this Manager. This is used for timeout detection.
 func (db *DB) WorkerSeen(ctx context.Context, w *Worker) error {
-	tx := db.gormDB.WithContext(ctx).
-		Model(w).
-		Updates(Worker{LastSeenAt: db.gormDB.NowFunc()})
-	if err := tx.Error; err != nil {
+	queries := db.queries()
+
+	now := db.nowNullable()
+	err := queries.WorkerSeen(ctx, sqlc.WorkerSeenParams{
+		UpdatedAt:  now,
+		LastSeenAt: now,
+		ID:         int64(w.ID),
+	})
+	if err != nil {
 		return workerError(err, "saving worker 'last seen at'")
 	}
 	return nil
+}
+
+// WorkerStatusCount is a mapping from job status to the number of jobs in that status.
+type WorkerStatusCount map[api.WorkerStatus]int
+
+func (db *DB) SummarizeWorkerStatuses(ctx context.Context) (WorkerStatusCount, error) {
+	logger := log.Ctx(ctx)
+	logger.Debug().Msg("database: summarizing worker statuses")
+
+	queries := db.queries()
+
+	rows, err := queries.SummarizeWorkerStatuses(ctx)
+	if err != nil {
+		return nil, workerError(err, "summarizing worker statuses")
+	}
+
+	statusCounts := make(WorkerStatusCount)
+	for _, row := range rows {
+		statusCounts[api.WorkerStatus(row.Status)] = int(row.StatusCount)
+	}
+
+	return statusCounts, nil
+}
+
+// convertSqlcWorker converts a worker from the SQLC-generated model to the model
+// expected by the rest of the code. This is mostly in place to aid in the GORM
+// to SQLC migration. It is intended that eventually the rest of the code will
+// use the same SQLC-generated model.
+func convertSqlcWorker(worker sqlc.Worker) *Worker {
+	return &Worker{
+		Model: Model{
+			ID:        uint(worker.ID),
+			CreatedAt: worker.CreatedAt,
+			UpdatedAt: worker.UpdatedAt.Time,
+		},
+		DeletedAt: worker.DeletedAt,
+
+		UUID:               worker.UUID,
+		Secret:             worker.Secret,
+		Name:               worker.Name,
+		Address:            worker.Address,
+		Platform:           worker.Platform,
+		Software:           worker.Software,
+		Status:             api.WorkerStatus(worker.Status),
+		LastSeenAt:         worker.LastSeenAt.Time,
+		CanRestart:         worker.CanRestart,
+		StatusRequested:    api.WorkerStatus(worker.StatusRequested),
+		LazyStatusRequest:  worker.LazyStatusRequest,
+		SupportedTaskTypes: worker.SupportedTaskTypes,
+	}
+}
+
+// convertSqlcWorkerTag converts a worker tag from the SQLC-generated model to
+// the model expected by the rest of the code. This is mostly in place to aid in
+// the GORM to SQLC migration. It is intended that eventually the rest of the
+// code will use the same SQLC-generated model.
+func convertSqlcWorkerTag(tag sqlc.WorkerTag) *WorkerTag {
+	return &WorkerTag{
+		Model: Model{
+			ID:        uint(tag.ID),
+			CreatedAt: tag.CreatedAt,
+			UpdatedAt: tag.UpdatedAt.Time,
+		},
+		UUID:        tag.UUID,
+		Name:        tag.Name,
+		Description: tag.Description,
+	}
 }

@@ -4,6 +4,7 @@ package persistence
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 	"projects.blender.org/studio/flamenco/internal/uuid"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
@@ -19,18 +21,18 @@ const schedulerTestTimeout = 100 * time.Millisecond
 const schedulerTestTimeoutlong = 5000 * time.Millisecond
 
 func TestNoTasks(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
 
 	task, err := db.ScheduleTask(ctx, &w)
 	assert.Nil(t, task)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 }
 
 func TestOneJobOneTask(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -40,34 +42,27 @@ func TestOneJobOneTask(t *testing.T) {
 	job := constructTestJob(ctx, t, db, atj)
 
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	// Check the returned task.
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NotNil(t, task)
 	assert.Equal(t, job.ID, task.JobID)
-	if task.WorkerID == nil {
-		t.Fatal("no worker assigned to task")
-	}
+	require.NotNil(t, task.WorkerID, "no worker assigned to returned task")
 	assert.Equal(t, w.ID, *task.WorkerID, "task must be assigned to the requesting worker")
 
 	// Check the task in the database.
-	now := db.gormDB.NowFunc()
+	now := db.now()
 	dbTask, err := db.FetchTask(context.Background(), authTask.UUID)
-	assert.NoError(t, err)
-	if dbTask == nil {
-		t.Fatal("task cannot be fetched from database")
-	}
-	if dbTask.WorkerID == nil {
-		t.Fatal("no worker assigned to task")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, dbTask)
+	require.NotNil(t, dbTask.WorkerID, "no worker assigned to task in database")
+
 	assert.Equal(t, w.ID, *dbTask.WorkerID, "task must be assigned to the requesting worker")
 	assert.WithinDuration(t, now, dbTask.LastTouchedAt, time.Second, "task must be 'touched' by the worker after scheduling")
 }
 
 func TestOneJobThreeTasksByPrio(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -84,21 +79,17 @@ func TestOneJobThreeTasksByPrio(t *testing.T) {
 	job := constructTestJob(ctx, t, db, atj)
 
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 
 	assert.Equal(t, job.ID, task.JobID)
-	if task.Job == nil {
-		t.Fatal("task.Job is nil")
-	}
+	assert.NotNil(t, task.Job)
 
 	assert.Equal(t, att2.Name, task.Name, "the high-prio task should have been chosen")
 }
 
 func TestOneJobThreeTasksByDependencies(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -115,16 +106,14 @@ func TestOneJobThreeTasksByDependencies(t *testing.T) {
 	job := constructTestJob(ctx, t, db, atj)
 
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 	assert.Equal(t, job.ID, task.JobID)
 	assert.Equal(t, att1.Name, task.Name, "the first task should have been chosen")
 }
 
 func TestTwoJobsThreeTasks(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -155,19 +144,78 @@ func TestTwoJobsThreeTasks(t *testing.T) {
 	job2 := constructTestJob(ctx, t, db, atj2)
 
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 	assert.Equal(t, job2.ID, task.JobID)
 	assert.Equal(t, att2_3.Name, task.Name, "the 3rd task of the 2nd job should have been chosen")
+}
+
+// TestFanOutFanIn tests one starting task, then multiple tasks that depend on
+// it that can run in parallel (fan-out), then one task that depends on all the
+// parallel tasks (fan-in), and finally one last task that depends on the fan-in
+// task.
+func TestFanOutFanIn(t *testing.T) {
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
+	defer cancel()
+
+	w := linuxWorker(t, db)
+
+	// Single start task.
+	task1 := authorTestTask("1 start", "blender")
+
+	// Fan out.
+	task2_1 := authorTestTask("2.1 parallel", "blender")
+	task2_1.Dependencies = []*job_compilers.AuthoredTask{&task1}
+	task2_2 := authorTestTask("2.2 parallel", "blender")
+	task2_2.Dependencies = []*job_compilers.AuthoredTask{&task1}
+	task2_3 := authorTestTask("2.3 parallel", "blender")
+	task2_3.Dependencies = []*job_compilers.AuthoredTask{&task1}
+
+	// Fan in.
+	task3 := authorTestTask("3 fan-in", "blender")
+	task3.Dependencies = []*job_compilers.AuthoredTask{&task2_1, &task2_2, &task2_3}
+
+	// Final task.
+	task4 := authorTestTask("4 final", "ffmpeg")
+	task4.Dependencies = []*job_compilers.AuthoredTask{&task3}
+
+	// Construct the job, with the tasks not in execution order, to root out
+	// potential issues with the dependency resolution.
+	atj := authorTestJob(
+		"92e75ecf-7d2a-461c-8443-2fbe6a8b559d",
+		"fan-out-fan-in",
+		task4, task3, task2_1, task2_2, task1, task2_3)
+	require.NotNil(t, constructTestJob(ctx, t, db, atj))
+
+	// Check the order in which tasks are handed out.
+	executionOrder := []string{} // Slice of task names.
+	for index := range 6 {
+		task, err := db.ScheduleTask(ctx, &w)
+		require.NoError(t, err)
+		require.NotNil(t, task, "task #%d is nil", index)
+		executionOrder = append(executionOrder, task.Name)
+
+		// Fake that the task has been completed by the worker.
+		task.Status = api.TaskStatusCompleted
+		require.NoError(t, db.SaveTaskStatus(ctx, task))
+	}
+
+	expectedOrder := []string{
+		"1 start",
+		"2.1 parallel",
+		"2.2 parallel",
+		"2.3 parallel",
+		"3 fan-in",
+		"4 final",
+	}
+	assert.Equal(t, expectedOrder, executionOrder)
 }
 
 func TestSomeButNotAllDependenciesCompleted(t *testing.T) {
 	// There was a bug in the task scheduler query, where it would schedule a task
 	// if any of its dependencies was completed (instead of all dependencies).
 	// This test reproduces that problematic scenario.
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	att1 := authorTestTask("1.1 completed task", "blender")
@@ -183,14 +231,14 @@ func TestSomeButNotAllDependenciesCompleted(t *testing.T) {
 
 	w := linuxWorker(t, db)
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	if task != nil {
 		t.Fatalf("there should not be any task assigned, but received %q", task.Name)
 	}
 }
 
 func TestAlreadyAssigned(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -210,23 +258,21 @@ func TestAlreadyAssigned(t *testing.T) {
 	// This should make it get returned by the scheduler, even when there is
 	// another, higher-prio task to be done.
 	dbTask3, err := db.FetchTask(ctx, att3.UUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	dbTask3.WorkerID = &w.ID
 	dbTask3.Status = api.TaskStatusActive
 	err = db.SaveTask(ctx, dbTask3)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 
 	assert.Equal(t, att3.Name, task.Name, "the already-assigned task should have been chosen")
 }
 
 func TestAssignedToOtherWorker(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -245,24 +291,22 @@ func TestAssignedToOtherWorker(t *testing.T) {
 	// Assign the high-prio task to the other worker. Because the task is queued,
 	// it shouldn't matter which worker it's assigned to.
 	dbTask2, err := db.FetchTask(ctx, att2.UUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	dbTask2.WorkerID = &w2.ID
 	dbTask2.Status = api.TaskStatusQueued
 	err = db.SaveTask(ctx, dbTask2)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 
 	assert.Equal(t, att2.Name, task.Name, "the high-prio task should have been chosen")
 	assert.Equal(t, *task.WorkerID, w.ID, "the task should now be assigned to the worker it was scheduled for")
 }
 
 func TestPreviouslyFailed(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -277,22 +321,20 @@ func TestPreviouslyFailed(t *testing.T) {
 
 	// Mimick that this worker already failed the first task.
 	tasks, err := db.FetchTasksOfJob(ctx, job)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	numFailed, err := db.AddWorkerToTaskFailedList(ctx, tasks[0], &w)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.Equal(t, 1, numFailed)
 
 	// This should assign the 2nd task.
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 	assert.Equal(t, att2.Name, task.Name, "the second task should have been chosen")
 }
 
 func TestWorkerTagJobWithTag(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	// Create worker tags:
@@ -341,7 +383,7 @@ func TestWorkerTagJobWithTag(t *testing.T) {
 }
 
 func TestWorkerTagJobWithoutTag(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	// Create worker tag:
@@ -376,7 +418,7 @@ func TestWorkerTagJobWithoutTag(t *testing.T) {
 }
 
 func TestBlocklisted(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, schedulerTestTimeout)
+	ctx, cancel, db := persistenceTestFixtures(schedulerTestTimeout)
 	defer cancel()
 
 	w := linuxWorker(t, db)
@@ -391,14 +433,12 @@ func TestBlocklisted(t *testing.T) {
 
 	// Mimick that this worker was already blocked for 'blender' tasks of this job.
 	err := db.AddWorkerToJobBlocklist(ctx, job, &w, "blender")
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	// This should assign the 2nd task.
 	task, err := db.ScheduleTask(ctx, &w)
-	assert.NoError(t, err)
-	if task == nil {
-		t.Fatal("task is nil")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, task)
 	assert.Equal(t, att2.Name, task.Name, "the second task should have been chosen")
 }
 
@@ -410,21 +450,15 @@ func constructTestJob(
 	ctx context.Context, t *testing.T, db *DB, authoredJob job_compilers.AuthoredJob,
 ) *Job {
 	err := db.StoreAuthoredJob(ctx, authoredJob)
-	if err != nil {
-		t.Fatalf("storing authored job: %v", err)
-	}
+	require.NoError(t, err, "storing authored job")
 
 	dbJob, err := db.FetchJob(ctx, authoredJob.JobID)
-	if err != nil {
-		t.Fatalf("fetching authored job: %v", err)
-	}
+	require.NoError(t, err, "fetching authored job")
 
 	// Queue the job.
 	dbJob.Status = api.JobStatusQueued
 	err = db.SaveJobStatus(ctx, dbJob)
-	if err != nil {
-		t.Fatalf("queueing job: %v", err)
-	}
+	require.NoError(t, err, "queueing job")
 
 	return dbJob
 }
@@ -457,16 +491,11 @@ func authorTestTask(name, taskType string, dependencies ...*job_compilers.Author
 func setTaskStatus(t *testing.T, db *DB, taskUUID string, status api.TaskStatus) {
 	ctx := context.Background()
 	task, err := db.FetchTask(ctx, taskUUID)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
 	task.Status = status
 
-	err = db.SaveTask(ctx, task)
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, db.SaveTask(ctx, task))
 }
 
 func linuxWorker(t *testing.T, db *DB, updaters ...func(worker *Worker)) Worker {
@@ -482,12 +511,7 @@ func linuxWorker(t *testing.T, db *DB, updaters ...func(worker *Worker)) Worker 
 		updater(&w)
 	}
 
-	err := db.gormDB.Save(&w).Error
-	if err != nil {
-		t.Logf("cannot save Linux worker: %v", err)
-		t.FailNow()
-	}
-
+	saveTestWorker(t, db, &w)
 	return w
 }
 
@@ -500,11 +524,31 @@ func windowsWorker(t *testing.T, db *DB) Worker {
 		SupportedTaskTypes: "blender,ffmpeg,file-management,misc",
 	}
 
-	err := db.gormDB.Save(&w).Error
-	if err != nil {
-		t.Logf("cannot save Windows worker: %v", err)
-		t.FailNow()
+	saveTestWorker(t, db, &w)
+	return w
+}
+
+func saveTestWorker(t *testing.T, db *DB, worker *Worker) {
+	params := sqlc.CreateWorkerParams{
+		CreatedAt:          db.now(),
+		UUID:               worker.UUID,
+		Secret:             worker.Secret,
+		Name:               worker.Name,
+		Address:            worker.Address,
+		Platform:           worker.Platform,
+		Software:           worker.Software,
+		Status:             string(worker.Status),
+		LastSeenAt:         sql.NullTime{Time: worker.LastSeenAt, Valid: !worker.LastSeenAt.IsZero()},
+		StatusRequested:    string(worker.StatusRequested),
+		LazyStatusRequest:  worker.LazyStatusRequest,
+		SupportedTaskTypes: worker.SupportedTaskTypes,
+		DeletedAt:          sql.NullTime(worker.DeletedAt),
+		CanRestart:         worker.CanRestart,
 	}
 
-	return w
+	queries := db.queries()
+	id, err := queries.CreateWorker(context.TODO(), params)
+	require.NoError(t, err, "cannot save worker %q", worker.Name)
+
+	worker.ID = uint(id)
 }

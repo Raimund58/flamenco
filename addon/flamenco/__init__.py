@@ -3,16 +3,16 @@
 # <pep8 compliant>
 
 bl_info = {
-    "name": "Flamenco 3",
+    "name": "Flamenco",
     "author": "Sybren A. Stüvel",
-    "version": (3, 5),
+    "version": (3, 6),
     "blender": (3, 1, 0),
     "description": "Flamenco client for Blender.",
     "location": "Output Properties > Flamenco",
     "doc_url": "https://flamenco.blender.org/",
     "category": "System",
     "support": "COMMUNITY",
-    "warning": "This is version 3.5-alpha1 of the add-on, which is not a stable release",
+    "warning": "This is version 3.6-alpha5 of the add-on, which is not a stable release",
 }
 
 from pathlib import Path
@@ -27,6 +27,7 @@ if __is_first_load:
         preferences,
         projects,
         worker_tags,
+        manager_info,
     )
 else:
     import importlib
@@ -38,6 +39,7 @@ else:
     preferences = importlib.reload(preferences)
     projects = importlib.reload(projects)
     worker_tags = importlib.reload(worker_tags)
+    manager_info = importlib.reload(manager_info)
 
 import bpy
 
@@ -154,11 +156,20 @@ def register() -> None:
         max=100,
     )
 
+    bpy.types.Scene.flamenco_job_submit_as_paused = bpy.props.BoolProperty(
+        name="Flamenco Job Submit as Paused",
+        description="Whether the job is paused initially; Checked sets the job to `paused`, and Unchecked sets the job to `queued`",
+        default=False,
+    )
+
     preferences.register()
     worker_tags.register()
     operators.register()
     gui.register()
     job_types.register()
+
+    # Once everything is registered, load the cached manager info from JSON.
+    manager_info.load_into_cache()
 
 
 def unregister() -> None:

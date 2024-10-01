@@ -27,6 +27,7 @@ import (
 	"projects.blender.org/studio/flamenco/internal/manager/api_impl/dummy"
 	"projects.blender.org/studio/flamenco/internal/manager/config"
 	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/farmstatus"
 	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
 	"projects.blender.org/studio/flamenco/internal/manager/job_deleter"
 	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
@@ -55,6 +56,10 @@ const (
 	developmentWebInterfacePort = 8081
 
 	webappEntryPoint = "index.html"
+
+	// dbOpenTimeout is the time the persistence layer gets to open the database.
+	// This includes database migrations, which can take some time to perform.
+	dbOpenTimeout = 1 * time.Minute
 )
 
 type shutdownFunc func()
@@ -143,7 +148,13 @@ func runFlamencoManager() bool {
 		log.Fatal().Err(err).Msg("unable to figure out my own URL")
 	}
 
-	ssdp := makeAutoDiscoverable(urls)
+	// Construct the UPnP/SSDP server.
+	var ssdp *upnp_ssdp.Server
+	if configService.Get().SSDPDiscovery {
+		ssdp = makeAutoDiscoverable(urls)
+	} else {
+		log.Debug().Msg("UPnP/SSDP autodiscovery disabled in configuration")
+	}
 
 	// Construct the services.
 	persist := openDB(*configService)
@@ -174,10 +185,12 @@ func runFlamencoManager() bool {
 	shamanServer := buildShamanServer(configService, isFirstRun)
 	jobDeleter := job_deleter.NewService(persist, localStorage, eventBroker, shamanServer)
 
+	farmStatus := farmstatus.NewService(persist, eventBroker)
+
 	flamenco := api_impl.NewFlamenco(
 		compiler, persist, eventBroker, logStorage, configService,
 		taskStateMachine, shamanServer, timeService, lastRender,
-		localStorage, sleepScheduler, jobDeleter)
+		localStorage, sleepScheduler, jobDeleter, farmStatus)
 
 	e := buildWebService(flamenco, persist, ssdp, socketio, urls, localStorage)
 
@@ -278,6 +291,13 @@ func runFlamencoManager() bool {
 		jobDeleter.Run(mainCtx)
 	}()
 
+	// Run the Farm Status service.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		farmStatus.Run(mainCtx)
+	}()
+
 	// Log the URLs last, hopefully that makes them more visible / encouraging to go to for users.
 	go func() {
 		time.Sleep(100 * time.Millisecond)
@@ -369,7 +389,7 @@ func openDB(configService config.Service) *persistence.DB {
 		log.Fatal().Msg("configure the database in flamenco-manager.yaml")
 	}
 
-	dbCtx, dbCtxCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	dbCtx, dbCtxCancel := context.WithTimeout(context.Background(), dbOpenTimeout)
 	defer dbCtxCancel()
 	persist, err := persistence.OpenDB(dbCtx, dsn)
 	if err != nil {

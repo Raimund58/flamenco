@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	"gorm.io/gorm/clause"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 )
 
 // JobBlock keeps track of which Worker is not allowed to run which task type on which job.
@@ -17,77 +17,73 @@ type JobBlock struct {
 	ID        uint
 	CreatedAt time.Time
 
-	JobID uint `gorm:"default:0;uniqueIndex:job_worker_tasktype"`
-	Job   *Job `gorm:"foreignkey:JobID;references:ID;constraint:OnDelete:CASCADE"`
+	JobID uint
+	Job   *Job
 
-	WorkerID uint    `gorm:"default:0;uniqueIndex:job_worker_tasktype"`
-	Worker   *Worker `gorm:"foreignkey:WorkerID;references:ID;constraint:OnDelete:CASCADE"`
+	WorkerID uint
+	Worker   *Worker
 
-	TaskType string `gorm:"uniqueIndex:job_worker_tasktype"`
+	TaskType string
 }
 
 // AddWorkerToJobBlocklist prevents this Worker of getting any task, of this type, on this job, from the task scheduler.
 func (db *DB) AddWorkerToJobBlocklist(ctx context.Context, job *Job, worker *Worker, taskType string) error {
-	entry := JobBlock{
-		Job:      job,
-		Worker:   worker,
-		TaskType: taskType,
+	if job.ID == 0 {
+		panic("Cannot add worker to job blocklist with zero job ID")
 	}
-	tx := db.gormDB.WithContext(ctx).
-		Clauses(clause.OnConflict{DoNothing: true}).
-		Create(&entry)
-	return tx.Error
+	if worker.ID == 0 {
+		panic("Cannot add worker to job blocklist with zero worker ID")
+	}
+	if taskType == "" {
+		panic("Cannot add worker to job blocklist with empty task type")
+	}
+
+	queries := db.queries()
+
+	return queries.AddWorkerToJobBlocklist(ctx, sqlc.AddWorkerToJobBlocklistParams{
+		CreatedAt: db.nowNullable().Time,
+		JobID:     int64(job.ID),
+		WorkerID:  int64(worker.ID),
+		TaskType:  taskType,
+	})
 }
 
+// FetchJobBlocklist fetches the blocklist for the given job.
+// Workers are fetched too, and embedded in the returned list.
 func (db *DB) FetchJobBlocklist(ctx context.Context, jobUUID string) ([]JobBlock, error) {
-	entries := []JobBlock{}
+	queries := db.queries()
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(JobBlock{}).
-		Joins("inner join jobs on jobs.id = job_blocks.job_id").
-		Joins("Worker").
-		Where("jobs.uuid = ?", jobUUID).
-		Order("Worker.name").
-		Scan(&entries)
-	return entries, tx.Error
+	rows, err := queries.FetchJobBlocklist(ctx, jobUUID)
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]JobBlock, len(rows))
+	for idx, row := range rows {
+		entries[idx].ID = uint(row.JobBlock.ID)
+		entries[idx].CreatedAt = row.JobBlock.CreatedAt
+		entries[idx].TaskType = row.JobBlock.TaskType
+		entries[idx].JobID = uint(row.JobBlock.JobID)
+		entries[idx].WorkerID = uint(row.JobBlock.WorkerID)
+		entries[idx].Worker = convertSqlcWorker(row.Worker)
+	}
+
+	return entries, nil
 }
 
 // ClearJobBlocklist removes the entire blocklist of this job.
 func (db *DB) ClearJobBlocklist(ctx context.Context, job *Job) error {
-	tx := db.gormDB.WithContext(ctx).
-		Where("job_id = ?", job.ID).
-		Delete(JobBlock{})
-	return tx.Error
+	queries := db.queries()
+	return queries.ClearJobBlocklist(ctx, job.UUID)
 }
 
 func (db *DB) RemoveFromJobBlocklist(ctx context.Context, jobUUID, workerUUID, taskType string) error {
-	// Find the job ID.
-	job := Job{}
-	tx := db.gormDB.WithContext(ctx).
-		Select("id").
-		Where("uuid = ?", jobUUID).
-		Find(&job)
-	if tx.Error != nil {
-		return jobError(tx.Error, "fetching job with uuid=%q", jobUUID)
-	}
-
-	// Find the worker ID.
-	worker := Worker{}
-	tx = db.gormDB.WithContext(ctx).
-		Select("id").
-		Where("uuid = ?", workerUUID).
-		Find(&worker)
-	if tx.Error != nil {
-		return workerError(tx.Error, "fetching worker with uuid=%q", workerUUID)
-	}
-
-	// Remove the blocklist entry.
-	tx = db.gormDB.WithContext(ctx).
-		Where("job_id = ?", job.ID).
-		Where("worker_id = ?", worker.ID).
-		Where("task_type = ?", taskType).
-		Delete(JobBlock{})
-	return tx.Error
+	queries := db.queries()
+	return queries.RemoveFromJobBlocklist(ctx, sqlc.RemoveFromJobBlocklistParams{
+		JobUUID:    jobUUID,
+		WorkerUUID: workerUUID,
+		TaskType:   taskType,
+	})
 }
 
 // WorkersLeftToRun returns a set of worker UUIDs that can run tasks of the given type on the given job.
@@ -95,42 +91,33 @@ func (db *DB) RemoveFromJobBlocklist(ctx context.Context, jobUUID, workerUUID, t
 // NOTE: this does NOT consider the task failure list, which blocks individual
 // workers from individual tasks. This is ONLY concerning the job blocklist.
 func (db *DB) WorkersLeftToRun(ctx context.Context, job *Job, taskType string) (map[string]bool, error) {
-	// Find the IDs of the workers blocked on this job + tasktype combo.
-	blockedWorkers := db.gormDB.
-		Table("workers as blocked_workers").
-		Select("blocked_workers.id").
-		Joins("inner join job_blocks JB on blocked_workers.id = JB.worker_id").
-		Where("JB.job_id = ?", job.ID).
-		Where("JB.task_type = ?", taskType)
+	queries := db.queries()
 
-	query := db.gormDB.WithContext(ctx).
-		Model(&Worker{}).
-		Select("uuid").
-		Where("id not in (?)", blockedWorkers)
-
+	var (
+		workerUUIDs []string
+		err         error
+	)
 	if job.WorkerTagID == nil {
-		// Count all workers, so no extra restrictions are necessary.
+		workerUUIDs, err = queries.WorkersLeftToRun(ctx, sqlc.WorkersLeftToRunParams{
+			JobID:    int64(job.ID),
+			TaskType: taskType,
+		})
 	} else {
-		// Only count workers in the job's tag.
-		jobTag := db.gormDB.
-			Table("worker_tag_membership").
-			Select("worker_id").
-			Where("worker_tag_id = ?", *job.WorkerTagID)
-		query = query.
-			Where("id in (?)", jobTag)
+		workerUUIDs, err = queries.WorkersLeftToRunWithWorkerTag(ctx,
+			sqlc.WorkersLeftToRunWithWorkerTagParams{
+				JobID:       int64(job.ID),
+				TaskType:    taskType,
+				WorkerTagID: int64(*job.WorkerTagID),
+			})
+	}
+	if err != nil {
+		return nil, err
 	}
 
-	// Find the workers NOT blocked.
-	workers := []*Worker{}
-	tx := query.Scan(&workers)
-	if tx.Error != nil {
-		return nil, tx.Error
-	}
-
-	// From the list of workers, construct the map of UUIDs.
+	// Construct a map of UUIDs.
 	uuidMap := map[string]bool{}
-	for _, worker := range workers {
-		uuidMap[worker.UUID] = true
+	for _, uuid := range workerUUIDs {
+		uuidMap[uuid] = true
 	}
 
 	return uuidMap, nil
@@ -140,17 +127,16 @@ func (db *DB) WorkersLeftToRun(ctx context.Context, job *Job, taskType string) (
 func (db *DB) CountTaskFailuresOfWorker(ctx context.Context, job *Job, worker *Worker, taskType string) (int, error) {
 	var numFailures int64
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(&TaskFailure{}).
-		Joins("inner join tasks T on task_failures.task_id = T.id").
-		Where("task_failures.worker_id = ?", worker.ID).
-		Where("T.job_id = ?", job.ID).
-		Where("T.type = ?", taskType).
-		Count(&numFailures)
+	queries := db.queries()
+	numFailures, err := queries.CountTaskFailuresOfWorker(ctx, sqlc.CountTaskFailuresOfWorkerParams{
+		JobID:    int64(job.ID),
+		WorkerID: int64(worker.ID),
+		TaskType: taskType,
+	})
 
 	if numFailures > math.MaxInt {
 		panic("overflow error in number of failures")
 	}
 
-	return int(numFailures), tx.Error
+	return int(numFailures), err
 }

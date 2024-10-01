@@ -13,32 +13,31 @@ import (
 	"time"
 
 	"github.com/rs/zerolog/log"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"projects.blender.org/studio/flamenco/internal/manager/job_compilers"
+	"projects.blender.org/studio/flamenco/internal/manager/persistence/sqlc"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 type Job struct {
 	Model
-	UUID string `gorm:"type:char(36);default:'';unique;index"`
+	UUID string
 
-	Name     string        `gorm:"type:varchar(64);default:''"`
-	JobType  string        `gorm:"type:varchar(32);default:''"`
-	Priority int           `gorm:"type:smallint;default:0"`
-	Status   api.JobStatus `gorm:"type:varchar(32);default:''"`
-	Activity string        `gorm:"type:varchar(255);default:''"`
+	Name     string
+	JobType  string
+	Priority int
+	Status   api.JobStatus
+	Activity string
 
-	Settings StringInterfaceMap `gorm:"type:jsonb"`
-	Metadata StringStringMap    `gorm:"type:jsonb"`
+	Settings StringInterfaceMap
+	Metadata StringStringMap
 
 	DeleteRequestedAt sql.NullTime
 
-	Storage JobStorageInfo `gorm:"embedded;embeddedPrefix:storage_"`
+	Storage JobStorageInfo
 
 	WorkerTagID *uint
-	WorkerTag   *WorkerTag `gorm:"foreignkey:WorkerTagID;references:ID;constraint:OnDelete:SET NULL"`
+	WorkerTag   *WorkerTag
 }
 
 type StringInterfaceMap map[string]interface{}
@@ -54,30 +53,32 @@ func (j *Job) DeleteRequested() bool {
 // files.
 type JobStorageInfo struct {
 	// ShamanCheckoutID is only set when the job was actually using Shaman storage.
-	ShamanCheckoutID string `gorm:"type:varchar(255);default:''"`
+	ShamanCheckoutID string
 }
 
 type Task struct {
 	Model
-	UUID string `gorm:"type:char(36);default:'';unique;index"`
+	UUID string
 
-	Name     string         `gorm:"type:varchar(64);default:''"`
-	Type     string         `gorm:"type:varchar(32);default:''"`
-	JobID    uint           `gorm:"default:0"`
-	Job      *Job           `gorm:"foreignkey:JobID;references:ID;constraint:OnDelete:CASCADE"`
-	Priority int            `gorm:"type:smallint;default:50"`
-	Status   api.TaskStatus `gorm:"type:varchar(16);default:''"`
+	Name     string
+	Type     string
+	JobID    uint
+	Job      *Job
+	JobUUID  string // Fetched by SQLC, handled by GORM in Task.AfterFind()
+	Priority int
+	Status   api.TaskStatus
 
 	// Which worker is/was working on this.
 	WorkerID      *uint
-	Worker        *Worker   `gorm:"foreignkey:WorkerID;references:ID;constraint:OnDelete:SET NULL"`
-	LastTouchedAt time.Time `gorm:"index"` // Should contain UTC timestamps.
+	Worker        *Worker
+	WorkerUUID    string    // Fetched by SQLC, handled by GORM in Task.AfterFind()
+	LastTouchedAt time.Time // Should contain UTC timestamps.
 
 	// Dependencies are tasks that need to be completed before this one can run.
-	Dependencies []*Task `gorm:"many2many:task_dependencies;constraint:OnDelete:CASCADE"`
+	Dependencies []*Task
 
-	Commands Commands `gorm:"type:jsonb"`
-	Activity string   `gorm:"type:varchar(255);default:''"`
+	Commands Commands
+	Activity string
 }
 
 type Commands []Command
@@ -125,46 +126,75 @@ type TaskFailure struct {
 	// Don't include the standard Gorm ID, UpdatedAt, or DeletedAt fields, as they're useless here.
 	// Entries will never be updated, and should never be soft-deleted but just purged from existence.
 	CreatedAt time.Time
-	TaskID    uint    `gorm:"primaryKey;autoIncrement:false"`
-	Task      *Task   `gorm:"foreignkey:TaskID;references:ID;constraint:OnDelete:CASCADE"`
-	WorkerID  uint    `gorm:"primaryKey;autoIncrement:false"`
-	Worker    *Worker `gorm:"foreignkey:WorkerID;references:ID;constraint:OnDelete:CASCADE"`
+	TaskID    uint
+	Task      *Task
+	WorkerID  uint
+	Worker    *Worker
 }
 
 // StoreJob stores an AuthoredJob and its tasks, and saves it to the database.
 // The job will be in 'under construction' status. It is up to the caller to transition it to its desired initial status.
 func (db *DB) StoreAuthoredJob(ctx context.Context, authoredJob job_compilers.AuthoredJob) error {
-	return db.gormDB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// TODO: separate conversion of struct types from storing things in the database.
-		dbJob := Job{
-			UUID:     authoredJob.JobID,
-			Name:     authoredJob.Name,
-			JobType:  authoredJob.JobType,
-			Status:   authoredJob.Status,
-			Priority: authoredJob.Priority,
-			Settings: StringInterfaceMap(authoredJob.Settings),
-			Metadata: StringStringMap(authoredJob.Metadata),
-			Storage: JobStorageInfo{
-				ShamanCheckoutID: authoredJob.Storage.ShamanCheckoutID,
-			},
-		}
 
-		// Find and assign the worker tag.
-		if authoredJob.WorkerTagUUID != "" {
-			dbTag, err := fetchWorkerTag(tx, authoredJob.WorkerTagUUID)
-			if err != nil {
-				return err
-			}
-			dbJob.WorkerTagID = &dbTag.ID
-			dbJob.WorkerTag = dbTag
-		}
+	// Run all queries in a single transaction.
+	qtx, err := db.queriesWithTX()
+	if err != nil {
+		return err
+	}
+	defer qtx.rollback()
 
-		if err := tx.Create(&dbJob).Error; err != nil {
-			return jobError(err, "storing job")
-		}
+	// Serialise the embedded JSON.
+	settings, err := json.Marshal(authoredJob.Settings)
+	if err != nil {
+		return fmt.Errorf("converting job settings to JSON: %w", err)
+	}
+	metadata, err := json.Marshal(authoredJob.Metadata)
+	if err != nil {
+		return fmt.Errorf("converting job metadata to JSON: %w", err)
+	}
 
-		return db.storeAuthoredJobTaks(ctx, tx, &dbJob, &authoredJob)
-	})
+	// Create the job itself.
+	params := sqlc.CreateJobParams{
+		CreatedAt:               db.now(),
+		UUID:                    authoredJob.JobID,
+		Name:                    authoredJob.Name,
+		JobType:                 authoredJob.JobType,
+		Priority:                int64(authoredJob.Priority),
+		Status:                  string(authoredJob.Status),
+		Settings:                settings,
+		Metadata:                metadata,
+		StorageShamanCheckoutID: authoredJob.Storage.ShamanCheckoutID,
+	}
+
+	if authoredJob.WorkerTagUUID != "" {
+		workerTag, err := qtx.queries.FetchWorkerTagByUUID(ctx, authoredJob.WorkerTagUUID)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return fmt.Errorf("no worker tag %q found", authoredJob.WorkerTagUUID)
+		case err != nil:
+			return fmt.Errorf("could not find worker tag %q: %w", authoredJob.WorkerTagUUID, err)
+		}
+		params.WorkerTagID = sql.NullInt64{Int64: workerTag.ID, Valid: true}
+	}
+
+	log.Debug().
+		Str("job", params.UUID).
+		Str("type", params.JobType).
+		Str("name", params.Name).
+		Str("status", params.Status).
+		Msg("persistence: storing authored job")
+
+	jobID, err := qtx.queries.CreateJob(ctx, params)
+	if err != nil {
+		return jobError(err, "storing job")
+	}
+
+	err = db.storeAuthoredJobTaks(ctx, qtx, jobID, &authoredJob)
+	if err != nil {
+		return err
+	}
+
+	return qtx.commit()
 }
 
 // StoreAuthoredJobTaks is a low-level function that is only used for recreating an existing job's tasks.
@@ -174,19 +204,41 @@ func (db *DB) StoreAuthoredJobTaks(
 	job *Job,
 	authoredJob *job_compilers.AuthoredJob,
 ) error {
-	tx := db.gormDB.WithContext(ctx)
-	return db.storeAuthoredJobTaks(ctx, tx, job, authoredJob)
+	qtx, err := db.queriesWithTX()
+	if err != nil {
+		return err
+	}
+	defer qtx.rollback()
+
+	err = db.storeAuthoredJobTaks(ctx, qtx, int64(job.ID), authoredJob)
+	if err != nil {
+		return err
+	}
+
+	return qtx.commit()
 }
 
+// storeAuthoredJobTaks stores the tasks of the authored job.
+// Note that this function does NOT commit the database transaction. That is up
+// to the caller.
 func (db *DB) storeAuthoredJobTaks(
 	ctx context.Context,
-	tx *gorm.DB,
-	dbJob *Job,
+	qtx *queriesTX,
+	jobID int64,
 	authoredJob *job_compilers.AuthoredJob,
 ) error {
+	type TaskInfo struct {
+		ID   int64
+		UUID string
+		Name string
+	}
 
-	uuidToTask := make(map[string]*Task)
+	// Give every task the same creation timestamp.
+	now := db.now()
+
+	uuidToTask := make(map[string]TaskInfo)
 	for _, authoredTask := range authoredJob.Tasks {
+		// Marshal commands to JSON.
 		var commands []Command
 		for _, authoredCommand := range authoredTask.Commands {
 			commands = append(commands, Command{
@@ -194,22 +246,41 @@ func (db *DB) storeAuthoredJobTaks(
 				Parameters: StringInterfaceMap(authoredCommand.Parameters),
 			})
 		}
+		commandsJSON, err := json.Marshal(commands)
+		if err != nil {
+			return fmt.Errorf("could not convert commands of task %q to JSON: %w",
+				authoredTask.Name, err)
+		}
 
-		dbTask := Task{
-			Name:     authoredTask.Name,
-			Type:     authoredTask.Type,
-			UUID:     authoredTask.UUID,
-			Job:      dbJob,
-			Priority: authoredTask.Priority,
-			Status:   api.TaskStatusQueued,
-			Commands: commands,
+		taskParams := sqlc.CreateTaskParams{
+			CreatedAt: now,
+			Name:      authoredTask.Name,
+			Type:      authoredTask.Type,
+			UUID:      authoredTask.UUID,
+			JobID:     jobID,
+			Priority:  int64(authoredTask.Priority),
+			Status:    string(api.TaskStatusQueued),
+			Commands:  commandsJSON,
 			// dependencies are stored below.
 		}
-		if err := tx.Create(&dbTask).Error; err != nil {
+
+		log.Debug().
+			Str("task", taskParams.UUID).
+			Str("type", taskParams.Type).
+			Str("name", taskParams.Name).
+			Str("status", string(taskParams.Status)).
+			Msg("persistence: storing authored task")
+
+		taskID, err := qtx.queries.CreateTask(ctx, taskParams)
+		if err != nil {
 			return taskError(err, "storing task: %v", err)
 		}
 
-		uuidToTask[authoredTask.UUID] = &dbTask
+		uuidToTask[authoredTask.UUID] = TaskInfo{
+			ID:   taskID,
+			UUID: taskParams.UUID,
+			Name: taskParams.Name,
+		}
 	}
 
 	// Store the dependencies between tasks.
@@ -218,32 +289,39 @@ func (db *DB) storeAuthoredJobTaks(
 			continue
 		}
 
-		dbTask, ok := uuidToTask[authoredTask.UUID]
+		taskInfo, ok := uuidToTask[authoredTask.UUID]
 		if !ok {
 			return taskError(nil, "unable to find task %q in the database, even though it was just authored", authoredTask.UUID)
 		}
 
-		deps := make([]*Task, len(authoredTask.Dependencies))
-		for i, t := range authoredTask.Dependencies {
-			depTask, ok := uuidToTask[t.UUID]
+		deps := make([]*TaskInfo, len(authoredTask.Dependencies))
+		for idx, authoredDep := range authoredTask.Dependencies {
+			depTask, ok := uuidToTask[authoredDep.UUID]
 			if !ok {
-				return taskError(nil, "finding task with UUID %q; a task depends on a task that is not part of this job", t.UUID)
+				return taskError(nil, "finding task with UUID %q; a task depends on a task that is not part of this job", authoredDep.UUID)
 			}
-			deps[i] = depTask
+
+			err := qtx.queries.StoreTaskDependency(ctx, sqlc.StoreTaskDependencyParams{
+				TaskID:       taskInfo.ID,
+				DependencyID: depTask.ID,
+			})
+			if err != nil {
+				return taskError(err, "error storing task %q depending on task %q", authoredTask.UUID, depTask.UUID)
+			}
+
+			deps[idx] = &depTask
 		}
-		dependenciesbatchsize := 1000
-		for j := 0; j < len(deps); j += dependenciesbatchsize {
-			end := j + dependenciesbatchsize
-			if end > len(deps) {
-				end = len(deps)
+
+		if log.Debug().Enabled() {
+			depNames := make([]string, len(deps))
+			for i, dep := range deps {
+				depNames[i] = dep.Name
 			}
-			currentDeps := deps[j:end]
-			dbTask.Dependencies = currentDeps
-			tx.Model(&dbTask).Where("UUID = ?", dbTask.UUID)
-			subQuery := tx.Model(dbTask).Updates(Task{Dependencies: currentDeps})
-			if subQuery.Error != nil {
-				return taskError(subQuery.Error, "error with storing dependencies of task %q issue exists in dependencies %d to %d", authoredTask.UUID, j, end)
-			}
+			log.Debug().
+				Str("task", taskInfo.UUID).
+				Str("name", taskInfo.Name).
+				Strs("dependencies", depNames).
+				Msg("persistence: storing authored task dependencies")
 		}
 	}
 
@@ -252,51 +330,119 @@ func (db *DB) storeAuthoredJobTaks(
 
 // FetchJob fetches a single job, without fetching its tasks.
 func (db *DB) FetchJob(ctx context.Context, jobUUID string) (*Job, error) {
-	dbJob := Job{}
-	findResult := db.gormDB.WithContext(ctx).
-		Limit(1).
-		Preload("WorkerTag").
-		Find(&dbJob, "uuid = ?", jobUUID)
-	if findResult.Error != nil {
-		return nil, jobError(findResult.Error, "fetching job")
-	}
-	if dbJob.ID == 0 {
+	queries := db.queries()
+
+	sqlcJob, err := queries.FetchJob(ctx, jobUUID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
 		return nil, ErrJobNotFound
+	case err != nil:
+		return nil, jobError(err, "fetching job")
 	}
 
-	return &dbJob, nil
+	gormJob, err := convertSqlcJob(sqlcJob)
+	if err != nil {
+		return nil, err
+	}
+
+	if sqlcJob.WorkerTagID.Valid {
+		workerTag, err := fetchWorkerTagByID(ctx, queries, sqlcJob.WorkerTagID.Int64)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return nil, ErrWorkerTagNotFound
+		case err != nil:
+			return nil, workerTagError(err, "fetching worker tag of job")
+		}
+		gormJob.WorkerTag = workerTag
+	}
+
+	return &gormJob, nil
+}
+
+func (db *DB) FetchJobs(ctx context.Context) ([]*Job, error) {
+	queries := db.queries()
+
+	sqlcJobs, err := queries.FetchJobs(ctx)
+	if err != nil {
+		return nil, jobError(err, "fetching all jobs")
+	}
+
+	gormJobs := make([]*Job, len(sqlcJobs))
+	for index, sqlcJob := range sqlcJobs {
+		gormJob, err := convertSqlcJob(sqlcJob)
+		if err != nil {
+			return nil, err
+		}
+
+		if sqlcJob.WorkerTagID.Valid {
+			workerTag, err := fetchWorkerTagByID(ctx, queries, sqlcJob.WorkerTagID.Int64)
+			switch {
+			case errors.Is(err, sql.ErrNoRows):
+				return nil, ErrWorkerTagNotFound
+			case err != nil:
+				return nil, workerTagError(err, "fetching worker tag of job")
+			}
+			gormJob.WorkerTag = workerTag
+		}
+
+		gormJobs[index] = &gormJob
+	}
+
+	return gormJobs, nil
+}
+
+// FetchJobShamanCheckoutID fetches the job's Shaman Checkout ID.
+func (db *DB) FetchJobShamanCheckoutID(ctx context.Context, jobUUID string) (string, error) {
+	queries := db.queries()
+
+	checkoutID, err := queries.FetchJobShamanCheckoutID(ctx, jobUUID)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return "", ErrJobNotFound
+	case err != nil:
+		return "", jobError(err, "fetching job")
+	}
+	return checkoutID, nil
 }
 
 // DeleteJob deletes a job from the database.
 // The deletion cascades to its tasks and other job-related tables.
 func (db *DB) DeleteJob(ctx context.Context, jobUUID string) error {
 	// As a safety measure, refuse to delete jobs unless foreign key constraints are active.
-	fkEnabled, err := db.areForeignKeysEnabled()
-	if err != nil {
-		return fmt.Errorf("checking whether foreign keys are enabled: %w", err)
-	}
-	if !fkEnabled {
+	fkEnabled, err := db.areForeignKeysEnabled(ctx)
+	switch {
+	case err != nil:
+		return err
+	case !fkEnabled:
 		return ErrDeletingWithoutFK
 	}
 
-	tx := db.gormDB.WithContext(ctx).
-		Where("uuid = ?", jobUUID).
-		Delete(&Job{})
-	if tx.Error != nil {
-		return jobError(tx.Error, "deleting job")
+	queries := db.queries()
+
+	if err := queries.DeleteJob(ctx, jobUUID); err != nil {
+		return jobError(err, "deleting job")
 	}
 	return nil
 }
 
 // RequestJobDeletion sets the job's "DeletionRequestedAt" field to "now".
 func (db *DB) RequestJobDeletion(ctx context.Context, j *Job) error {
-	j.DeleteRequestedAt.Time = db.gormDB.NowFunc()
-	j.DeleteRequestedAt.Valid = true
-	tx := db.gormDB.WithContext(ctx).
-		Model(j).
-		Updates(Job{DeleteRequestedAt: j.DeleteRequestedAt})
-	if tx.Error != nil {
-		return jobError(tx.Error, "queueing job for deletion")
+	queries := db.queries()
+
+	// Update the given job itself, so we don't have to re-fetch it from the database.
+	j.DeleteRequestedAt = db.nowNullable()
+
+	params := sqlc.RequestJobDeletionParams{
+		Now:   j.DeleteRequestedAt,
+		JobID: int64(j.ID),
+	}
+
+	log.Trace().
+		Str("job", j.UUID).
+		Time("deletedAt", params.Now.Time).
+		Msg("database: marking job as deletion-requested")
+	if err := queries.RequestJobDeletion(ctx, params); err != nil {
+		return jobError(err, "queueing job for deletion")
 	}
 	return nil
 }
@@ -304,98 +450,99 @@ func (db *DB) RequestJobDeletion(ctx context.Context, j *Job) error {
 // RequestJobMassDeletion sets multiple job's "DeletionRequestedAt" field to "now".
 // The list of affected job UUIDs is returned.
 func (db *DB) RequestJobMassDeletion(ctx context.Context, lastUpdatedMax time.Time) ([]string, error) {
+	queries := db.queries()
+
 	// In order to be able to report which jobs were affected, first fetch the
 	// list of jobs, then update them.
-	var jobs []*Job
-	selectResult := db.gormDB.WithContext(ctx).
-		Model(&Job{}).
-		Select("uuid").
-		Where("updated_at <= ?", lastUpdatedMax).
-		Scan(&jobs)
-	if selectResult.Error != nil {
-		return nil, jobError(selectResult.Error, "fetching jobs by last-modified timestamp")
-	}
-
-	if len(jobs) == 0 {
+	uuids, err := queries.FetchJobUUIDsUpdatedBefore(ctx, sql.NullTime{
+		Time:  lastUpdatedMax,
+		Valid: true,
+	})
+	switch {
+	case err != nil:
+		return nil, jobError(err, "fetching jobs by last-modified timestamp")
+	case len(uuids) == 0:
 		return nil, ErrJobNotFound
 	}
 
-	// Convert array of jobs to array of UUIDs.
-	uuids := make([]string, len(jobs))
-	for index := range jobs {
-		uuids[index] = jobs[index].UUID
-	}
-
 	// Update the selected jobs.
-	deleteRequestedAt := sql.NullTime{
-		Time:  db.gormDB.NowFunc(),
-		Valid: true,
+	params := sqlc.RequestMassJobDeletionParams{
+		Now:   db.nowNullable(),
+		UUIDs: uuids,
 	}
-	tx := db.gormDB.WithContext(ctx).
-		Model(Job{}).
-		Where("uuid in ?", uuids).
-		Updates(Job{DeleteRequestedAt: deleteRequestedAt})
-	if tx.Error != nil {
-		return nil, jobError(tx.Error, "queueing jobs for deletion")
+	if err := queries.RequestMassJobDeletion(ctx, params); err != nil {
+		return nil, jobError(err, "marking jobs as deletion-requested")
 	}
 
 	return uuids, nil
 }
 
 func (db *DB) FetchJobsDeletionRequested(ctx context.Context) ([]string, error) {
-	var jobs []*Job
+	queries := db.queries()
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Job{}).
-		Select("UUID").
-		Where("delete_requested_at is not NULL").
-		Order("delete_requested_at").
-		Scan(&jobs)
-
-	if tx.Error != nil {
-		return nil, jobError(tx.Error, "fetching jobs marked for deletion")
+	uuids, err := queries.FetchJobsDeletionRequested(ctx)
+	if err != nil {
+		return nil, jobError(err, "fetching jobs marked for deletion")
 	}
-
-	uuids := make([]string, len(jobs))
-	for i := range jobs {
-		uuids[i] = jobs[i].UUID
-	}
-
 	return uuids, nil
 }
 
 func (db *DB) FetchJobsInStatus(ctx context.Context, jobStatuses ...api.JobStatus) ([]*Job, error) {
-	var jobs []*Job
+	queries := db.queries()
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Job{}).
-		Where("status in ?", jobStatuses).
-		Scan(&jobs)
-
-	if tx.Error != nil {
-		return nil, jobError(tx.Error, "fetching jobs in status %q", jobStatuses)
+	statuses := []string{}
+	for _, status := range jobStatuses {
+		statuses = append(statuses, string(status))
 	}
+
+	sqlcJobs, err := queries.FetchJobsInStatus(ctx, statuses)
+	if err != nil {
+		return nil, jobError(err, "fetching jobs in status %q", jobStatuses)
+	}
+
+	var jobs []*Job
+	for index := range sqlcJobs {
+		job, err := convertSqlcJob(sqlcJobs[index])
+		if err != nil {
+			return nil, jobError(err, "converting fetched jobs in status %q", jobStatuses)
+		}
+		jobs = append(jobs, &job)
+	}
+
 	return jobs, nil
 }
 
 // SaveJobStatus saves the job's Status and Activity fields.
 func (db *DB) SaveJobStatus(ctx context.Context, j *Job) error {
-	tx := db.gormDB.WithContext(ctx).
-		Model(j).
-		Updates(Job{Status: j.Status, Activity: j.Activity})
-	if tx.Error != nil {
-		return jobError(tx.Error, "saving job status")
+	queries := db.queries()
+
+	params := sqlc.SaveJobStatusParams{
+		Now:      db.nowNullable(),
+		ID:       int64(j.ID),
+		Status:   string(j.Status),
+		Activity: j.Activity,
+	}
+
+	err := queries.SaveJobStatus(ctx, params)
+	if err != nil {
+		return jobError(err, "saving job status")
 	}
 	return nil
 }
 
 // SaveJobPriority saves the job's Priority field.
 func (db *DB) SaveJobPriority(ctx context.Context, j *Job) error {
-	tx := db.gormDB.WithContext(ctx).
-		Model(j).
-		Updates(Job{Priority: j.Priority})
-	if tx.Error != nil {
-		return jobError(tx.Error, "saving job priority")
+	queries := db.queries()
+
+	params := sqlc.SaveJobPriorityParams{
+		Now:      db.nowNullable(),
+		ID:       int64(j.ID),
+		Priority: int64(j.Priority),
+	}
+
+	err := queries.SaveJobPriority(ctx, params)
+	if err != nil {
+		return jobError(err, "saving job priority")
 	}
 	return nil
 }
@@ -404,140 +551,303 @@ func (db *DB) SaveJobPriority(ctx context.Context, j *Job) error {
 // NOTE: this function does NOT update the job's `UpdatedAt` field. This is
 // necessary for `cmd/shaman-checkout-id-setter` to do its work quietly.
 func (db *DB) SaveJobStorageInfo(ctx context.Context, j *Job) error {
-	tx := db.gormDB.WithContext(ctx).
-		Model(j).
-		Omit("UpdatedAt").
-		Updates(Job{Storage: j.Storage})
-	if tx.Error != nil {
-		return jobError(tx.Error, "saving job storage")
+	queries := db.queries()
+
+	params := sqlc.SaveJobStorageInfoParams{
+		ID:                      int64(j.ID),
+		StorageShamanCheckoutID: j.Storage.ShamanCheckoutID,
+	}
+
+	err := queries.SaveJobStorageInfo(ctx, params)
+	if err != nil {
+		return jobError(err, "saving job storage")
 	}
 	return nil
 }
 
 func (db *DB) FetchTask(ctx context.Context, taskUUID string) (*Task, error) {
-	dbTask := Task{}
-	tx := db.gormDB.WithContext(ctx).
-		// Allow finding the Worker, even after it was deleted. Jobs and Tasks
-		// don't have soft-deletion.
-		Unscoped().
-		Joins("Job").
-		Joins("Worker").
-		First(&dbTask, "tasks.uuid = ?", taskUUID)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "fetching task")
+	queries := db.queries()
+
+	taskRow, err := queries.FetchTask(ctx, taskUUID)
+	if err != nil {
+		return nil, taskError(err, "fetching task %s", taskUUID)
 	}
-	return &dbTask, nil
+
+	return convertSqlTaskWithJobAndWorker(ctx, queries, taskRow.Task)
 }
 
+// TODO: remove this code, and let the code that calls into the persistence
+// service fetch the job/worker explicitly when needed.
+func convertSqlTaskWithJobAndWorker(
+	ctx context.Context,
+	queries *sqlc.Queries,
+	task sqlc.Task,
+) (*Task, error) {
+	var (
+		gormJob    Job
+		gormWorker Worker
+	)
+
+	// Fetch & convert the Job.
+	if task.JobID > 0 {
+		sqlcJob, err := queries.FetchJobByID(ctx, task.JobID)
+		if err != nil {
+			return nil, jobError(err, "fetching job of task %s", task.UUID)
+		}
+
+		gormJob, err = convertSqlcJob(sqlcJob)
+		if err != nil {
+			return nil, jobError(err, "converting job of task %s", task.UUID)
+		}
+	}
+
+	// Fetch & convert the Worker.
+	if task.WorkerID.Valid && task.WorkerID.Int64 > 0 {
+		sqlcWorker, err := queries.FetchWorkerUnconditionalByID(ctx, task.WorkerID.Int64)
+		if err != nil {
+			return nil, taskError(err, "fetching worker assigned to task %s", task.UUID)
+		}
+		gormWorker = *convertSqlcWorker(sqlcWorker)
+	}
+
+	// Convert the Task.
+	gormTask, err := convertSqlcTask(task, gormJob.UUID, gormWorker.UUID)
+	if err != nil {
+		return nil, err
+	}
+
+	// Put the Job & Worker into the Task.
+	if gormJob.ID > 0 {
+		gormTask.Job = &gormJob
+		gormTask.JobUUID = gormJob.UUID
+	}
+	if gormWorker.ID > 0 {
+		gormTask.Worker = &gormWorker
+		gormTask.WorkerUUID = gormWorker.UUID
+	}
+
+	return gormTask, nil
+}
+
+// FetchTaskJobUUID fetches the job UUID of the given task.
+func (db *DB) FetchTaskJobUUID(ctx context.Context, taskUUID string) (string, error) {
+	queries := db.queries()
+
+	jobUUID, err := queries.FetchTaskJobUUID(ctx, taskUUID)
+	if err != nil {
+		return "", taskError(err, "fetching job UUID of task %s", taskUUID)
+	}
+	if !jobUUID.Valid {
+		return "", PersistenceError{Message: fmt.Sprintf("unable to find job of task %s", taskUUID)}
+	}
+	return jobUUID.String, nil
+}
+
+// SaveTask updates a task that already exists in the database.
+// This function is not used by the Flamenco API, only by unit tests.
 func (db *DB) SaveTask(ctx context.Context, t *Task) error {
-	tx := db.gormDB.WithContext(ctx).
-		Omit("job").
-		Omit("worker").
-		Save(t)
-	if tx.Error != nil {
-		return taskError(tx.Error, "saving task")
+	if t.ID == 0 {
+		panic(fmt.Errorf("cannot use this function to insert a task"))
+	}
+
+	queries := db.queries()
+
+	commandsJSON, err := json.Marshal(t.Commands)
+	if err != nil {
+		return fmt.Errorf("cannot convert commands to JSON: %w", err)
+	}
+
+	param := sqlc.UpdateTaskParams{
+		UpdatedAt: db.nowNullable(),
+		Name:      t.Name,
+		Type:      t.Type,
+		Priority:  int64(t.Priority),
+		Status:    string(t.Status),
+		Commands:  commandsJSON,
+		Activity:  t.Activity,
+		ID:        int64(t.ID),
+	}
+	if t.WorkerID != nil {
+		param.WorkerID = sql.NullInt64{
+			Int64: int64(*t.WorkerID),
+			Valid: true,
+		}
+	} else if t.Worker != nil && t.Worker.ID > 0 {
+		param.WorkerID = sql.NullInt64{
+			Int64: int64(t.Worker.ID),
+			Valid: true,
+		}
+	}
+
+	if !t.LastTouchedAt.IsZero() {
+		param.LastTouchedAt = sql.NullTime{
+			Time:  t.LastTouchedAt,
+			Valid: true,
+		}
+	}
+
+	err = queries.UpdateTask(ctx, param)
+	if err != nil {
+		return taskError(err, "updating task")
 	}
 	return nil
 }
 
 func (db *DB) SaveTaskStatus(ctx context.Context, t *Task) error {
-	tx := db.gormDB.WithContext(ctx).
-		Select("Status").
-		Save(t)
-	if tx.Error != nil {
-		return taskError(tx.Error, "saving task")
+	queries := db.queries()
+
+	err := queries.UpdateTaskStatus(ctx, sqlc.UpdateTaskStatusParams{
+		UpdatedAt: db.nowNullable(),
+		Status:    string(t.Status),
+		ID:        int64(t.ID),
+	})
+	if err != nil {
+		return taskError(err, "saving task status")
 	}
 	return nil
 }
 
 func (db *DB) SaveTaskActivity(ctx context.Context, t *Task) error {
-	if err := db.gormDB.WithContext(ctx).
-		Model(t).
-		Select("Activity").
-		Updates(Task{Activity: t.Activity}).Error; err != nil {
+	queries := db.queries()
+
+	err := queries.UpdateTaskActivity(ctx, sqlc.UpdateTaskActivityParams{
+		UpdatedAt: db.nowNullable(),
+		Activity:  t.Activity,
+		ID:        int64(t.ID),
+	})
+	if err != nil {
 		return taskError(err, "saving task activity")
 	}
 	return nil
 }
 
+// TaskAssignToWorker assigns the given task to the given worker.
+// This function is only used by unit tests. During normal operation, Flamenco
+// uses the code in task_scheduler.go to assign tasks to workers.
 func (db *DB) TaskAssignToWorker(ctx context.Context, t *Task, w *Worker) error {
-	tx := db.gormDB.WithContext(ctx).
-		Model(t).
-		Select("WorkerID").
-		Updates(Task{WorkerID: &w.ID})
-	if tx.Error != nil {
-		return taskError(tx.Error, "assigning task %s to worker %s", t.UUID, w.UUID)
+	queries := db.queries()
+
+	err := queries.TaskAssignToWorker(ctx, sqlc.TaskAssignToWorkerParams{
+		UpdatedAt: db.nowNullable(),
+		WorkerID: sql.NullInt64{
+			Int64: int64(w.ID),
+			Valid: true,
+		},
+		ID: int64(t.ID),
+	})
+	if err != nil {
+		return taskError(err, "assigning task %s to worker %s", t.UUID, w.UUID)
 	}
 
-	// Gorm updates t.WorkerID itself, but not t.Worker (even when it's added to
-	// the Updates() call above).
+	// Update the task itself.
 	t.Worker = w
+	t.WorkerID = &w.ID
 
 	return nil
 }
 
 func (db *DB) FetchTasksOfWorkerInStatus(ctx context.Context, worker *Worker, taskStatus api.TaskStatus) ([]*Task, error) {
-	result := []*Task{}
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Task{}).
-		Joins("Job").
-		Where("tasks.worker_id = ?", worker.ID).
-		Where("tasks.status = ?", taskStatus).
-		Scan(&result)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "finding tasks of worker %s in status %q", worker.UUID, taskStatus)
+	queries := db.queries()
+
+	rows, err := queries.FetchTasksOfWorkerInStatus(ctx, sqlc.FetchTasksOfWorkerInStatusParams{
+		WorkerID: sql.NullInt64{
+			Int64: int64(worker.ID),
+			Valid: true,
+		},
+		TaskStatus: string(taskStatus),
+	})
+	if err != nil {
+		return nil, taskError(err, "finding tasks of worker %s in status %q", worker.UUID, taskStatus)
+	}
+
+	jobCache := make(map[uint]*Job)
+
+	result := make([]*Task, len(rows))
+	for i := range rows {
+		jobUUID := rows[i].JobUUID.String
+		gormTask, err := convertSqlcTask(rows[i].Task, jobUUID, worker.UUID)
+		if err != nil {
+			return nil, err
+		}
+		gormTask.Worker = worker
+		gormTask.WorkerID = &worker.ID
+
+		// Fetch the job, either from the cache or from the database. This is done
+		// here because the task_state_machine functionality expects that task.Job
+		// is set.
+		// TODO: make that code fetch the job details it needs, rather than fetching
+		// the entire job here.
+		job := jobCache[gormTask.JobID]
+		if job == nil {
+			job, err = db.FetchJob(ctx, jobUUID)
+			if err != nil {
+				return nil, jobError(err, "finding job %s of task %s", jobUUID, gormTask.UUID)
+			}
+		}
+		gormTask.Job = job
+
+		result[i] = gormTask
 	}
 	return result, nil
 }
 
 func (db *DB) FetchTasksOfWorkerInStatusOfJob(ctx context.Context, worker *Worker, taskStatus api.TaskStatus, job *Job) ([]*Task, error) {
-	result := []*Task{}
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Task{}).
-		Joins("Job").
-		Where("tasks.worker_id = ?", worker.ID).
-		Where("tasks.status = ?", taskStatus).
-		Where("job.id = ?", job.ID).
-		Scan(&result)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "finding tasks of worker %s in status %q and job %s", worker.UUID, taskStatus, job.UUID)
+	queries := db.queries()
+
+	rows, err := queries.FetchTasksOfWorkerInStatusOfJob(ctx, sqlc.FetchTasksOfWorkerInStatusOfJobParams{
+		WorkerID: sql.NullInt64{
+			Int64: int64(worker.ID),
+			Valid: true,
+		},
+		JobID:      int64(job.ID),
+		TaskStatus: string(taskStatus),
+	})
+	if err != nil {
+		return nil, taskError(err, "finding tasks of worker %s in status %q and job %s", worker.UUID, taskStatus, job.UUID)
+	}
+
+	result := make([]*Task, len(rows))
+	for i := range rows {
+		gormTask, err := convertSqlcTask(rows[i].Task, job.UUID, worker.UUID)
+		if err != nil {
+			return nil, err
+		}
+		gormTask.Job = job
+		gormTask.JobID = job.ID
+		gormTask.Worker = worker
+		gormTask.WorkerID = &worker.ID
+		result[i] = gormTask
 	}
 	return result, nil
 }
 
 func (db *DB) JobHasTasksInStatus(ctx context.Context, job *Job, taskStatus api.TaskStatus) (bool, error) {
-	var numTasksInStatus int64
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Task{}).
-		Where("job_id", job.ID).
-		Where("status", taskStatus).
-		Count(&numTasksInStatus)
-	if tx.Error != nil {
-		return false, taskError(tx.Error, "counting tasks of job %s in status %q", job.UUID, taskStatus)
+	queries := db.queries()
+
+	count, err := queries.JobCountTasksInStatus(ctx, sqlc.JobCountTasksInStatusParams{
+		JobID:      int64(job.ID),
+		TaskStatus: string(taskStatus),
+	})
+	if err != nil {
+		return false, taskError(err, "counting tasks of job %s in status %q", job.UUID, taskStatus)
 	}
-	return numTasksInStatus > 0, nil
+
+	return count > 0, nil
 }
 
+// CountTasksOfJobInStatus counts the number of tasks in the job.
+// It returns two counts, one is the number of tasks in the given statuses, the
+// other is the total number of tasks of the job.
 func (db *DB) CountTasksOfJobInStatus(
 	ctx context.Context,
 	job *Job,
 	taskStatuses ...api.TaskStatus,
 ) (numInStatus, numTotal int, err error) {
-	type Result struct {
-		Status   api.TaskStatus
-		NumTasks int
-	}
-	var results []Result
+	queries := db.queries()
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Task{}).
-		Select("status, count(*) as num_tasks").
-		Where("job_id", job.ID).
-		Group("status").
-		Scan(&results)
-
-	if tx.Error != nil {
-		return 0, 0, jobError(tx.Error, "count tasks of job %s in status %q", job.UUID, taskStatuses)
+	results, err := queries.JobCountTaskStatuses(ctx, int64(job.ID))
+	if err != nil {
+		return 0, 0, jobError(err, "count tasks of job %s in status %q", job.UUID, taskStatuses)
 	}
 
 	// Create lookup table for which statuses to count.
@@ -548,10 +858,10 @@ func (db *DB) CountTasksOfJobInStatus(
 
 	// Count the number of tasks per status.
 	for _, result := range results {
-		if countStatus[result.Status] {
-			numInStatus += result.NumTasks
+		if countStatus[api.TaskStatus(result.Status)] {
+			numInStatus += int(result.NumTasks)
 		}
-		numTotal += result.NumTasks
+		numTotal += int(result.NumTasks)
 	}
 
 	return
@@ -559,39 +869,47 @@ func (db *DB) CountTasksOfJobInStatus(
 
 // FetchTaskIDsOfJob returns all tasks of the given job.
 func (db *DB) FetchTasksOfJob(ctx context.Context, job *Job) ([]*Task, error) {
-	var tasks []*Task
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Task{}).
-		Where("job_id", job.ID).
-		Scan(&tasks)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "fetching tasks of job %s", job.UUID)
+	queries := db.queries()
+
+	rows, err := queries.FetchTasksOfJob(ctx, int64(job.ID))
+	if err != nil {
+		return nil, taskError(err, "fetching tasks of job %s", job.UUID)
 	}
 
-	for i := range tasks {
-		tasks[i].Job = job
+	result := make([]*Task, len(rows))
+	for i := range rows {
+		gormTask, err := convertSqlcTask(rows[i].Task, job.UUID, rows[i].WorkerUUID.String)
+		if err != nil {
+			return nil, err
+		}
+		gormTask.Job = job
+		result[i] = gormTask
 	}
-
-	return tasks, nil
+	return result, nil
 }
 
 // FetchTasksOfJobInStatus returns those tasks of the given job that have any of the given statuses.
 func (db *DB) FetchTasksOfJobInStatus(ctx context.Context, job *Job, taskStatuses ...api.TaskStatus) ([]*Task, error) {
-	var tasks []*Task
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Task{}).
-		Where("job_id", job.ID).
-		Where("status in ?", taskStatuses).
-		Scan(&tasks)
-	if tx.Error != nil {
-		return nil, taskError(tx.Error, "fetching tasks of job %s in status %q", job.UUID, taskStatuses)
+	queries := db.queries()
+
+	rows, err := queries.FetchTasksOfJobInStatus(ctx, sqlc.FetchTasksOfJobInStatusParams{
+		JobID:      int64(job.ID),
+		TaskStatus: convertTaskStatuses(taskStatuses),
+	})
+	if err != nil {
+		return nil, taskError(err, "fetching tasks of job %s in status %q", job.UUID, taskStatuses)
 	}
 
-	for i := range tasks {
-		tasks[i].Job = job
+	result := make([]*Task, len(rows))
+	for i := range rows {
+		gormTask, err := convertSqlcTask(rows[i].Task, job.UUID, rows[i].WorkerUUID.String)
+		if err != nil {
+			return nil, err
+		}
+		gormTask.Job = job
+		result[i] = gormTask
 	}
-
-	return tasks, nil
+	return result, nil
 }
 
 // UpdateJobsTaskStatuses updates the status & activity of all tasks of `job`.
@@ -602,13 +920,17 @@ func (db *DB) UpdateJobsTaskStatuses(ctx context.Context, job *Job,
 		return taskError(nil, "empty status not allowed")
 	}
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(Task{}).
-		Where("job_Id = ?", job.ID).
-		Updates(Task{Status: taskStatus, Activity: activity})
+	queries := db.queries()
 
-	if tx.Error != nil {
-		return taskError(tx.Error, "updating status of all tasks of job %s", job.UUID)
+	err := queries.UpdateJobsTaskStatuses(ctx, sqlc.UpdateJobsTaskStatusesParams{
+		UpdatedAt: db.nowNullable(),
+		Status:    string(taskStatus),
+		Activity:  activity,
+		JobID:     int64(job.ID),
+	})
+
+	if err != nil {
+		return taskError(err, "updating status of all tasks of job %s", job.UUID)
 	}
 	return nil
 }
@@ -622,26 +944,39 @@ func (db *DB) UpdateJobsTaskStatusesConditional(ctx context.Context, job *Job,
 		return taskError(nil, "empty status not allowed")
 	}
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(Task{}).
-		Where("job_Id = ?", job.ID).
-		Where("status in ?", statusesToUpdate).
-		Updates(Task{Status: taskStatus, Activity: activity})
-	if tx.Error != nil {
-		return taskError(tx.Error, "updating status of all tasks in status %v of job %s", statusesToUpdate, job.UUID)
+	queries := db.queries()
+
+	err := queries.UpdateJobsTaskStatusesConditional(ctx, sqlc.UpdateJobsTaskStatusesConditionalParams{
+		UpdatedAt:        db.nowNullable(),
+		Status:           string(taskStatus),
+		Activity:         activity,
+		JobID:            int64(job.ID),
+		StatusesToUpdate: convertTaskStatuses(statusesToUpdate),
+	})
+
+	if err != nil {
+		return taskError(err, "updating status of all tasks in status %v of job %s", statusesToUpdate, job.UUID)
 	}
 	return nil
 }
 
 // TaskTouchedByWorker marks the task as 'touched' by a worker. This is used for timeout detection.
 func (db *DB) TaskTouchedByWorker(ctx context.Context, t *Task) error {
-	tx := db.gormDB.WithContext(ctx).
-		Model(t).
-		Select("LastTouchedAt").
-		Updates(Task{LastTouchedAt: db.gormDB.NowFunc()})
-	if err := tx.Error; err != nil {
+	queries := db.queries()
+
+	now := db.nowNullable()
+	err := queries.TaskTouchedByWorker(ctx, sqlc.TaskTouchedByWorkerParams{
+		UpdatedAt:     now,
+		LastTouchedAt: now,
+		ID:            int64(t.ID),
+	})
+	if err != nil {
 		return taskError(err, "saving task 'last touched at'")
 	}
+
+	// Also update the given task, so that it's consistent with the database.
+	t.LastTouchedAt = now.Time
+
 	return nil
 }
 
@@ -654,62 +989,153 @@ func (db *DB) TaskTouchedByWorker(ctx context.Context, t *Task) error {
 //
 // Returns the new number of workers that failed this task.
 func (db *DB) AddWorkerToTaskFailedList(ctx context.Context, t *Task, w *Worker) (numFailed int, err error) {
-	entry := TaskFailure{
-		Task:   t,
-		Worker: w,
-	}
-	tx := db.gormDB.WithContext(ctx).
-		Clauses(clause.OnConflict{DoNothing: true}).
-		Create(&entry)
-	if tx.Error != nil {
-		return 0, tx.Error
+	queries := db.queries()
+
+	err = queries.AddWorkerToTaskFailedList(ctx, sqlc.AddWorkerToTaskFailedListParams{
+		CreatedAt: db.nowNullable().Time,
+		TaskID:    int64(t.ID),
+		WorkerID:  int64(w.ID),
+	})
+	if err != nil {
+		return 0, err
 	}
 
-	var numFailed64 int64
-	tx = db.gormDB.WithContext(ctx).Model(&TaskFailure{}).
-		Where("task_id=?", t.ID).
-		Count(&numFailed64)
+	numFailed64, err := queries.CountWorkersFailingTask(ctx, int64(t.ID))
+	if err != nil {
+		return 0, err
+	}
 
 	// Integer literals are of type `int`, so that's just a bit nicer to work with
 	// than `int64`.
 	if numFailed64 > math.MaxInt32 {
 		log.Warn().Int64("numFailed", numFailed64).Msg("number of failed workers is crazy high, something is wrong here")
-		return math.MaxInt32, tx.Error
+		return math.MaxInt32, nil
 	}
-	return int(numFailed64), tx.Error
+	return int(numFailed64), nil
 }
 
 // ClearFailureListOfTask clears the list of workers that failed this task.
 func (db *DB) ClearFailureListOfTask(ctx context.Context, t *Task) error {
-	tx := db.gormDB.WithContext(ctx).
-		Where("task_id = ?", t.ID).
-		Delete(&TaskFailure{})
-	return tx.Error
+	queries := db.queries()
+
+	return queries.ClearFailureListOfTask(ctx, int64(t.ID))
 }
 
 // ClearFailureListOfJob en-mass, for all tasks of this job, clears the list of
 // workers that failed those tasks.
 func (db *DB) ClearFailureListOfJob(ctx context.Context, j *Job) error {
+	queries := db.queries()
 
-	// SQLite doesn't support JOIN in DELETE queries, so use a sub-query instead.
-	jobTasksQuery := db.gormDB.Model(&Task{}).
-		Select("id").
-		Where("job_id = ?", j.ID)
-
-	tx := db.gormDB.WithContext(ctx).
-		Where("task_id in (?)", jobTasksQuery).
-		Delete(&TaskFailure{})
-	return tx.Error
+	return queries.ClearFailureListOfJob(ctx, int64(j.ID))
 }
 
 func (db *DB) FetchTaskFailureList(ctx context.Context, t *Task) ([]*Worker, error) {
-	var workers []*Worker
+	queries := db.queries()
 
-	tx := db.gormDB.WithContext(ctx).
-		Model(&Worker{}).
-		Joins("inner join task_failures TF on TF.worker_id = workers.id").
-		Where("TF.task_id = ?", t.ID).
-		Scan(&workers)
+	failureList, err := queries.FetchTaskFailureList(ctx, int64(t.ID))
+	if err != nil {
+		return nil, err
+	}
 
-	return workers, tx.Error
+	workers := make([]*Worker, len(failureList))
+	for idx := range failureList {
+		workers[idx] = convertSqlcWorker(failureList[idx].Worker)
+	}
+	return workers, nil
+}
+
+// convertSqlcJob converts a job from the SQLC-generated model to the model
+// expected by the rest of the code. This is mostly in place to aid in the GORM
+// to SQLC migration. It is intended that eventually the rest of the code will
+// use the same SQLC-generated model.
+func convertSqlcJob(job sqlc.Job) (Job, error) {
+	dbJob := Job{
+		Model: Model{
+			ID:        uint(job.ID),
+			CreatedAt: job.CreatedAt,
+			UpdatedAt: job.UpdatedAt.Time,
+		},
+		UUID:              job.UUID,
+		Name:              job.Name,
+		JobType:           job.JobType,
+		Priority:          int(job.Priority),
+		Status:            api.JobStatus(job.Status),
+		Activity:          job.Activity,
+		DeleteRequestedAt: job.DeleteRequestedAt,
+		Storage: JobStorageInfo{
+			ShamanCheckoutID: job.StorageShamanCheckoutID,
+		},
+	}
+
+	if err := json.Unmarshal(job.Settings, &dbJob.Settings); err != nil {
+		return Job{}, jobError(err, fmt.Sprintf("job %s has invalid settings: %v", job.UUID, err))
+	}
+
+	if err := json.Unmarshal(job.Metadata, &dbJob.Metadata); err != nil {
+		return Job{}, jobError(err, fmt.Sprintf("job %s has invalid metadata: %v", job.UUID, err))
+	}
+
+	if job.WorkerTagID.Valid {
+		workerTagID := uint(job.WorkerTagID.Int64)
+		dbJob.WorkerTagID = &workerTagID
+	}
+
+	return dbJob, nil
+}
+
+// convertSqlcTask converts a FetchTaskRow from the SQLC-generated model to the
+// model expected by the rest of the code. This is mostly in place to aid in the
+// GORM to SQLC migration. It is intended that eventually the rest of the code
+// will use the same SQLC-generated model.
+func convertSqlcTask(task sqlc.Task, jobUUID string, workerUUID string) (*Task, error) {
+	dbTask := Task{
+		Model: Model{
+			ID:        uint(task.ID),
+			CreatedAt: task.CreatedAt,
+			UpdatedAt: task.UpdatedAt.Time,
+		},
+
+		UUID:          task.UUID,
+		Name:          task.Name,
+		Type:          task.Type,
+		Priority:      int(task.Priority),
+		Status:        api.TaskStatus(task.Status),
+		LastTouchedAt: task.LastTouchedAt.Time,
+		Activity:      task.Activity,
+
+		JobID:      uint(task.JobID),
+		JobUUID:    jobUUID,
+		WorkerUUID: workerUUID,
+	}
+
+	// TODO: convert dependencies?
+
+	if task.WorkerID.Valid {
+		workerID := uint(task.WorkerID.Int64)
+		dbTask.WorkerID = &workerID
+	}
+
+	if err := json.Unmarshal(task.Commands, &dbTask.Commands); err != nil {
+		return nil, taskError(err, "task %s of job %s has invalid commands: %v", task.UUID, jobUUID, err)
+	}
+
+	return &dbTask, nil
+}
+
+// convertTaskStatuses converts from []api.TaskStatus to []string for feeding to sqlc.
+func convertTaskStatuses(taskStatuses []api.TaskStatus) []string {
+	statusesAsStrings := make([]string, len(taskStatuses))
+	for index := range taskStatuses {
+		statusesAsStrings[index] = string(taskStatuses[index])
+	}
+	return statusesAsStrings
+}
+
+// convertJobStatuses converts from []api.JobStatus to []string for feeding to sqlc.
+func convertJobStatuses(jobStatuses []api.JobStatus) []string {
+	statusesAsStrings := make([]string, len(jobStatuses))
+	for index := range jobStatuses {
+		statusesAsStrings[index] = string(jobStatuses[index])
+	}
+	return statusesAsStrings
 }

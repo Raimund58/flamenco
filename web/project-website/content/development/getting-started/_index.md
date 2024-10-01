@@ -18,7 +18,8 @@ Then follow the steps below to get everything up & running.
 
 Most of Flamenco is made in Go.
 
-1. Install [Go 1.21 or newer](https://go.dev/).
+1. Install [the latest Go release](https://go.dev/). If you want to know specifically which version in required, check the
+   [go.mod](https://projects.blender.org/studio/flamenco/src/branch/main/go.mod) file.
 2. Optional: set the environment variable `GOPATH` to where you want Go to put its packages. Go will use `$HOME/go` by default.
 3. Ensure `$GOPATH/bin` is included in your `$PATH` environment variable. Run `go env GOPATH` if you're not sure what path to use.
 
@@ -125,7 +126,10 @@ enable the race condition checker, and all other kinds of useful things.
 
 If you're interested in helping out with Flamenco development, please read [Get Involved][get-involved]!
 
+If you need to change or add any database queries, read through the [database section][database].
+
 [get-involved]: {{<ref "development/get-involved" >}}
+[database]: {{<ref "development/database" >}}
 
 
 ## Software Design

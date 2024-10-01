@@ -48,11 +48,30 @@ const (
 
 // Defines values for BlenderPathSource.
 const (
+	BlenderPathSourceDefault BlenderPathSource = "default"
+
 	BlenderPathSourceFileAssociation BlenderPathSource = "file_association"
 
 	BlenderPathSourceInputPath BlenderPathSource = "input_path"
 
 	BlenderPathSourcePathEnvvar BlenderPathSource = "path_envvar"
+)
+
+// Defines values for FarmStatus.
+const (
+	FarmStatusActive FarmStatus = "active"
+
+	FarmStatusAsleep FarmStatus = "asleep"
+
+	FarmStatusIdle FarmStatus = "idle"
+
+	FarmStatusInoperative FarmStatus = "inoperative"
+
+	FarmStatusStarting FarmStatus = "starting"
+
+	FarmStatusUnknown FarmStatus = "unknown"
+
+	FarmStatusWaiting FarmStatus = "waiting"
 )
 
 // Defines values for JobStatus.
@@ -66,6 +85,8 @@ const (
 	JobStatusCompleted JobStatus = "completed"
 
 	JobStatusFailed JobStatus = "failed"
+
+	JobStatusPauseRequested JobStatus = "pause-requested"
 
 	JobStatusPaused JobStatus = "paused"
 
@@ -198,6 +219,9 @@ type AvailableJobSetting struct {
 	// Identifier for the setting, must be unique within the job type.
 	Key string `json:"key"`
 
+	// Label for displaying this setting. If not specified, the key is used to generate a reasonable label.
+	Label *interface{} `json:"label,omitempty"`
+
 	// Any extra arguments to the bpy.props.SomeProperty() call used to create this property.
 	Propargs *map[string]interface{} `json:"propargs,omitempty"`
 
@@ -225,6 +249,9 @@ type AvailableJobSettingVisibility string
 
 // Job type supported by this Manager, and its parameters.
 type AvailableJobType struct {
+	// The description/tooltip shown in the user interface.
+	Description *string `json:"description,omitempty"`
+
 	// Hash of the job type. If the job settings or the label change, this etag will change. This is used on job submission to ensure that the submitted job settings are up to date.
 	Etag     string                `json:"etag"`
 	Label    string                `json:"label"`
@@ -272,6 +299,9 @@ type Error struct {
 	Code    int32  `json:"code"`
 	Message string `json:"message"`
 }
+
+// EventFarmStatus defines model for EventFarmStatus.
+type EventFarmStatus FarmStatusReport
 
 // Subset of a Job, sent over SocketIO/MQTT when a job changes. For new jobs, `previous_status` will be excluded.
 type EventJobUpdate struct {
@@ -371,6 +401,14 @@ type EventWorkerUpdate struct {
 	// Timestamp of last update
 	Updated time.Time `json:"updated"`
 	Version string    `json:"version"`
+}
+
+// FarmStatus defines model for FarmStatus.
+type FarmStatus string
+
+// FarmStatusReport defines model for FarmStatusReport.
+type FarmStatusReport struct {
+	Status FarmStatus `json:"status"`
 }
 
 // FlamencoVersion defines model for FlamencoVersion.
@@ -666,6 +704,8 @@ type SocketIOSubscriptionType string
 
 // Job definition submitted to Flamenco.
 type SubmittedJob struct {
+	InitialStatus *JobStatus `json:"initial_status,omitempty"`
+
 	// Arbitrary metadata strings. More complex structures can be modeled by using `a.b.c` notation for the key.
 	Metadata *JobMetadata `json:"metadata,omitempty"`
 	Name     string       `json:"name"`
@@ -895,9 +935,6 @@ type SubmitJobCheckJSONBody SubmittedJob
 // DeleteJobMassJSONBody defines parameters for DeleteJobMass.
 type DeleteJobMassJSONBody JobMassDeletionSelection
 
-// QueryJobsJSONBody defines parameters for QueryJobs.
-type QueryJobsJSONBody JobsQuery
-
 // RemoveJobBlocklistJSONBody defines parameters for RemoveJobBlocklist.
 type RemoveJobBlocklistJSONBody JobBlocklist
 
@@ -918,7 +955,7 @@ type ShamanFileStoreParams struct {
 	// The client indicates that it can defer uploading this file. The "208" response will not only be returned when the file is already fully known to the Shaman server, but also when someone else is currently uploading this file.
 	XShamanCanDeferUpload *bool `json:"X-Shaman-Can-Defer-Upload,omitempty"`
 
-	// The original filename. If sent along with the request, it will be included in the server logs, which can aid in debugging.
+	// The original filename. If sent along with the request, it will be included in the server logs, which can aid in debugging. MUST either be ASCII or encoded using RFC 2047 (aka MIME encoding). In the latter case the encoding MUST be UTF-8.
 	XShamanOriginalFilename *string `json:"X-Shaman-Original-Filename,omitempty"`
 }
 
@@ -969,9 +1006,6 @@ type SubmitJobCheckJSONRequestBody SubmitJobCheckJSONBody
 
 // DeleteJobMassJSONRequestBody defines body for DeleteJobMass for application/json ContentType.
 type DeleteJobMassJSONRequestBody DeleteJobMassJSONBody
-
-// QueryJobsJSONRequestBody defines body for QueryJobs for application/json ContentType.
-type QueryJobsJSONRequestBody QueryJobsJSONBody
 
 // RemoveJobBlocklistJSONRequestBody defines body for RemoveJobBlocklist for application/json ContentType.
 type RemoveJobBlocklistJSONRequestBody RemoveJobBlocklistJSONBody

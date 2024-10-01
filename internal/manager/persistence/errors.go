@@ -2,19 +2,25 @@
 package persistence
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
-
-	"gorm.io/gorm"
 )
 
 var (
-	ErrJobNotFound       = PersistenceError{Message: "job not found", Err: gorm.ErrRecordNotFound}
-	ErrTaskNotFound      = PersistenceError{Message: "task not found", Err: gorm.ErrRecordNotFound}
-	ErrWorkerNotFound    = PersistenceError{Message: "worker not found", Err: gorm.ErrRecordNotFound}
-	ErrWorkerTagNotFound = PersistenceError{Message: "worker tag not found", Err: gorm.ErrRecordNotFound}
+	ErrJobNotFound       = PersistenceError{Message: "job not found", Err: sql.ErrNoRows}
+	ErrTaskNotFound      = PersistenceError{Message: "task not found", Err: sql.ErrNoRows}
+	ErrWorkerNotFound    = PersistenceError{Message: "worker not found", Err: sql.ErrNoRows}
+	ErrWorkerTagNotFound = PersistenceError{Message: "worker tag not found", Err: sql.ErrNoRows}
 
 	ErrDeletingWithoutFK = errors.New("refusing to delete a job when foreign keys are not enabled on the database")
+
+	// ErrContextCancelled wraps the SQLite error "interrupted (9)". That error is
+	// (as far as Sybren could figure out) caused by the context being closed.
+	// Unfortunately there is no wrapping of the context error, so it's not
+	// possible to determine whether it was due to a 'deadline exceeded' error or
+	// another cancellation cause (like upstream HTTP connection closing).
+	ErrContextCancelled = errors.New("context cancelled")
 )
 
 type PersistenceError struct {
@@ -55,6 +61,12 @@ func wrapError(errorToWrap error, message string, format ...interface{}) error {
 		formattedMsg = message
 	}
 
+	// Translate the SQLite "interrupted" error into something the error-handling
+	// code can check for.
+	if errorToWrap.Error() == "interrupted (9)" {
+		errorToWrap = ErrContextCancelled
+	}
+
 	return PersistenceError{
 		Message: formattedMsg,
 		Err:     errorToWrap,
@@ -63,36 +75,36 @@ func wrapError(errorToWrap error, message string, format ...interface{}) error {
 
 // translateGormJobError translates a Gorm error to a persistence layer error.
 // This helps to keep Gorm as "implementation detail" of the persistence layer.
-func translateGormJobError(gormError error) error {
-	if errors.Is(gormError, gorm.ErrRecordNotFound) {
+func translateGormJobError(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrJobNotFound
 	}
-	return gormError
+	return err
 }
 
 // translateGormTaskError translates a Gorm error to a persistence layer error.
 // This helps to keep Gorm as "implementation detail" of the persistence layer.
-func translateGormTaskError(gormError error) error {
-	if errors.Is(gormError, gorm.ErrRecordNotFound) {
+func translateGormTaskError(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrTaskNotFound
 	}
-	return gormError
+	return err
 }
 
 // translateGormWorkerError translates a Gorm error to a persistence layer error.
 // This helps to keep Gorm as "implementation detail" of the persistence layer.
-func translateGormWorkerError(gormError error) error {
-	if errors.Is(gormError, gorm.ErrRecordNotFound) {
+func translateGormWorkerError(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrWorkerNotFound
 	}
-	return gormError
+	return err
 }
 
 // translateGormWorkerTagError translates a Gorm error to a persistence layer error.
 // This helps to keep Gorm as "implementation detail" of the persistence layer.
-func translateGormWorkerTagError(gormError error) error {
-	if errors.Is(gormError, gorm.ErrRecordNotFound) {
+func translateGormWorkerTagError(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrWorkerTagNotFound
 	}
-	return gormError
+	return err
 }

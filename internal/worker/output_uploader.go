@@ -52,8 +52,8 @@ func (ou *OutputUploader) OutputProduced(taskID, filename string) {
 }
 
 func (ou *OutputUploader) Run(ctx context.Context) {
-	log.Info().Msg("output uploader: running")
-	defer log.Info().Msg("output uploader: shutting down")
+	log.Debug().Msg("output uploader: running")
+	defer log.Debug().Msg("output uploader: shutting down")
 
 	wg := sync.WaitGroup{}
 	wg.Add(1)
@@ -82,7 +82,7 @@ func (ou *OutputUploader) process(ctx context.Context, item TaskOutput) {
 		Str("image", item.Filename).
 		Str("task", item.TaskID).
 		Logger()
-	logger.Info().Msg("output uploader: processing file before uploading to Manager")
+	logger.Debug().Msg("output uploader: processing file before uploading to Manager")
 
 	jpegBytes := loadAsJPEG(item.Filename)
 	if len(jpegBytes) == 0 {

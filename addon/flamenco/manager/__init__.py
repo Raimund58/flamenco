@@ -10,7 +10,7 @@
 """
 
 
-__version__ = "3.5-alpha1"
+__version__ = "3.6-alpha5"
 
 # import ApiClient
 from flamenco.manager.api_client import ApiClient

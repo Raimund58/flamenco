@@ -28,7 +28,7 @@ import StatusFilterBar from '@/components/StatusFilterBar.vue';
 export default {
   name: 'JobsTable',
   props: ['activeJobID'],
-  emits: ['tableRowClicked', 'activeJobDeleted'],
+  emits: ['tableRowClicked', 'activeJobDeleted', 'jobDeleted'],
   components: {
     JobActionsBar,
     StatusFilterBar,
@@ -88,7 +88,7 @@ export default {
         classList.toggle('deletion-requested', !!data.delete_requested_at);
       },
       initialSort: [{ column: 'updated', dir: 'desc' }],
-      layout: 'fitData',
+      layout: 'fitDataFill',
       layoutColumnsOnNewData: true,
       height: '720px', // Must be set in order for the virtual DOM to function correctly.
       data: [], // Will be filled via a Flamenco API request.
@@ -136,9 +136,8 @@ export default {
     },
     fetchAllJobs() {
       const jobsApi = new API.JobsApi(getAPIClient());
-      const jobsQuery = {};
       this.jobs.isJobless = false;
-      jobsApi.queryJobs(jobsQuery).then(this.onJobsFetched, function (error) {
+      jobsApi.fetchJobs().then(this.onJobsFetched, function (error) {
         // TODO: error handling.
         console.error(error);
       });
@@ -166,7 +165,10 @@ export default {
         if (row) promise = row.delete();
         else promise = Promise.resolve();
         promise.finally(() => {
-          this.$emit('activeJobDeleted', jobUpdate.id);
+          this.$emit('jobDeleted', jobUpdate.id);
+          if (jobUpdate.id == this.activeJobID) {
+            this.$emit('activeJobDeleted', jobUpdate.id);
+          }
         });
       } else {
         if (row) promise = this.tabulator.updateData([jobUpdate]);

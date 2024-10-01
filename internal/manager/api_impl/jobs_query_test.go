@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/golang/mock/gomock"
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"projects.blender.org/studio/flamenco/internal/manager/persistence"
 	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
-func TestQueryJobs(t *testing.T) {
+func TestFetchJobs(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()
 
@@ -48,11 +48,11 @@ func TestQueryJobs(t *testing.T) {
 
 	echoCtx := mf.prepareMockedRequest(nil)
 	ctx := echoCtx.Request().Context()
-	mf.persistence.EXPECT().QueryJobs(ctx, api.JobsQuery{}).
+	mf.persistence.EXPECT().FetchJobs(ctx).
 		Return([]*persistence.Job{&activeJob, &deletionQueuedJob}, nil)
 
-	err := mf.flamenco.QueryJobs(echoCtx)
-	assert.NoError(t, err)
+	err := mf.flamenco.FetchJobs(echoCtx)
+	require.NoError(t, err)
 
 	expectedJobs := api.JobsQueryResult{
 		Jobs: []api.Job{
@@ -87,6 +87,56 @@ func TestQueryJobs(t *testing.T) {
 	}
 
 	assertResponseJSON(t, echoCtx, http.StatusOK, expectedJobs)
+}
+
+func TestFetchJob(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	mf := newMockedFlamenco(mockCtrl)
+
+	dbJob := persistence.Job{
+		UUID:     "afc47568-bd9d-4368-8016-e91d945db36d",
+		Name:     "работа",
+		JobType:  "test",
+		Priority: 50,
+		Status:   api.JobStatusActive,
+		Settings: persistence.StringInterfaceMap{
+			"result": "/render/frames/exploding.kittens",
+		},
+		Metadata: persistence.StringStringMap{
+			"project": "/projects/exploding-kittens",
+		},
+		WorkerTag: &persistence.WorkerTag{
+			UUID:        "d86e1b84-5ee2-4784-a178-65963eeb484b",
+			Name:        "Tikkie terug Kees!",
+			Description: "",
+		},
+	}
+
+	echoCtx := mf.prepareMockedRequest(nil)
+	mf.persistence.EXPECT().FetchJob(gomock.Any(), dbJob.UUID).Return(&dbJob, nil)
+
+	require.NoError(t, mf.flamenco.FetchJob(echoCtx, dbJob.UUID))
+
+	expectedJob := api.Job{
+		SubmittedJob: api.SubmittedJob{
+			Name:     "работа",
+			Type:     "test",
+			Priority: 50,
+			Settings: &api.JobSettings{AdditionalProperties: map[string]interface{}{
+				"result": "/render/frames/exploding.kittens",
+			}},
+			Metadata: &api.JobMetadata{AdditionalProperties: map[string]string{
+				"project": "/projects/exploding-kittens",
+			}},
+			WorkerTag: ptr("d86e1b84-5ee2-4784-a178-65963eeb484b"),
+		},
+		Id:     "afc47568-bd9d-4368-8016-e91d945db36d",
+		Status: api.JobStatusActive,
+	}
+
+	assertResponseJSON(t, echoCtx, http.StatusOK, expectedJob)
 }
 
 func TestFetchTask(t *testing.T) {
@@ -160,7 +210,7 @@ func TestFetchTask(t *testing.T) {
 		Return([]*persistence.Worker{&taskWorker}, nil)
 
 	err := mf.flamenco.FetchTask(echoCtx, taskUUID)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	assertResponseJSON(t, echoCtx, http.StatusOK, expectAPITask)
 }

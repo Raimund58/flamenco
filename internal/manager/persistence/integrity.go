@@ -13,19 +13,8 @@ import (
 var ErrIntegrity = errors.New("database integrity check failed")
 
 const (
-	integrityCheckTimeout = 2 * time.Second
+	integrityCheckTimeout = 10 * time.Second
 )
-
-type PragmaIntegrityCheckResult struct {
-	Description string `gorm:"column:integrity_check"`
-}
-
-type PragmaForeignKeyCheckResult struct {
-	Table  string `gorm:"column:table"`
-	RowID  int    `gorm:"column:rowid"`
-	Parent string `gorm:"column:parent"`
-	FKID   int    `gorm:"column:fkid"`
-}
 
 // PeriodicIntegrityCheck periodically checks the database integrity.
 // This function only returns when the context is done.
@@ -78,6 +67,8 @@ func (db *DB) performIntegrityCheck(ctx context.Context) (ok bool) {
 
 	log.Debug().Msg("database: performing integrity check")
 
+	db.ensureForeignKeysEnabled(checkCtx)
+
 	if !db.pragmaIntegrityCheck(checkCtx) {
 		return false
 	}
@@ -91,13 +82,10 @@ func (db *DB) performIntegrityCheck(ctx context.Context) (ok bool) {
 //
 // See https: //www.sqlite.org/pragma.html#pragma_integrity_check
 func (db *DB) pragmaIntegrityCheck(ctx context.Context) (ok bool) {
-	var issues []PragmaIntegrityCheckResult
-
-	tx := db.gormDB.WithContext(ctx).
-		Raw("PRAGMA integrity_check").
-		Scan(&issues)
-	if tx.Error != nil {
-		log.Error().Err(tx.Error).Msg("database: error checking integrity")
+	queries := db.queries()
+	issues, err := queries.PragmaIntegrityCheck(ctx)
+	if err != nil {
+		log.Error().Err(err).Msg("database: error checking integrity")
 		return false
 	}
 
@@ -132,13 +120,11 @@ func (db *DB) pragmaIntegrityCheck(ctx context.Context) (ok bool) {
 //
 // See https: //www.sqlite.org/pragma.html#pragma_foreign_key_check
 func (db *DB) pragmaForeignKeyCheck(ctx context.Context) (ok bool) {
-	var issues []PragmaForeignKeyCheckResult
+	queries := db.queries()
 
-	tx := db.gormDB.WithContext(ctx).
-		Raw("PRAGMA foreign_key_check").
-		Scan(&issues)
-	if tx.Error != nil {
-		log.Error().Err(tx.Error).Msg("database: error checking foreign keys")
+	issues, err := queries.PragmaForeignKeyCheck(ctx)
+	if err != nil {
+		log.Error().Err(err).Msg("database: error checking foreign keys")
 		return false
 	}
 
@@ -158,4 +144,25 @@ func (db *DB) pragmaForeignKeyCheck(ctx context.Context) (ok bool) {
 	}
 
 	return false
+}
+
+// ensureForeignKeysEnabled checks whether foreign keys are enabled, and if not,
+// tries to enable them.
+func (db *DB) ensureForeignKeysEnabled(ctx context.Context) {
+	fkEnabled, err := db.areForeignKeysEnabled(ctx)
+
+	if err != nil {
+		log.Error().AnErr("cause", err).Msg("database: could not check whether foreign keys are enabled")
+		return
+	}
+
+	if fkEnabled {
+		return
+	}
+
+	log.Warn().Msg("database: foreign keys are disabled, re-enabling them")
+	if err := db.pragmaForeignKeys(ctx, true); err != nil {
+		log.Error().AnErr("cause", err).Msg("database: error re-enabling foreign keys")
+		return
+	}
 }
