@@ -18,10 +18,12 @@ import (
 	"honnef.co/go/tools/unused"
 )
 
+// Run unit tests, check for vulnerabilities, and run the linter
 func Check(ctx context.Context) {
 	mg.CtxDeps(ctx, Test, Govulncheck, Staticcheck, Vet)
 }
 
+// Run unit tests
 func Test(ctx context.Context) error {
 	return sh.RunV(mg.GoCmd(), "test", "-short", "-failfast", "./...")
 }
@@ -53,6 +55,7 @@ func Staticcheck() error {
 	return nil
 }
 
+// Run `go vet`
 func Vet() error {
 	return sh.RunV(mg.GoCmd(), "vet", "./...")
 }

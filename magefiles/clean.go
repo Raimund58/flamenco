@@ -10,6 +10,7 @@ import (
 	"github.com/magefile/mage/sh"
 )
 
+// Remove executables and other build output
 func Clean() error {
 	if err := cleanWebappStatic(); err != nil {
 		return err

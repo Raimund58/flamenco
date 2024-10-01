@@ -19,6 +19,7 @@ func gitHash() (string, error) {
 	return sh.Output("git", "rev-parse", "--short", "HEAD")
 }
 
+// Show which version information would be embedded in executables
 func Version() error {
 	fmt.Printf("Package     : %s\n", goPkg)
 	fmt.Printf("Version     : %s\n", version)

@@ -23,18 +23,19 @@ var (
 	webStatic = filepath.Join("web", "static")
 )
 
+// Build Flamenco Manager and Flamenco Worker, including the webapp and the add-on
 func Build() {
 	mg.Deps(FlamencoManager, FlamencoWorker)
 }
 
-// FlamencoManager builds Flamenco Manager with the webapp and add-on ZIP embedded.
+// Build Flamenco Manager with the webapp and add-on ZIP embedded
 func FlamencoManager() error {
 	mg.Deps(WebappStatic)
 	mg.Deps(flamencoManager)
 	return nil
 }
 
-// FlamencoManager only builds the Flamenco Manager executable.
+// Only build the Flamenco Manager executable, do not rebuild the webapp
 func FlamencoManagerWithoutWebapp() error {
 	mg.Deps(flamencoManager)
 	return nil
@@ -44,12 +45,12 @@ func flamencoManager() error {
 	return build("./cmd/flamenco-manager")
 }
 
-// FlamencoWorker builds the Flamenco Worker executable.
+// Build the Flamenco Worker executable
 func FlamencoWorker() error {
 	return build("./cmd/flamenco-worker")
 }
 
-// WebappStatic build the webapp as static files that can be served.
+// Build the webapp as static files that can be served
 func WebappStatic() error {
 	if err := cleanWebappStatic(); err != nil {
 		return err

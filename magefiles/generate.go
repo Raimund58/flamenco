@@ -16,10 +16,12 @@ import (
 	"github.com/magefile/mage/sh"
 )
 
+// Generate code (OpenAPI and test mocks)
 func Generate() {
 	mg.Deps(GenerateGo, GeneratePy, GenerateJS)
 }
 
+// Generate Go code for Flamenco Manager and Worker
 func GenerateGo(ctx context.Context) error {
 	r := NewRunner(ctx)
 	r.Run(mg.GoCmd(), "generate", "./pkg/api/...")
@@ -36,6 +38,7 @@ func GenerateGo(ctx context.Context) error {
 	return nil
 }
 
+// Generate Python code for the add-on
 func GeneratePy() error {
 	// The generator doesn't consistently overwrite existing files, nor does it
 	// remove no-longer-generated files.
@@ -70,6 +73,7 @@ func GeneratePy() error {
 	return nil
 }
 
+// Generate JavaScript code for the webapp
 func GenerateJS() error {
 	const (
 		jsOutDir  = "web/app/src/manager-api"
