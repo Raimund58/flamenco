@@ -4,7 +4,6 @@ package persistence
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -36,10 +35,10 @@ func TestCreateFetchWorker(t *testing.T) {
 	}
 
 	err = db.CreateWorker(ctx, &w)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	fetchedWorker, err = db.FetchWorker(ctx, w.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.NotNil(t, fetchedWorker)
 
 	// Test contents of fetched job
@@ -69,12 +68,15 @@ func TestFetchWorkerTask(t *testing.T) {
 	}
 
 	err := db.CreateWorker(ctx, &w)
-	require.NoError(t, err)
+	if !assert.NoError(t, err) {
+		t.FailNow()
+	}
 
 	{ // Test without any task assigned.
 		task, err := db.FetchWorkerTask(ctx, &w)
-		require.NoError(t, err)
-		assert.Nil(t, task)
+		if assert.NoError(t, err) {
+			assert.Nil(t, task)
+		}
 	}
 
 	// Create a job with tasks.
@@ -85,51 +87,52 @@ func TestFetchWorkerTask(t *testing.T) {
 	constructTestJob(ctx, t, db, atj)
 
 	assignedTask, err := db.ScheduleTask(ctx, &w)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	{ // Assigned task should be returned.
 		foundTask, err := db.FetchWorkerTask(ctx, &w)
-		require.NoError(t, err)
-		require.NotNil(t, foundTask)
-		assert.Equal(t, assignedTask.UUID, foundTask.UUID)
-		assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		if assert.NoError(t, err) && assert.NotNil(t, foundTask) {
+			assert.Equal(t, assignedTask.UUID, foundTask.UUID)
+			assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		}
 	}
 
 	// Set the task to 'completed'.
 	assignedTask.Status = api.TaskStatusCompleted
-	require.NoError(t, db.SaveTaskStatus(ctx, assignedTask))
+	assert.NoError(t, db.SaveTaskStatus(ctx, assignedTask))
 
 	{ // Completed-but-last-assigned task should be returned.
 		foundTask, err := db.FetchWorkerTask(ctx, &w)
-		require.NoError(t, err)
-		require.NotNil(t, foundTask)
-		assert.Equal(t, assignedTask.UUID, foundTask.UUID)
-		assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		if assert.NoError(t, err) && assert.NotNil(t, foundTask) {
+			assert.Equal(t, assignedTask.UUID, foundTask.UUID)
+			assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		}
 	}
 
 	// Assign another task.
 	newlyAssignedTask, err := db.ScheduleTask(ctx, &w)
-	require.NoError(t, err)
-	require.NotNil(t, newlyAssignedTask)
+	if !assert.NoError(t, err) || !assert.NotNil(t, newlyAssignedTask) {
+		t.FailNow()
+	}
 
 	{ // Newly assigned task should be returned.
 		foundTask, err := db.FetchWorkerTask(ctx, &w)
-		require.NoError(t, err)
-		require.NotNil(t, foundTask)
-		assert.Equal(t, newlyAssignedTask.UUID, foundTask.UUID)
-		assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		if assert.NoError(t, err) && assert.NotNil(t, foundTask) {
+			assert.Equal(t, newlyAssignedTask.UUID, foundTask.UUID)
+			assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		}
 	}
 
 	// Set the new task to 'completed'.
 	newlyAssignedTask.Status = api.TaskStatusCompleted
-	require.NoError(t, db.SaveTaskStatus(ctx, newlyAssignedTask))
+	assert.NoError(t, db.SaveTaskStatus(ctx, newlyAssignedTask))
 
 	{ // Completed-but-last-assigned task should be returned.
 		foundTask, err := db.FetchWorkerTask(ctx, &w)
-		require.NoError(t, err)
-		require.NotNil(t, foundTask)
-		assert.Equal(t, newlyAssignedTask.UUID, foundTask.UUID)
-		assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		if assert.NoError(t, err) && assert.NotNil(t, foundTask) {
+			assert.Equal(t, newlyAssignedTask.UUID, foundTask.UUID)
+			assert.Equal(t, jobUUID, foundTask.Job.UUID, "the job UUID should be returned as well")
+		}
 	}
 
 }
@@ -149,10 +152,10 @@ func TestSaveWorker(t *testing.T) {
 	}
 
 	err := db.CreateWorker(ctx, &w)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	fetchedWorker, err := db.FetchWorker(ctx, w.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.NotNil(t, fetchedWorker)
 
 	// Update all updatable fields of the Worker
@@ -166,23 +169,23 @@ func TestSaveWorker(t *testing.T) {
 
 	// Saving only the status should just do that.
 	err = db.SaveWorkerStatus(ctx, &updatedWorker)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, "7 မှ 9", updatedWorker.Name, "Saving status should not touch the name")
 
 	// Check saved worker
 	fetchedWorker, err = db.FetchWorker(ctx, w.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.NotNil(t, fetchedWorker)
 	assert.Equal(t, updatedWorker.Status, fetchedWorker.Status, "new status should have been saved")
 	assert.NotEqual(t, updatedWorker.Name, fetchedWorker.Name, "non-status fields should not have been updated")
 
 	// Saving the entire worker should save everything.
 	err = db.SaveWorker(ctx, &updatedWorker)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	// Check saved worker
 	fetchedWorker, err = db.FetchWorker(ctx, w.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.NotNil(t, fetchedWorker)
 	assert.Equal(t, updatedWorker.Status, fetchedWorker.Status, "new status should have been saved")
 	assert.Equal(t, updatedWorker.Name, fetchedWorker.Name, "non-status fields should also have been updated")
@@ -195,8 +198,10 @@ func TestFetchWorkers(t *testing.T) {
 
 	// No workers
 	workers, err := db.FetchWorkers(ctx)
-	require.NoError(t, err)
-	require.Empty(t, workers)
+	if !assert.NoError(t, err) {
+		t.Fatal("error fetching empty list of workers, no use in continuing the test")
+	}
+	assert.Empty(t, workers)
 
 	linuxWorker := Worker{
 		UUID:               uuid.New(),
@@ -210,12 +215,12 @@ func TestFetchWorkers(t *testing.T) {
 
 	// One worker:
 	err = db.CreateWorker(ctx, &linuxWorker)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, time.Now().UTC().Location(), linuxWorker.CreatedAt.Location(),
 		"Timestamps should be using UTC timezone")
 
 	workers, err = db.FetchWorkers(ctx)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	if assert.Len(t, workers, 1) {
 		// FIXME: this fails, because the fetched timestamps have nil location instead of UTC.
 		// assert.Equal(t, time.Now().UTC().Location(), workers[0].CreatedAt.Location(),
@@ -239,10 +244,10 @@ func TestFetchWorkers(t *testing.T) {
 		SupportedTaskTypes: "blender,ffmpeg,file-management",
 	}
 	err = db.CreateWorker(ctx, &windowsWorker)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	workers, err = db.FetchWorkers(ctx)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	if assert.Len(t, workers, 2) {
 		assert.Equal(t, linuxWorker.UUID, workers[0].UUID)
 		assert.Equal(t, windowsWorker.UUID, workers[1].UUID)
@@ -269,11 +274,11 @@ func TestDeleteWorker(t *testing.T) {
 		Status: api.WorkerStatusOffline,
 	}
 
-	require.NoError(t, db.CreateWorker(ctx, &w1))
-	require.NoError(t, db.CreateWorker(ctx, &w2))
+	assert.NoError(t, db.CreateWorker(ctx, &w1))
+	assert.NoError(t, db.CreateWorker(ctx, &w2))
 
 	// Delete the 2nd worker, just to have a test with ID != 1.
-	require.NoError(t, db.DeleteWorker(ctx, w2.UUID))
+	assert.NoError(t, db.DeleteWorker(ctx, w2.UUID))
 
 	// The deleted worker should now no longer be found.
 	{
@@ -285,7 +290,7 @@ func TestDeleteWorker(t *testing.T) {
 	// The other worker should still exist.
 	{
 		fetchedWorker, err := db.FetchWorker(ctx, w1.UUID)
-		require.NoError(t, err)
+		assert.NoError(t, err)
 		assert.Equal(t, w1.UUID, fetchedWorker.UUID)
 	}
 
@@ -295,46 +300,22 @@ func TestDeleteWorker(t *testing.T) {
 	taskUUID := authJob.Tasks[0].UUID
 	{
 		task, err := db.FetchTask(ctx, taskUUID)
-		require.NoError(t, err)
+		assert.NoError(t, err)
 		task.Worker = &w1
-		require.NoError(t, db.SaveTask(ctx, task))
+		assert.NoError(t, db.SaveTask(ctx, task))
 	}
 
 	// Delete the worker.
-	require.NoError(t, db.DeleteWorker(ctx, w1.UUID))
+	assert.NoError(t, db.DeleteWorker(ctx, w1.UUID))
 
 	// Check the task after deletion of the Worker.
 	{
 		fetchedTask, err := db.FetchTask(ctx, taskUUID)
-		require.NoError(t, err)
+		assert.NoError(t, err)
 		assert.Equal(t, taskUUID, fetchedTask.UUID)
 		assert.Equal(t, w1.UUID, fetchedTask.Worker.UUID)
 		assert.NotZero(t, fetchedTask.Worker.DeletedAt.Time)
 		assert.True(t, fetchedTask.Worker.DeletedAt.Valid)
-	}
-}
-
-func TestDeleteWorkerNoForeignKeys(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
-	defer cancel()
-
-	// Create a Worker to delete.
-	w1 := Worker{
-		UUID:   "fd97a35b-a5bd-44b4-ac2b-64c193ca877d",
-		Name:   "Worker 1",
-		Status: api.WorkerStatusAwake,
-	}
-	require.NoError(t, db.CreateWorker(ctx, &w1))
-
-	// Try deleting with foreign key constraints disabled.
-	require.NoError(t, db.pragmaForeignKeys(false))
-	require.ErrorIs(t, ErrDeletingWithoutFK, db.DeleteWorker(ctx, w1.UUID))
-
-	// The worker should still exist.
-	{
-		fetchedWorker, err := db.FetchWorker(ctx, w1.UUID)
-		require.NoError(t, err)
-		assert.Equal(t, w1.UUID, fetchedWorker.UUID)
 	}
 }
 
@@ -352,66 +333,4 @@ func TestDeleteWorkerWithTagAssigned(t *testing.T) {
 	tag, err := f.db.FetchWorkerTag(f.ctx, f.tag.UUID)
 	require.NoError(t, err)
 	assert.Empty(t, tag.Workers)
-}
-
-func TestSummarizeWorkerStatuses(t *testing.T) {
-	f := workerTestFixtures(t, 1*time.Second)
-	defer f.done()
-
-	// Test the summary.
-	summary, err := f.db.SummarizeWorkerStatuses(f.ctx)
-	require.NoError(t, err)
-	assert.Equal(t, WorkerStatusCount{api.WorkerStatusAwake: 1}, summary)
-
-	// Create more workers.
-	w1 := Worker{
-		UUID:   "fd97a35b-a5bd-44b4-ac2b-64c193ca877d",
-		Name:   "Worker 1",
-		Status: api.WorkerStatusAwake,
-	}
-	w2 := Worker{
-		UUID:   "82b2d176-cb8c-4bfa-8300-41c216d766df",
-		Name:   "Worker  2",
-		Status: api.WorkerStatusOffline,
-	}
-
-	require.NoError(t, f.db.CreateWorker(f.ctx, &w1))
-	require.NoError(t, f.db.CreateWorker(f.ctx, &w2))
-
-	// Test the summary.
-	summary, err = f.db.SummarizeWorkerStatuses(f.ctx)
-	require.NoError(t, err)
-	assert.Equal(t, WorkerStatusCount{
-		api.WorkerStatusAwake:   2,
-		api.WorkerStatusOffline: 1,
-	}, summary)
-
-	// Delete all workers.
-	require.NoError(t, f.db.DeleteWorker(f.ctx, f.worker.UUID))
-	require.NoError(t, f.db.DeleteWorker(f.ctx, w1.UUID))
-	require.NoError(t, f.db.DeleteWorker(f.ctx, w2.UUID))
-
-	// Test the summary.
-	summary, err = f.db.SummarizeWorkerStatuses(f.ctx)
-	require.NoError(t, err)
-	assert.Equal(t, WorkerStatusCount{}, summary)
-}
-
-// Check that a context timeout can be detected by inspecting the
-// returned error.
-func TestSummarizeWorkerStatusesTimeout(t *testing.T) {
-	f := workerTestFixtures(t, 1*time.Second)
-	defer f.done()
-
-	subCtx, subCtxCancel := context.WithTimeout(f.ctx, 1*time.Nanosecond)
-	defer subCtxCancel()
-
-	// Force a timeout of the context. And yes, even when a nanosecond is quite
-	// short, it is still necessary to wait.
-	time.Sleep(2 * time.Nanosecond)
-
-	// Test the summary.
-	summary, err := f.db.SummarizeWorkerStatuses(subCtx)
-	assert.ErrorIs(t, err, context.DeadlineExceeded)
-	assert.Nil(t, summary)
 }

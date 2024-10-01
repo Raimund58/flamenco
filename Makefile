@@ -4,7 +4,7 @@ PKG := projects.blender.org/studio/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
 # variable below and run `make update-version`.
-VERSION := 3.6-alpha0
+VERSION := 3.5-alpha1
 # "alpha", "beta", or "release".
 RELEASE_CYCLE := alpha
 
@@ -240,7 +240,7 @@ swagger-ui:
 test:
 # Ensure the web-static directory exists, so that `web/web_app.go` can embed something.
 	mkdir -p ${WEB_STATIC}
-	go test -short -failfast ./...
+	go test -short ./...
 
 clean:
 	@go clean -i -x

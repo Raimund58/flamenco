@@ -7,7 +7,6 @@ import io from 'socket.io-client';
 import { ws } from '@/urls';
 import * as API from '@/manager-api';
 import { useSocketStatus } from '@/stores/socket-status';
-import { useFarmStatus } from '@/stores/farmstatus';
 
 const websocketURL = ws();
 
@@ -35,7 +34,6 @@ export default {
     return {
       socket: null,
       sockStatus: useSocketStatus(),
-      farmStatus: useFarmStatus(),
     };
   },
   mounted: function () {
@@ -92,9 +90,6 @@ export default {
       // console.log("connecting JobsListener to WS", websocketURL);
       const ws = io(websocketURL, {
         transports: ['websocket'],
-        reconnectionDelay: 250, // milliseconds
-        reconnectionDelayMax: 3000, // milliseconds
-        timeout: 1000, // milliseconds
       });
       this.socket = ws;
 
@@ -185,13 +180,6 @@ export default {
         // when we'd do an API call.
         const apiWorkerTagUpdate = API.EventWorkerTagUpdate.constructFromObject(workerTagUpdate);
         this.$emit('workerTagUpdate', apiWorkerTagUpdate);
-      });
-
-      this.socket.on('/status', (farmStatusReport) => {
-        // Convert to API object, in order to have the same parsing of data as
-        // when we'd do an API call.
-        const apiFarmStatusReport = API.FarmStatusReport.constructFromObject(farmStatusReport);
-        this.farmStatus.lastStatusReport = apiFarmStatusReport;
       });
 
       // Chat system, useful for debugging.

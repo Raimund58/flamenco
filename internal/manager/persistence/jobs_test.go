@@ -24,10 +24,10 @@ func TestStoreAuthoredJob(t *testing.T) {
 
 	job := createTestAuthoredJobWithTasks()
 	err := db.StoreAuthoredJob(ctx, job)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	fetchedJob, err := db.FetchJob(ctx, job.JobID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.NotNil(t, fetchedJob)
 
 	// Test contents of fetched job
@@ -43,10 +43,10 @@ func TestStoreAuthoredJob(t *testing.T) {
 	// Fetch tasks of job.
 	var dbJob Job
 	tx := db.gormDB.Where(&Job{UUID: job.JobID}).Find(&dbJob)
-	require.NoError(t, tx.Error)
+	assert.NoError(t, tx.Error)
 	var tasks []Task
 	tx = db.gormDB.Where("job_id = ?", dbJob.ID).Find(&tasks)
-	require.NoError(t, tx.Error)
+	assert.NoError(t, tx.Error)
 
 	if len(tasks) != 3 {
 		t.Fatalf("expected 3 tasks, got %d", len(tasks))
@@ -106,30 +106,6 @@ func TestSaveJobStorageInfo(t *testing.T) {
 	updatedJob, err := db.FetchJob(ctx, authoredJob.JobID)
 	require.NoError(t, err)
 	assert.Equal(t, startTime, updatedJob.UpdatedAt, "SaveJobStorageInfo should not touch UpdatedAt")
-}
-
-func TestSaveJobPriority(t *testing.T) {
-	ctx, cancel, db := persistenceTestFixtures(t, 1*time.Second)
-	defer cancel()
-
-	// Create test job.
-	authoredJob := createTestAuthoredJobWithTasks()
-	err := db.StoreAuthoredJob(ctx, authoredJob)
-	require.NoError(t, err)
-
-	// Set a new priority.
-	newPriority := 47
-	dbJob, err := db.FetchJob(ctx, authoredJob.JobID)
-	require.NoError(t, err)
-	require.NotEqual(t, newPriority, dbJob.Priority,
-		"Initial priority should not be the same as what this test changes it to")
-	dbJob.Priority = newPriority
-	require.NoError(t, db.SaveJobPriority(ctx, dbJob))
-
-	// Check the result.
-	dbJob, err = db.FetchJob(ctx, authoredJob.JobID)
-	require.NoError(t, err)
-	assert.EqualValues(t, newPriority, dbJob.Priority)
 }
 
 func TestDeleteJob(t *testing.T) {
@@ -194,7 +170,7 @@ func TestDeleteJobWithoutFK(t *testing.T) {
 
 	// Test the deletion did not happen.
 	_, err = db.FetchJob(ctx, authJob.JobID)
-	require.NoError(t, err, "job should not have been deleted")
+	assert.NoError(t, err, "job should not have been deleted")
 }
 
 func TestRequestJobDeletion(t *testing.T) {
@@ -209,20 +185,20 @@ func TestRequestJobDeletion(t *testing.T) {
 	db.gormDB.NowFunc = func() time.Time { return mockNow }
 
 	err := db.RequestJobDeletion(ctx, job1)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.True(t, job1.DeleteRequested())
 	assert.True(t, job1.DeleteRequestedAt.Valid)
 	assert.Equal(t, job1.DeleteRequestedAt.Time, mockNow)
 
 	dbJob1, err := db.FetchJob(ctx, job1.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.True(t, job1.DeleteRequested())
 	assert.True(t, dbJob1.DeleteRequestedAt.Valid)
 	assert.WithinDuration(t, mockNow, dbJob1.DeleteRequestedAt.Time, time.Second)
 
 	// Other jobs shouldn't be touched.
 	dbJob2, err := db.FetchJob(ctx, authoredJob2.JobID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.False(t, dbJob2.DeleteRequested())
 	assert.False(t, dbJob2.DeleteRequestedAt.Valid)
 }
@@ -252,7 +228,7 @@ func TestRequestJobMassDeletion(t *testing.T) {
 	timeOfDeleteRequest := origGormNow()
 	db.gormDB.NowFunc = func() time.Time { return timeOfDeleteRequest }
 	uuids, err := db.RequestJobMassDeletion(ctx, job3.UpdatedAt)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	db.gormDB.NowFunc = origGormNow
 
@@ -312,10 +288,10 @@ func TestFetchJobsDeletionRequested(t *testing.T) {
 	// Ensure different requests get different timestamps,
 	// out of chronological order.
 	timestamps := []time.Time{
-		// timestamps for 'delete requested at'.
-		now.Add(-3 * time.Second),
-		now.Add(-1 * time.Second),
-		now.Add(-5 * time.Second),
+		// timestamps for 'delete requested at' and 'updated at'
+		now.Add(-3 * time.Second), now.Add(-3 * time.Second),
+		now.Add(-1 * time.Second), now.Add(-1 * time.Second),
+		now.Add(-5 * time.Second), now.Add(-5 * time.Second),
 	}
 	currentTimestampIndex := 0
 	db.gormDB.NowFunc = func() time.Time {
@@ -325,14 +301,14 @@ func TestFetchJobsDeletionRequested(t *testing.T) {
 	}
 
 	err := db.RequestJobDeletion(ctx, job1)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	err = db.RequestJobDeletion(ctx, job2)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	err = db.RequestJobDeletion(ctx, job3)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	actualUUIDs, err := db.FetchJobsDeletionRequested(ctx)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Len(t, actualUUIDs, 3, "3 out of 4 jobs were marked for deletion")
 
 	// Expect UUIDs in chronological order of deletion requests, so that the
@@ -346,11 +322,11 @@ func TestJobHasTasksInStatus(t *testing.T) {
 	defer close()
 
 	hasTasks, err := db.JobHasTasksInStatus(ctx, job, api.TaskStatusQueued)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.True(t, hasTasks, "expected freshly-created job to have queued tasks")
 
 	hasTasks, err = db.JobHasTasksInStatus(ctx, job, api.TaskStatusActive)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.False(t, hasTasks, "expected freshly-created job to have no active tasks")
 }
 
@@ -359,28 +335,28 @@ func TestCountTasksOfJobInStatus(t *testing.T) {
 	defer close()
 
 	numQueued, numTotal, err := db.CountTasksOfJobInStatus(ctx, job, api.TaskStatusQueued)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 3, numQueued)
 	assert.Equal(t, 3, numTotal)
 
 	// Make one task failed.
 	task, err := db.FetchTask(ctx, authoredJob.Tasks[0].UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	task.Status = api.TaskStatusFailed
-	require.NoError(t, db.SaveTask(ctx, task))
+	assert.NoError(t, db.SaveTask(ctx, task))
 
 	numQueued, numTotal, err = db.CountTasksOfJobInStatus(ctx, job, api.TaskStatusQueued)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 2, numQueued)
 	assert.Equal(t, 3, numTotal)
 
 	numFailed, numTotal, err := db.CountTasksOfJobInStatus(ctx, job, api.TaskStatusFailed)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 1, numFailed)
 	assert.Equal(t, 3, numTotal)
 
 	numActive, numTotal, err := db.CountTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 0, numActive)
 	assert.Equal(t, 3, numTotal)
 }
@@ -394,7 +370,7 @@ func TestCheckIfJobsHoldLargeNumOfTasks(t *testing.T) {
 	defer close()
 
 	numQueued, numTotal, err := db.CountTasksOfJobInStatus(ctx, job, api.TaskStatusQueued)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, numtasks, numQueued)
 	assert.Equal(t, numtasks, numTotal)
 
@@ -416,22 +392,22 @@ func TestFetchJobsInStatus(t *testing.T) {
 
 	// Query single status
 	jobs, err := db.FetchJobsInStatus(ctx, api.JobStatusUnderConstruction)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, []*Job{job1, job2, job3}, jobs)
 
 	// Query two statuses, where only one matches all jobs.
 	jobs, err = db.FetchJobsInStatus(ctx, api.JobStatusCanceled, api.JobStatusUnderConstruction)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, []*Job{job1, job2, job3}, jobs)
 
 	// Update a job status, query for two of the three used statuses.
 	job1.Status = api.JobStatusQueued
-	require.NoError(t, db.SaveJobStatus(ctx, job1))
+	assert.NoError(t, db.SaveJobStatus(ctx, job1))
 	job2.Status = api.JobStatusRequeueing
-	require.NoError(t, db.SaveJobStatus(ctx, job2))
+	assert.NoError(t, db.SaveJobStatus(ctx, job2))
 
 	jobs, err = db.FetchJobsInStatus(ctx, api.JobStatusQueued, api.JobStatusUnderConstruction)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	if assert.Len(t, jobs, 2) {
 		assert.Equal(t, job1.UUID, jobs[0].UUID)
 		assert.Equal(t, job3.UUID, jobs[1].UUID)
@@ -443,33 +419,35 @@ func TestFetchTasksOfJobInStatus(t *testing.T) {
 	defer close()
 
 	allTasks, err := db.FetchTasksOfJob(ctx, job)
-	require.NoError(t, err)
+	if !assert.NoError(t, err) {
+		return
+	}
 	assert.Equal(t, job, allTasks[0].Job, "FetchTasksOfJob should set job pointer")
 
 	tasks, err := db.FetchTasksOfJobInStatus(ctx, job, api.TaskStatusQueued)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, allTasks, tasks)
 	assert.Equal(t, job, tasks[0].Job, "FetchTasksOfJobInStatus should set job pointer")
 
 	// Make one task failed.
 	task, err := db.FetchTask(ctx, authoredJob.Tasks[0].UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	task.Status = api.TaskStatusFailed
-	require.NoError(t, db.SaveTask(ctx, task))
+	assert.NoError(t, db.SaveTask(ctx, task))
 
 	tasks, err = db.FetchTasksOfJobInStatus(ctx, job, api.TaskStatusQueued)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, []*Task{allTasks[1], allTasks[2]}, tasks)
 
 	// Check the failed task. This cannot directly compare to `allTasks[0]`
 	// because saving the task above changed some of its fields.
 	tasks, err = db.FetchTasksOfJobInStatus(ctx, job, api.TaskStatusFailed)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Len(t, tasks, 1)
 	assert.Equal(t, allTasks[0].ID, tasks[0].ID)
 
 	tasks, err = db.FetchTasksOfJobInStatus(ctx, job, api.TaskStatusActive)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Empty(t, tasks)
 }
 
@@ -478,10 +456,10 @@ func TestTaskAssignToWorker(t *testing.T) {
 	defer close()
 
 	task, err := db.FetchTask(ctx, authoredJob.Tasks[1].UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	w := createWorker(ctx, t, db)
-	require.NoError(t, db.TaskAssignToWorker(ctx, task, w))
+	assert.NoError(t, db.TaskAssignToWorker(ctx, task, w))
 
 	if task.Worker == nil {
 		t.Error("task.Worker == nil")
@@ -500,94 +478,21 @@ func TestFetchTasksOfWorkerInStatus(t *testing.T) {
 	defer close()
 
 	task, err := db.FetchTask(ctx, authoredJob.Tasks[1].UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	w := createWorker(ctx, t, db)
-	require.NoError(t, db.TaskAssignToWorker(ctx, task, w))
+	assert.NoError(t, db.TaskAssignToWorker(ctx, task, w))
 
 	tasks, err := db.FetchTasksOfWorkerInStatus(ctx, w, task.Status)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Len(t, tasks, 1, "worker should have one task in status %q", task.Status)
 	assert.Equal(t, task.ID, tasks[0].ID)
 	assert.Equal(t, task.UUID, tasks[0].UUID)
 
 	assert.NotEqual(t, api.TaskStatusCanceled, task.Status)
 	tasks, err = db.FetchTasksOfWorkerInStatus(ctx, w, api.TaskStatusCanceled)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Empty(t, tasks, "worker should have no task in status %q", w)
-}
-
-func TestFetchTasksOfWorkerInStatusOfJob(t *testing.T) {
-	ctx, close, db, dbJob, authoredJob := jobTasksTestFixtures(t)
-	defer close()
-
-	// Create multiple Workers, to test the function doesn't return tasks from
-	// other Workers.
-	worker := createWorker(ctx, t, db, func(worker *Worker) {
-		worker.UUID = "43300628-5f3b-4724-ab30-9821af8bda86"
-	})
-	otherWorker := createWorker(ctx, t, db, func(worker *Worker) {
-		worker.UUID = "2327350f-75ec-4b0e-bd28-31a7b045c85c"
-	})
-
-	// Create another job, to make sure the function under test doesn't return
-	// tasks from other jobs.
-	otherJob := duplicateJobAndTasks(authoredJob)
-	otherJob.Name = "The other job"
-	persistAuthoredJob(t, ctx, db, otherJob)
-
-	// Assign a task from each job to each Worker.
-	// Also double-check the test precondition that all tasks have the same status.
-	{ // Job / Worker.
-		task1, err := db.FetchTask(ctx, authoredJob.Tasks[1].UUID)
-		require.NoError(t, err)
-		require.NoError(t, db.TaskAssignToWorker(ctx, task1, worker))
-		require.Equal(t, task1.Status, api.TaskStatusQueued)
-
-		task2, err := db.FetchTask(ctx, authoredJob.Tasks[0].UUID)
-		require.NoError(t, err)
-		require.NoError(t, db.TaskAssignToWorker(ctx, task2, worker))
-		require.Equal(t, task2.Status, api.TaskStatusQueued)
-	}
-	{ // Job / Other Worker.
-		task, err := db.FetchTask(ctx, authoredJob.Tasks[2].UUID)
-		require.NoError(t, err)
-		require.NoError(t, db.TaskAssignToWorker(ctx, task, otherWorker))
-		require.Equal(t, task.Status, api.TaskStatusQueued)
-	}
-	{ // Other Job / Worker.
-		task, err := db.FetchTask(ctx, otherJob.Tasks[1].UUID)
-		require.NoError(t, err)
-		require.NoError(t, db.TaskAssignToWorker(ctx, task, worker))
-		require.Equal(t, task.Status, api.TaskStatusQueued)
-	}
-	{ // Other Job / Other Worker.
-		task, err := db.FetchTask(ctx, otherJob.Tasks[2].UUID)
-		require.NoError(t, err)
-		require.NoError(t, db.TaskAssignToWorker(ctx, task, otherWorker))
-		require.Equal(t, task.Status, api.TaskStatusQueued)
-	}
-
-	{ // Test active tasks, should be none.
-		tasks, err := db.FetchTasksOfWorkerInStatusOfJob(ctx, worker, api.TaskStatusActive, dbJob)
-		require.NoError(t, err)
-		require.Len(t, tasks, 0)
-	}
-	{ // Test queued tasks, should be two.
-		tasks, err := db.FetchTasksOfWorkerInStatusOfJob(ctx, worker, api.TaskStatusQueued, dbJob)
-		require.NoError(t, err)
-		require.Len(t, tasks, 2)
-		assert.Equal(t, authoredJob.Tasks[0].UUID, tasks[0].UUID)
-		assert.Equal(t, authoredJob.Tasks[1].UUID, tasks[1].UUID)
-	}
-	{ // Test queued tasks for worker without tasks, should be none.
-		worker := createWorker(ctx, t, db, func(worker *Worker) {
-			worker.UUID = "6534a1d4-f58e-4f2c-8925-4b2cd6caac22"
-		})
-		tasks, err := db.FetchTasksOfWorkerInStatusOfJob(ctx, worker, api.TaskStatusQueued, dbJob)
-		require.NoError(t, err)
-		require.Len(t, tasks, 0)
-	}
 }
 
 func TestTaskTouchedByWorker(t *testing.T) {
@@ -595,16 +500,16 @@ func TestTaskTouchedByWorker(t *testing.T) {
 	defer close()
 
 	task, err := db.FetchTask(ctx, authoredJob.Tasks[1].UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.True(t, task.LastTouchedAt.IsZero())
 
 	now := db.gormDB.NowFunc()
 	err = db.TaskTouchedByWorker(ctx, task)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	// Test the task instance as well as the database entry.
 	dbTask, err := db.FetchTask(ctx, task.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.WithinDuration(t, now, task.LastTouchedAt, time.Second)
 	assert.WithinDuration(t, now, dbTask.LastTouchedAt, time.Second)
 }
@@ -614,7 +519,7 @@ func TestAddWorkerToTaskFailedList(t *testing.T) {
 	defer close()
 
 	task, err := db.FetchTask(ctx, authoredJob.Tasks[1].UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	worker1 := createWorker(ctx, t, db)
 
@@ -623,30 +528,30 @@ func TestAddWorkerToTaskFailedList(t *testing.T) {
 	newWorker.ID = 0
 	newWorker.UUID = "89ed2b02-b51b-4cd4-b44a-4a1c8d01db85"
 	newWorker.Name = "Worker 2"
-	require.NoError(t, db.SaveWorker(ctx, &newWorker))
+	assert.NoError(t, db.SaveWorker(ctx, &newWorker))
 	worker2, err := db.FetchWorker(ctx, newWorker.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	// First failure should be registered just fine.
 	numFailed, err := db.AddWorkerToTaskFailedList(ctx, task, worker1)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 1, numFailed)
 
 	// Calling again should be a no-op and not cause any errors.
 	numFailed, err = db.AddWorkerToTaskFailedList(ctx, task, worker1)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 1, numFailed)
 
 	// Another worker should be able to fail this task as well.
 	numFailed, err = db.AddWorkerToTaskFailedList(ctx, task, worker2)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Equal(t, 2, numFailed)
 
 	// Deleting the task should also delete the failures.
-	require.NoError(t, db.DeleteJob(ctx, authoredJob.JobID))
+	assert.NoError(t, db.DeleteJob(ctx, authoredJob.JobID))
 	var num int64
 	tx := db.gormDB.Model(&TaskFailure{}).Count(&num)
-	require.NoError(t, tx.Error)
+	assert.NoError(t, tx.Error)
 	assert.Zero(t, num)
 }
 
@@ -664,9 +569,9 @@ func TestClearFailureListOfTask(t *testing.T) {
 	newWorker.ID = 0
 	newWorker.UUID = "89ed2b02-b51b-4cd4-b44a-4a1c8d01db85"
 	newWorker.Name = "Worker 2"
-	require.NoError(t, db.SaveWorker(ctx, &newWorker))
+	assert.NoError(t, db.SaveWorker(ctx, &newWorker))
 	worker2, err := db.FetchWorker(ctx, newWorker.UUID)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	// Store some failures for different tasks.
 	_, _ = db.AddWorkerToTaskFailedList(ctx, task1, worker1)
@@ -674,10 +579,10 @@ func TestClearFailureListOfTask(t *testing.T) {
 	_, _ = db.AddWorkerToTaskFailedList(ctx, task2, worker1)
 
 	// Clearing should just update this one task.
-	require.NoError(t, db.ClearFailureListOfTask(ctx, task1))
+	assert.NoError(t, db.ClearFailureListOfTask(ctx, task1))
 	var failures = []TaskFailure{}
 	tx := db.gormDB.Model(&TaskFailure{}).Scan(&failures)
-	require.NoError(t, tx.Error)
+	assert.NoError(t, tx.Error)
 	if assert.Len(t, failures, 1) {
 		assert.Equal(t, task2.ID, failures[0].TaskID)
 		assert.Equal(t, worker1.ID, failures[0].WorkerID)
@@ -710,10 +615,10 @@ func TestClearFailureListOfJob(t *testing.T) {
 	assert.Equal(t, 5, countTaskFailures(db))
 
 	// Clearing should be limited to the given job.
-	require.NoError(t, db.ClearFailureListOfJob(ctx, dbJob1))
+	assert.NoError(t, db.ClearFailureListOfJob(ctx, dbJob1))
 	var failures = []TaskFailure{}
 	tx := db.gormDB.Model(&TaskFailure{}).Scan(&failures)
-	require.NoError(t, tx.Error)
+	assert.NoError(t, tx.Error)
 	if assert.Len(t, failures, 2) {
 		assert.Equal(t, task2_1.ID, failures[0].TaskID)
 		assert.Equal(t, worker1.ID, failures[0].WorkerID)
@@ -729,7 +634,7 @@ func TestFetchTaskFailureList(t *testing.T) {
 	// Test with non-existing task.
 	fakeTask := Task{Model: Model{ID: 327}}
 	failures, err := db.FetchTaskFailureList(ctx, &fakeTask)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Empty(t, failures)
 
 	task1_1, _ := db.FetchTask(ctx, authoredJob1.Tasks[1].UUID)
@@ -737,7 +642,7 @@ func TestFetchTaskFailureList(t *testing.T) {
 
 	// Test without failures.
 	failures, err = db.FetchTaskFailureList(ctx, task1_1)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 	assert.Empty(t, failures)
 
 	worker1 := createWorker(ctx, t, db)
@@ -750,7 +655,7 @@ func TestFetchTaskFailureList(t *testing.T) {
 
 	// Fetch one task's failure list.
 	failures, err = db.FetchTaskFailureList(ctx, task1_1)
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
 	if assert.Len(t, failures, 2) {
 		assert.Equal(t, worker1.UUID, failures[0].UUID)
@@ -859,12 +764,17 @@ func createTestAuthoredJob(jobID string, tasks ...job_compilers.AuthoredTask) jo
 
 func persistAuthoredJob(t *testing.T, ctx context.Context, db *DB, authoredJob job_compilers.AuthoredJob) *Job {
 	err := db.StoreAuthoredJob(ctx, authoredJob)
-	require.NoError(t, err, "error storing authored job in DB")
+	if err != nil {
+		t.Fatalf("error storing authored job in DB: %v", err)
+	}
 
 	dbJob, err := db.FetchJob(ctx, authoredJob.JobID)
-	require.NoError(t, err, "error fetching job from DB")
-	require.NotNil(t, dbJob, "nil job obtained from DB but with no error!")
-
+	if err != nil {
+		t.Fatalf("error fetching job from DB: %v", err)
+	}
+	if dbJob == nil {
+		t.Fatalf("nil job obtained from DB but with no error!")
+	}
 	return dbJob
 }
 
@@ -941,11 +851,18 @@ func createWorker(ctx context.Context, t *testing.T, db *DB, updaters ...func(*W
 	}
 
 	err := db.CreateWorker(ctx, &w)
-	require.NoError(t, err, "error creating worker")
+	if err != nil {
+		t.Fatalf("error creating worker: %v", err)
+	}
+	assert.NoError(t, err)
 
 	fetchedWorker, err := db.FetchWorker(ctx, w.UUID)
-	require.NoError(t, err, "error fetching worker")
-	require.NotNil(t, fetchedWorker, "fetched worker is nil, but no error returned")
+	if err != nil {
+		t.Fatalf("error fetching worker: %v", err)
+	}
+	if fetchedWorker == nil {
+		t.Fatal("fetched worker is nil, but no error returned")
+	}
 
 	return fetchedWorker
 }
@@ -957,10 +874,14 @@ func createWorkerFrom(ctx context.Context, t *testing.T, db *DB, worker Worker) 
 	worker.Name += " (copy)"
 
 	err := db.SaveWorker(ctx, &worker)
-	require.NoError(t, err)
+	if !assert.NoError(t, err) {
+		t.FailNow()
+	}
 
 	dbWorker, err := db.FetchWorker(ctx, worker.UUID)
-	require.NoError(t, err)
+	if !assert.NoError(t, err) {
+		t.FailNow()
+	}
 
 	return dbWorker
 }

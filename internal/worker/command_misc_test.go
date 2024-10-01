@@ -64,7 +64,7 @@ loop:
 		select {
 		case <-runDone:
 			break loop
-		case <-time.After(1 * time.Millisecond):
+		default:
 			mocks.clock.Add(timeStepSize)
 		}
 	}

@@ -82,14 +82,6 @@
   --color-worker-status-testing: hsl(166 100% 46%);
   --color-worker-status-offline: var(--color-status-canceled);
 
-  --color-farm-status-starting: hsl(68, 100%, 30%);
-  --color-farm-status-active: var(--color-status-active);
-  --color-farm-status-idle: var(--color-status-paused);
-  --color-farm-status-waiting: var(--color-status-soft-failed);
-  --color-farm-status-asleep: var(--color-worker-status-asleep);
-  --color-farm-status-inoperative: var(--color-status-failed);
-  --color-farm-status-unknown: var(--color-status-failed);
-
   --color-connection-lost-text: hsl(0, 90%, 60%);
   --color-connection-lost-bg: hsl(0, 50%, 20%);
 }
@@ -111,7 +103,7 @@ body {
   display: grid;
   grid-gap: var(--grid-gap);
   grid-template-areas:
-    "header-L header-M header-R"
+    "header header header"
     "col-1 col-2 col-3"
     "footer footer footer";
   grid-template-columns: 1fr 1fr 1fr;
@@ -124,7 +116,7 @@ body {
 
 body.is-two-columns #app {
   grid-template-areas:
-    "header-L header-R"
+    "header header"
     "col-1 col-2"
     "footer footer";
   grid-template-columns: 1fr 1fr;
@@ -134,7 +126,7 @@ body.is-two-columns #app {
 @media (max-width: 1280px) {
   #app {
     grid-template-areas:
-    "header-L header-R"
+    "header header"
     "col-1 col-2"
     "col-3 col-3"
     "footer footer";
@@ -206,35 +198,8 @@ header {
   align-items: center;
   color: var(--color-text-muted);
   display: flex;
+  grid-area: header;
   padding: 0 var(--spacer-sm);
-}
-
-header.mainmenu {
-  grid-area: header-L;
-}
-header.farmstatus {
-  grid-area: header-M;
-  margin-left: auto;
-  margin-right: auto;
-}
-@media (max-width: 1280px) {
-  header.farmstatus {
-    grid-area: header-L;
-    margin-right: 0;
-  }
-}
-@media (max-width: 1070px) {
-  header.farmstatus {
-    /* No more space to show it in the header. */
-    display: none;
-  }
-}
-body.is-two-columns header.farmstatus {
-  grid-area: header-L;
-  margin-right: 0;
-}
-header.links {
-  grid-area: header-R;
 }
 
 header nav {

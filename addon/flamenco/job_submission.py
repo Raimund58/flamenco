@@ -8,7 +8,7 @@ import bpy
 
 from .job_types_propgroup import JobTypePropertyGroup
 from .bat.submodules import bpathlib
-from . import manager_info
+from . import preferences
 
 if TYPE_CHECKING:
     from .manager import ApiClient as _ApiClient
@@ -133,11 +133,8 @@ def is_file_inside_job_storage(context: bpy.types.Context, blendfile: Path) -> b
 
     blendfile = bpathlib.make_absolute(blendfile)
 
-    info = manager_info.load_cached()
-    if not info:
-        raise RuntimeError("Flamenco Manager info unknown, please refresh.")
-
-    job_storage = bpathlib.make_absolute(Path(info.shared_storage.location))
+    prefs = preferences.get(context)
+    job_storage = bpathlib.make_absolute(Path(prefs.job_storage))
 
     log.info("Checking whether the file is already inside the job storage")
     log.info("    file   : %s", blendfile)

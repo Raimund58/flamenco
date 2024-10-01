@@ -13,14 +13,10 @@ import (
 	"github.com/eclipse/paho.golang/paho"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-
-	"projects.blender.org/studio/flamenco/pkg/api"
 )
 
 const (
-	MQTTDefaultTopicPrefix = "flamenco"
-	MQTTDefaultClientID    = "flamenco"
-
+	defaultClientID   = "flamenco"
 	keepAlive         = 30 // seconds
 	connectRetryDelay = 10 * time.Second
 
@@ -65,7 +61,7 @@ func NewMQTTForwarder(config MQTTClientConfig) *MQTTForwarder {
 		return nil
 	}
 	if config.ClientID == "" {
-		config.ClientID = MQTTDefaultClientID
+		config.ClientID = defaultClientID
 	}
 
 	brokerURL, err := url.Parse(config.BrokerURL)
@@ -154,11 +150,6 @@ func (m *MQTTForwarder) queueRunner(queueRunnerCtx context.Context) {
 }
 
 func (m *MQTTForwarder) Broadcast(topic EventTopic, payload interface{}) {
-	if _, ok := payload.(api.EventTaskLogUpdate); ok {
-		// Task log updates aren't sent through MQTT, as that can generate a lot of traffic.
-		return
-	}
-
 	fullTopic := m.topicPrefix + string(topic)
 
 	asJSON, err := json.Marshal(payload)

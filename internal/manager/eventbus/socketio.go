@@ -14,7 +14,6 @@ import (
 	"github.com/rs/zerolog/log"
 	"projects.blender.org/studio/flamenco/internal/uuid"
 	"projects.blender.org/studio/flamenco/pkg/api"
-	"projects.blender.org/studio/flamenco/pkg/website"
 )
 
 type SocketIOEventType string
@@ -24,8 +23,6 @@ const (
 )
 
 var socketIOEventTypes = map[string]string{
-	reflect.TypeOf(api.EventLifeCycle{}).Name():          "/lifecycle",
-	reflect.TypeOf(api.EventFarmStatus{}).Name():         "/status",
 	reflect.TypeOf(api.EventJobUpdate{}).Name():          "/jobs",
 	reflect.TypeOf(api.EventTaskUpdate{}).Name():         "/task",
 	reflect.TypeOf(api.EventLastRenderedUpdate{}).Name(): "/last-rendered",
@@ -62,17 +59,7 @@ func (s *SocketIOForwarder) Broadcast(topic EventTopic, payload interface{}) {
 	// SocketIO has a concept of 'event types'. MQTT doesn't have this, and thus the Flamenco event
 	// system doesn't rely on it. We use the payload type name as event type.
 	payloadType := reflect.TypeOf(payload).Name()
-
-	eventType, ok := socketIOEventTypes[payloadType]
-	if !ok {
-		log.Error().
-			Str("topic", string(topic)).
-			Str("payloadType", payloadType).
-			Interface("event", payload).
-			Msgf("socketIO: payload type does not have an event type, please copy-paste this message into a bug report at %s", website.BugReportURL)
-		return
-	}
-
+	eventType := socketIOEventTypes[payloadType]
 	log.Debug().
 		Str("topic", string(topic)).
 		Str("eventType", eventType).
@@ -93,10 +80,6 @@ func (s *SocketIOForwarder) registerSIOEventHandlers() {
 	_ = sio.On(gosocketio.OnConnection, func(c *gosocketio.Channel) {
 		logger := sioLogger(c)
 		logger.Debug().Msg("socketIO: connected")
-
-		// All SocketIO connections get these events, regardless of their subscription.
-		_ = c.Join(string(TopicLifeCycle))
-		_ = c.Join(string(TopicFarmStatus))
 	})
 
 	// socket disconnection

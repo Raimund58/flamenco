@@ -23,7 +23,7 @@ span {
   transition-delay: 250ms;
   transition-duration: 500ms;
   font-weight: bold;
-  margin-right: auto;
+  margin-right: 2rem;
   position: relative;
 }
 
