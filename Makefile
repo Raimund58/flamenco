@@ -151,8 +151,8 @@ clean: buildtool
 devserver-website:
 	go run ${HUGO_PKG} -s web/project-website serve
 
-devserver-webapp:
-	yarn --cwd web/app run dev --host
+devserver-webapp: buildtool
+	"${BUILDTOOL_PATH}" devServerWebapp
 
 deploy-website:
 	$(MAKE) -s check-environment
