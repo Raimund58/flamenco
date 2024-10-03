@@ -49,9 +49,8 @@ export CGO_ENABLED=0
 all: application
 
 # Install generators and build the software.
-with-deps:
-	go install github.com/deepmap/oapi-codegen/cmd/oapi-codegen@v1.9.0
-	go install github.com/golang/mock/mockgen@v1.6.0
+with-deps: buildtool
+	"${BUILDTOOL_PATH}" installGenerators
 	$(MAKE) application
 
 vet: buildtool
