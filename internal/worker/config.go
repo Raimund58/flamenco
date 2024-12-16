@@ -165,7 +165,7 @@ func (fcw *FileConfigWrangler) SaveConfig() error {
 }
 
 func (fcw *FileConfigWrangler) WorkerCredentials() (WorkerCredentials, error) {
-	filepath, err := appinfo.InFlamencoHome(credentialsFilename)
+	filepath, err := appinfo.InFlamencoDataHome(credentialsFilename)
 	if err != nil {
 		return WorkerCredentials{}, err
 	}
@@ -198,7 +198,7 @@ func (fcw *FileConfigWrangler) SaveCredentials(creds WorkerCredentials) error {
 }
 
 func (fcw *FileConfigWrangler) credentialsAbsPath() (string, error) {
-	filepath, err := appinfo.InFlamencoHome(credentialsFilename)
+	filepath, err := appinfo.InFlamencoDataHome(credentialsFilename)
 	return filepath, err
 }
 

@@ -15,15 +15,31 @@ import (
 // Only used in InFlamencoHome() function.
 var customHome = ""
 
-// InFlamencoHome returns the filename in the 'flamenco home' dir, and ensures
+// InFlamencoDataHome returns the filename in the 'flamenco home' dir, and ensures
 // that the directory exists.
-func InFlamencoHome(filename string) (string, error) {
+func InFlamencoDataHome(filename string) (string, error) {
 	flamencoHome := customHome
 	if envHome, ok := os.LookupEnv("FLAMENCO_HOME"); ok {
 		flamencoHome = envHome
 	}
 	if flamencoHome == "" {
 		return xdg.DataFile(path.Join(xdgApplicationName, filename))
+	}
+	if err := os.MkdirAll(flamencoHome, os.ModePerm); err != nil {
+		return "", err
+	}
+	return filepath.Join(flamencoHome, filename), nil
+}
+
+// InFlamencoConfigHome returns the filename in the 'flamenco config' dir, and ensures
+// that the directory exists.
+func InFlamencoConfigHome(filename string) (string, error) {
+	flamencoHome := customHome
+	if envHome, ok := os.LookupEnv("FLAMENCO_HOME"); ok {
+		flamencoHome = envHome
+	}
+	if flamencoHome == "" {
+		return xdg.ConfigFile(path.Join(xdgApplicationName, filename))
 	}
 	if err := os.MkdirAll(flamencoHome, os.ModePerm); err != nil {
 		return "", err
