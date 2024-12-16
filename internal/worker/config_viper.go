@@ -20,6 +20,17 @@ type WorkerConfigViper struct {
 	vCredentials *viper.Viper
 }
 
+func init() {
+	// Overwrite Viper's default set of supported extensions. Flamenco should only
+	// try to load documented files, and not suddenly ignore
+	// `flamenco-worker.yaml` just because there is a `flamenco-worker.json` file
+	// in the same directory.
+	//
+	// See https://github.com/spf13/viper/issues/844#issuecomment-2545767670
+	// for more info.
+	viper.SupportedExts = []string{"yaml"}
+}
+
 func ConfigViper() (WorkerConfigViper, error) {
 	// Load .env file into environment variables, so that Viper can pick them up.
 	if err := godotenv.Load(".env"); err != nil && !os.IsNotExist(err) {
@@ -73,10 +84,11 @@ func ConfigViper() (WorkerConfigViper, error) {
 		switch err.(type) {
 		case viper.ConfigFileNotFoundError:
 			log.Info().Msg("config: file does not exist, creating it with current defaults")
-			// Save the file explicitly, as otherwise a plain `viper.WriteConfig()` will fail.
-			if err := vConfig.WriteConfigAs("flamenco-worker.yaml"); err != nil {
+			vConfig.SetConfigType("yaml")
+			if err := vConfig.SafeWriteConfig(); err != nil {
 				log.Error().AnErr("cause", err).Msg("config: could not write default configuration file")
 			}
+			vConfig.SetConfigType("") // See https://github.com/spf13/viper/issues/844#issuecomment-2545767670
 		default:
 			log.Warn().AnErr("cause", err).Msg("config: could not read configuration file, using defaults")
 		}
