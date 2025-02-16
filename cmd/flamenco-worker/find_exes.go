@@ -18,14 +18,15 @@ import (
 // findFFmpeg tries to find FFmpeg, in order to show its version (if found) or a warning (if not).
 func findFFmpeg() {
 	result, err := find_ffmpeg.Find()
-	switch {
-	case errors.Is(err, fs.ErrNotExist), strings.Contains(err.Error(), "file not found"):
-		log.Warn().Msg("FFmpeg could not be found on this system, jobs may not run correctly")
-	case err != nil:
-		log.Warn().AnErr("cause", err).Msg("there was an unexpected error finding FFmpeg on this system, jobs may not run correctly")
-	default:
-		log.Info().Str("path", result.Path).Str("version", result.Version).Msg("FFmpeg found on this system")
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "file not found") {
+			log.Warn().Msg("FFmpeg could not be found on this system, jobs may not run correctly")
+		} else {
+			log.Warn().AnErr("cause", err).Msg("there was an unexpected error finding FFmpeg on this system, jobs may not run correctly")
+		}
+		return
 	}
+	log.Info().Str("path", result.Path).Str("version", result.Version).Msg("FFmpeg found on this system")
 }
 
 // findBlender tries to find Blender, in order to show its version (if found) or a message (if not).
