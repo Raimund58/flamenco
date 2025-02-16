@@ -10,7 +10,8 @@ bugs in actually-released versions.
 - The conversion from a known path prefix to a variable is now done in a case-insensitive way. This means that if the variable `{storage}` has value `S:\Flamenco`, a path `s:\flamenco\project\file.blend` will be recognised and stored as `{storage}\project\file.blend`.
 
   This happens uniformly, regardless of the platform. So also on Linux, which has a case-sensitive filesystem, this matching is done in a case-insensitive way. It is very unlikely that a Flamenco configuration has two separate variables, for paths that only differ in their case.
-- Upgrade bundled FFmpeg from 5.1.2 to 7.0.2
+
+- Upgrade bundled FFmpeg from 5.1. to 7.0.2
 
 ## 3.6 - released 2024-12-01
 
@@ -40,10 +41,10 @@ bugs in actually-released versions.
 - Ensure the web frontend connects to the backend correctly when served over HTTPS ([#104296](https://projects.blender.org/studio/flamenco/pulls/104296)).
 - For Workers running on Linux, it is now possible to configure the "OOM score adjustment" for sub-processes. This makes it possible for the out-of-memory killer to target Blender, and not Flamenco Worker itself.
 - Security updates of some dependencies:
-    - [Incorrect forwarding of sensitive headers and cookies on HTTP redirect in net/http](https://pkg.go.dev/vuln/GO-2024-2600)
-    - [Memory exhaustion in multipart form parsing in net/textproto and net/http](https://pkg.go.dev/vuln/GO-2024-2599)
-    - [Verify panics on certificates with an unknown public key algorithm in crypto/x509](https://pkg.go.dev/vuln/GO-2024-2600)
-    - [HTTP/2 CONTINUATION flood in net/http](https://pkg.go.dev/vuln/GO-2024-2687)
+  - [Incorrect forwarding of sensitive headers and cookies on HTTP redirect in net/http](https://pkg.go.dev/vuln/GO-2024-2600)
+  - [Memory exhaustion in multipart form parsing in net/textproto and net/http](https://pkg.go.dev/vuln/GO-2024-2599)
+  - [Verify panics on certificates with an unknown public key algorithm in crypto/x509](https://pkg.go.dev/vuln/GO-2024-2600)
+  - [HTTP/2 CONTINUATION flood in net/http](https://pkg.go.dev/vuln/GO-2024-2687)
 
 ## 3.4 - released 2024-01-12
 
@@ -56,7 +57,7 @@ bugs in actually-released versions.
 - Reorder the Jobs table, so that it lists 'Name', 'Updated', 'Priority', 'Job Type'.
 - Upgrade Blender Asset Tracer to 1.17 to fix a bug with non-IES lights ([#104269](https://projects.blender.org/studio/flamenco/issues/104269)).
 - Perform databases migration on both Manager and Worker with [Goose](https://pressly.github.io/goose/) instead of GORM Automigrate. This is invisible to users of Flamenco, but will help developers in the future.
-- Improve Worker performance a tiny bit by enabling *write-ahead journaling* for its database. This will likely go unnoticed, but might help when there is a lot of logs being produced by Blender, and they all need to be cached on the Worker because Flamenco Manager is unreachable.
+- Improve Worker performance a tiny bit by enabling _write-ahead journaling_ for its database. This will likely go unnoticed, but might help when there is a lot of logs being produced by Blender, and they all need to be cached on the Worker because Flamenco Manager is unreachable.
 
 ## 3.3 - released 2023-11-06
 
@@ -86,7 +87,6 @@ bugs in actually-released versions.
   - https://pkg.go.dev/vuln/GO-2023-1990
   - https://pkg.go.dev/vuln/GO-2023-2102
 
-
 ## 3.2 - released 2023-02-21
 
 - When rendering EXR files, use Blender's preview JPEG files to generate the preview video ([43bc22f10fae](https://developer.blender.org/rF43bc22f10fae0fcaed6a4a3b3ace1be617193e21)).
@@ -100,10 +100,9 @@ bugs in actually-released versions.
 - Fix a crash of the Manager when using an invalid frame range (`1 10` for example, instead of `1-10` or `1,10`)
 - Make it possible to delete jobs. The job and its tasks are removed from Flamenco, including last-rendered images and logs. The input files (i.e. the to-be-rendered blend files and their dependencies) will only be removed if [the Shaman system](https://flamenco.blender.org/usage/shared-storage/shaman/) was used AND if the job was submitted with Flamenco 3.2 or newer.
 - Security updates of some dependencies:
-    - https://pkg.go.dev/vuln/GO-2022-1031
-    - https://pkg.go.dev/vuln/GO-2023-1571
-    - https://pkg.go.dev/vuln/GO-2023-1572
-
+  - https://pkg.go.dev/vuln/GO-2022-1031
+  - https://pkg.go.dev/vuln/GO-2023-1571
+  - https://pkg.go.dev/vuln/GO-2023-1572
 
 ## 3.1 - released 2022-10-18
 
@@ -116,12 +115,10 @@ bugs in actually-released versions.
 - Workers can now decode TIFF files to generate previews ([a95e8781cf94](https://developer.blender.org/rFa95e8781cf94663b3d6a41745c102586e066bb85)).
 - Fix error submitting to Shaman storage from a Windows machine ([0bc0a7ac9b68](https://developer.blender.org/rF0bc0a7ac9b688d1174862e568f327053d05427b4)).
 
-
 ## 3.0 - released 2022-09-12
 
 - Faster & more accurate progress reporting of file submission.
 - Add-on: report which files were missing after submitting a job. This is reported in the terminal (aka System Console).
-
 
 ## 3.0-beta3 - released 2022-08-31
 
@@ -137,7 +134,6 @@ bugs in actually-released versions.
   directory. It simply always renders to the configured path. Not only does this
   simplify the script, but it also makes it possible to allow selective
   rerendering in the future.
-
 
 ## 3.0-beta2 - released 2022-08-31
 
