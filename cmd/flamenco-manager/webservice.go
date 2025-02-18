@@ -21,6 +21,7 @@ import (
 
 	"projects.blender.org/studio/flamenco/internal/manager/api_impl"
 	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
+	"projects.blender.org/studio/flamenco/internal/manager/extensions"
 	"projects.blender.org/studio/flamenco/internal/manager/local_storage"
 	"projects.blender.org/studio/flamenco/internal/manager/swagger_ui"
 	"projects.blender.org/studio/flamenco/internal/upnp_ssdp"
@@ -140,6 +141,9 @@ func buildWebService(
 	e.GET("/flamenco3-addon.zip", func(c echo.Context) error {
 		return c.Redirect(http.StatusPermanentRedirect, "/flamenco-addon.zip")
 	})
+
+	// Act as an "extensions repository" for Blender to connect to.
+	e.GET("/extensions/api/v1", extensions.ListingAPI)
 
 	// The favicons are also in the static files of the webapp.
 	e.GET("/favicon.png", echo.WrapHandler(webAppHandler))

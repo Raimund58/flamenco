@@ -3,6 +3,7 @@
 package website
 
 const (
+	MainURL                   = "https://flamenco.blender.org/"
 	DocVariablesURL           = "https://flamenco.blender.org/usage/variables/blender/"
 	WorkerCredsUnknownHelpURL = "https://flamenco.blender.org/faq/#what-does-unknown-worker-is-trying-to-communicate-mean"
 	CannotFindManagerHelpURL  = "https://flamenco.blender.org/faq/#my-worker-cannot-find-my-manager-what-do-i-do"
