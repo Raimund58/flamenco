@@ -76,3 +76,26 @@ func TestReplaceTwowayVariablesMixedCase(t *testing.T) {
 	assert.Equal(t, `{shared}\SHOT\file.blend`, replacerWin.Replace(`Y:\shared\FLAMENCO\SHOT\file.blend`),
 		"Upper case 2nd directory component should match")
 }
+
+func TestReplaceTwowayVariablesInconsistentPathSeparator(t *testing.T) {
+	c := DefaultConfig(func(c *Conf) {
+		c.Variables["shared"] = Variable{
+			IsTwoWay: true,
+			Values: []VariableValue{
+				{Value: "/shared/flamenco", Platform: VariablePlatformLinux},
+				{Value: `Y:\`, Platform: VariablePlatformWindows},
+				{Value: "/", Platform: VariablePlatformDarwin},
+			},
+		}
+	})
+
+	replacerWin := c.NewVariableToValueConverter(VariableAudienceWorkers, VariablePlatformWindows)
+	replacerLnx := c.NewVariableToValueConverter(VariableAudienceWorkers, VariablePlatformLinux)
+	replacerDar := c.NewVariableToValueConverter(VariableAudienceWorkers, VariablePlatformDarwin)
+
+	assert.Equal(t, `{shared}\shot\file.blend`, replacerWin.Replace(`Y:\shot\file.blend`))
+	// Path should not match
+	assert.Equal(t, `/shared/flamenco-drive/shot/file.blend`, replacerLnx.Replace(`/shared/flamenco-drive/shot/file.blend`))
+	// Root path should be ignored
+	assert.Equal(t, `/shared/flamenco/shot/file.blend`, replacerDar.Replace(`/shared/flamenco/shot/file.blend`))
+}

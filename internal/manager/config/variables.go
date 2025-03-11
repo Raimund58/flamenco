@@ -58,9 +58,22 @@ func (vvc *ValueToVariableReplacer) Replace(valueToConvert string) string {
 	result := valueToConvert
 
 	for varName, varValue := range vvc.twoWayVars {
+		// Ignore root path
+		if len(varValue) == 1 && varValue[0] == '/' {
+			continue
+		}
+
 		if !isValueMatch(strings.ToLower(result), strings.ToLower(varValue)) {
 			continue
 		}
+
+		// We should only get this far if there is a match and `varValue` length is <= `results` length
+		// if they are not equal, check the next char for a path separator
+		varValueLength := len(varValue)
+		if varValueLength < len(result) && (result[varValueLength] != '/' && result[varValueLength] != '\\') {
+			continue
+		}
+
 		result = vvc.join(varName, result[len(varValue):])
 	}
 
