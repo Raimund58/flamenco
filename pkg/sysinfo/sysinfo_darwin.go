@@ -2,11 +2,21 @@ package sysinfo
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// This implementation is inspired by the go-sysinfo library (https://github.com/elastic/go-sysinfo/blob/main/providers/darwin/os.go)
+
 import (
 	"fmt"
-	"os/exec"
-	"strings"
+	"os"
+
+	"howett.net/plist"
 )
+
+const systemVersionPlist = "/System/Library/CoreServices/SystemVersion.plist"
+
+type SystemVersionInfo struct {
+	ProductVersion      string `plist:"ProductVersion"`
+	ProductBuildVersion string `plist:"ProductBuildVersion"`
+}
 
 // canSymlink always returns true, as symlinking on non-Windows platforms is not
 // hard.
@@ -14,44 +24,21 @@ func canSymlink() (bool, error) {
 	return true, nil
 }
 
-// This implementation is inspired by the go-sysinfo library
-// (https://github.com/elastic/go-sysinfo/blob/main/providers/darwin/os.go)
-
 func description() (string, error) {
-	productVersion, err := getProductVersion()
+	data, err := os.ReadFile(systemVersionPlist)
 	if err != nil {
-		return "macOS", err
+		return "macOS", nil
 	}
-
-	// Get kernel version
-	kernelVersion, err := getKernelVersion()
+	var si SystemVersionInfo
+	_, err = plist.Unmarshal(data, &si)
 	if err != nil {
-		return fmt.Sprintf("macOS %s", productVersion), err
+		return "macOS", nil
 	}
-
-	description := fmt.Sprintf("macOS %s (%s)", productVersion, kernelVersion)
-	return description, nil
-}
-
-func getProductVersion() (string, error) {
-
-	cmd := exec.Command("sw_vers", "-productVersion")
-	output, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("failed to get Product version: %w", err)
+	if si.ProductVersion == "" {
+		return "macOS", nil
 	}
-
-	macVersion := strings.TrimSpace(string(output))
-	return macVersion, nil
-}
-
-func getKernelVersion() (string, error) {
-	cmd := exec.Command("uname", "-r")
-	output, err := cmd.Output()
-	if err != nil {
-		return "", fmt.Errorf("failed to get kernel version: %w", err)
+	if si.ProductBuildVersion != "" {
+		return fmt.Sprintf("macOS %s (%s)", si.ProductVersion, si.ProductBuildVersion), nil
 	}
-
-	kernelVersion := strings.TrimSpace(string(output))
-	return kernelVersion, nil
+	return fmt.Sprintf("macOS %s", si.ProductVersion), nil
 }

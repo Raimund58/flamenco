@@ -35,6 +35,7 @@ require (
 	golang.org/x/vuln v1.1.3
 	gopkg.in/yaml.v2 v2.4.0
 	honnef.co/go/tools v0.5.1
+	howett.net/plist v1.0.1
 	modernc.org/sqlite v1.28.0
 )
 
