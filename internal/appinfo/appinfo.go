@@ -40,10 +40,17 @@ func UserAgent() string {
 // ExtendedVersion returns the application version, and includes the Git hash if
 // this is not a release version. See `IsReleaseVersion`.
 func ExtendedVersion() string {
+	if ShouldPresentGithash() {
+		return fmt.Sprintf("%s (%s)", ApplicationVersion, ApplicationGitHash)
+	}
+	return ApplicationVersion
+}
+
+func ShouldPresentGithash() bool {
 	switch ReleaseCycle {
 	case releaseCycleRelease, releaseCycleReleaseCandidate:
-		return ApplicationVersion
+		return false
 	default:
-		return fmt.Sprintf("%s (%s)", ApplicationVersion, ApplicationGitHash)
+		return true
 	}
 }
