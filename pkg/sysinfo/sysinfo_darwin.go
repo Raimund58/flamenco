@@ -28,15 +28,27 @@ func canSymlink() (bool, error) {
 func description() (string, error) {
 	data, err := os.ReadFile(systemVersionPlist)
 	if err != nil {
-		return "macOS", nil
+		return "macOS", fmt.Errorf("failed to read plist: %w", err)
 	}
-	var si SystemVersionInfo
-	_, err = plist.Unmarshal(data, &si)
-	if err != nil {
-		return "macOS", fmt.Errorf("failed to decode plist: %w", err)
+
+	var plist PlistData
+	if err := xml.Unmarshal(data, &plist); err != nil {
+		return "", fmt.Errorf("failed to parse plist: %w", err)
 	}
-	if si.ProductVersion == "" {
-		return "macOS", fmt.Errorf("ProductVersion not found in plist")
+
+	var productVersion, buildVersion string
+	for i, key := range plist.Dict.Keys {
+		if i < len(plist.Dict.Strings) {
+			if key == "ProductVersion" {
+				productVersion = plist.Dict.Strings[i]
+			} else if key == "ProductBuildVersion" {
+				buildVersion = plist.Dict.Strings[i]
+			}
+		}
+	}
+
+	if productVersion == "" {
+		return "", fmt.Errorf("ProductVersion not found in plist")
 	}
 
 	if buildVersion != "" {
