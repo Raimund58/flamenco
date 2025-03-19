@@ -28,31 +28,44 @@ func canSymlink() (bool, error) {
 func description() (string, error) {
 	data, err := os.ReadFile(systemVersionPlist)
 	if err != nil {
-		return "macOS", fmt.Errorf("failed to read plist: %w", err)
+		return "", fmt.Errorf("could not read system info file %s: %w", systemVersionPlist, err)
 	}
 
 	var plist PlistData
 	if err := xml.Unmarshal(data, &plist); err != nil {
-		return "", fmt.Errorf("failed to parse plist: %w", err)
+		return "", fmt.Errorf("could not read system info file %s: %w", systemVersionPlist, err)
 	}
 
-	var productVersion, buildVersion string
+	var productName, productVersion, buildVersion string
 	for i, key := range plist.Dict.Keys {
-		if i < len(plist.Dict.Strings) {
-			if key == "ProductVersion" {
-				productVersion = plist.Dict.Strings[i]
-			} else if key == "ProductBuildVersion" {
-				buildVersion = plist.Dict.Strings[i]
-			}
+		if i >= len(plist.Dict.Strings) {
+			break
+		}
+		switch key {
+		case "ProductName":
+			productName = plist.Dict.Strings[i]
+		case "ProductVersion":
+			productVersion = plist.Dict.Strings[i]
+		case "ProductBuildVersion":
+			buildVersion = plist.Dict.Strings[i]
 		}
 	}
 
-	if productVersion == "" {
-		return "", fmt.Errorf("ProductVersion not found in plist")
+	if productName == "" && productVersion == "" && buildVersion == "" {
+		return "", fmt.Errorf("could not find any system information in %s", systemVersionPlist)
 	}
 
-	if buildVersion != "" {
-		return fmt.Sprintf("macOS %s (%s)", productVersion, buildVersion), nil
+	if productName == "" {
+		productName = "macOS"
 	}
-	return fmt.Sprintf("macOS %s", productVersion), nil
+
+	if productVersion != "" && buildVersion != "" {
+		return fmt.Sprintf("%s %s (Build %s)", productName, productVersion, buildVersion), nil
+	}
+
+	if productVersion != "" {
+		return fmt.Sprintf("%s %s", productName, productVersion), nil
+	}
+
+	return productName, nil
 }
