@@ -3,6 +3,7 @@
 package extensions
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"projects.blender.org/studio/flamenco/internal/appinfo"
 	"projects.blender.org/studio/flamenco/pkg/website"
+	"projects.blender.org/studio/flamenco/web"
 )
 
 type ListingResponse struct {
@@ -25,7 +27,7 @@ type ListingEntry struct {
 	Version           string   `json:"version"`
 	Tagline           string   `json:"tagline"`
 	ArchiveHash       string   `json:"archive_hash"`
-	ArchiveSize       int      `json:"archive_size"`
+	ArchiveSize       int64    `json:"archive_size"`
 	ArchiveURL        string   `json:"archive_url"`
 	Type              string   `json:"type"`
 	BlenderVersionMin string   `json:"blender_version_min"`
@@ -81,15 +83,31 @@ func addonVersion() string {
 
 // ListingAPI acts as the listing of an extensions repository, only serving the self-hosted Flamenco add-on.
 func ListingAPI(c echo.Context) error {
+	path := "./static/flamenco-addon.zip"
+
+	readData, err := web.FileContent(path)
+
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("There is something going-on man one")
+	}
+	sum := sha256.Sum256(readData)
+
+	size, err := web.FileSize(path)
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("There is something going-on man two")
+	}
+
 	flamencoAddon := ListingEntry{
 		ID:                "flamenco",
 		SchemaVersion:     "1.0.0",
 		Name:              appinfo.FormattedApplicationInfo(),
 		Version:           addonVersion(),
 		Tagline:           fmt.Sprintf("%s client for Blender", appinfo.ApplicationName),
-		ArchiveHash:       "sha256:981d4e1a33f69fcdb4517393e607b0541a6d0350ecd614d4e2154af5dcad6cab", // TODO: compute actual SHA256 sum.
-		ArchiveSize:       5,                                                                         // TODO: get actual ZIP file size.
-		ArchiveURL:        "/flamenco-addon.zip",                                                     // TODO: get URL at which the ZIP is hosted.
+		ArchiveHash:       fmt.Sprintf("sha256:%x", sum),
+		ArchiveSize:       size,
+		ArchiveURL:        "/flamenco-addon.zip", // TODO: get URL at which the ZIP is hosted.
 		Type:              "add-on",
 		BlenderVersionMin: "4.2.0", // TODO: get from some other place, for example the add-on's own files.
 		Website:           website.MainURL,

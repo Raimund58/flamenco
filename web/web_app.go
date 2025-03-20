@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"os"
 
 	"github.com/rs/zerolog/log"
 )
@@ -76,4 +77,26 @@ func (w *FSWrapper) Open(name string) (fs.File, error) {
 
 func WrapFS(fs fs.FS, fallback string) *FSWrapper {
 	return &FSWrapper{fs: fs, fallback: fallback}
+}
+
+func FileSize(filepath string) (int64, error) {
+	f, err := os.Open(filepath)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	return fi.Size(), nil
+}
+
+func FileContent(filepath string) ([]byte, error) {
+	file, err := os.ReadFile(filepath)
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("The thing is we can't extract that thing")
+	}
+	return file, nil
 }
