@@ -1,7 +1,6 @@
-//go:build darwin
-// +build darwin
-
 package sysinfo
+
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 import (
 	"os"
