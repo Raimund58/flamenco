@@ -6,9 +6,11 @@ import (
 	"encoding/xml"
 	"fmt"
 	"os"
+	"strings"
+
+	"github.com/rs/zerolog/log"
 )
 
-const systemVersionPlist = "/System/Library/CoreServices/SystemVersion.plist"
 
 type PlistData struct {
 	XMLName xml.Name `xml:"plist"`
@@ -25,18 +27,32 @@ func canSymlink() (bool, error) {
 	return true, nil
 }
 
+
 func description() (string, error) {
-	data, err := os.ReadFile(systemVersionPlist)
+	Plistfile := "/System/Library/CoreServices/SystemVersion.plist"
+	info, err := getSystemInfo(Plistfile)
 	if err != nil {
-		return "", fmt.Errorf("could not read system info file %s: %w", systemVersionPlist, err)
+		log.Warn().Err(err).Msg("Could not retrieve system information")
+		return "macOS", nil
+	}
+	return info, nil
+}
+
+
+func getSystemInfo( Plistfile string ) (string, error) {
+	data, err := os.ReadFile(Plistfile)
+	if err != nil {
+		return "", fmt.Errorf("could not read system info file %s: %w", Plistfile, err)
 	}
 
 	var plist PlistData
 	if err := xml.Unmarshal(data, &plist); err != nil {
-		return "", fmt.Errorf("could not read system info file %s: %w", systemVersionPlist, err)
+		return "", fmt.Errorf("failed to read system info from %s: %w", Plistfile, err)
 	}
 
-	var productName, productVersion, buildVersion string
+	productName := "macOS"
+	var productVersion, buildVersion string
+
 	for i, key := range plist.Dict.Keys {
 		if i >= len(plist.Dict.Strings) {
 			break
@@ -51,21 +67,13 @@ func description() (string, error) {
 		}
 	}
 
-	if productName == "" && productVersion == "" && buildVersion == "" {
-		return "", fmt.Errorf("could not find any system information in %s", systemVersionPlist)
-	}
-
-	if productName == "" {
-		productName = "macOS"
-	}
-
-	if productVersion != "" && buildVersion != "" {
-		return fmt.Sprintf("%s %s (Build %s)", productName, productVersion, buildVersion), nil
-	}
-
+	parts := []string{productName}
 	if productVersion != "" {
-		return fmt.Sprintf("%s %s", productName, productVersion), nil
+		parts = append(parts, productVersion)
+	}
+	if buildVersion != "" {
+		parts = append(parts, fmt.Sprintf("(Build %s)", buildVersion))
 	}
 
-	return productName, nil
+	return strings.Join(parts, " "), nil
 }
