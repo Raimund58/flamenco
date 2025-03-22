@@ -3,7 +3,6 @@
 package extensions
 
 import (
-	"crypto/sha256"
 	"fmt"
 	"net/http"
 	"strings"
@@ -83,20 +82,13 @@ func addonVersion() string {
 
 // ListingAPI acts as the listing of an extensions repository, only serving the self-hosted Flamenco add-on.
 func ListingAPI(c echo.Context) error {
-	path := "./static/flamenco-addon.zip"
 
-	readData, err := web.FileContent(path)
+	userIp := c.RealIP()
+
+	sum, size, err := web.BothSizeContent()
 
 	if err != nil {
-		fmt.Println(err)
-		fmt.Println("There is something going-on man one")
-	}
-	sum := sha256.Sum256(readData)
-
-	size, err := web.FileSize(path)
-	if err != nil {
-		fmt.Println(err)
-		fmt.Println("There is something going-on man two")
+		return c.JSON(http.StatusInternalServerError, "There is something wrong here")
 	}
 
 	flamencoAddon := ListingEntry{
@@ -107,7 +99,7 @@ func ListingAPI(c echo.Context) error {
 		Tagline:           fmt.Sprintf("%s client for Blender", appinfo.ApplicationName),
 		ArchiveHash:       fmt.Sprintf("sha256:%x", sum),
 		ArchiveSize:       size,
-		ArchiveURL:        "/flamenco-addon.zip", // TODO: get URL at which the ZIP is hosted.
+		ArchiveURL:        fmt.Sprintf("http://%s/flamenco-addon.zip", userIp),
 		Type:              "add-on",
 		BlenderVersionMin: "4.2.0", // TODO: get from some other place, for example the add-on's own files.
 		Website:           website.MainURL,

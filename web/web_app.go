@@ -3,6 +3,7 @@ package web
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import (
+	"crypto/sha256"
 	"embed"
 	"errors"
 	"fmt"
@@ -77,6 +78,27 @@ func (w *FSWrapper) Open(name string) (fs.File, error) {
 
 func WrapFS(fs fs.FS, fallback string) *FSWrapper {
 	return &FSWrapper{fs: fs, fallback: fallback}
+}
+
+func BothSizeContent() ([32]byte, int64, error) {
+	path := "web\\static\\flamenco-addon.zip"
+
+	readData, err := FileContent(path)
+
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("There is something going-on man one")
+		return [32]byte{}, 0, err
+	}
+
+	size, err := FileSize(path)
+	if err != nil {
+		fmt.Println(err)
+		fmt.Println("There is something going-on man two")
+	}
+
+	sum := sha256.Sum256(readData)
+	return sum, size, nil
 }
 
 func FileSize(filepath string) (int64, error) {
