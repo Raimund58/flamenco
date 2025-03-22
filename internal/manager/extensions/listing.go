@@ -84,7 +84,7 @@ func addonVersion() string {
 func ListingAPI(c echo.Context) error {
 
 	userIp := c.RealIP()
-
+	
 	sum, size, err := web.BothSizeContent()
 
 	if err != nil {
@@ -99,7 +99,7 @@ func ListingAPI(c echo.Context) error {
 		Tagline:           fmt.Sprintf("%s client for Blender", appinfo.ApplicationName),
 		ArchiveHash:       fmt.Sprintf("sha256:%x", sum),
 		ArchiveSize:       size,
-		ArchiveURL:        fmt.Sprintf("http://%s/flamenco-addon.zip", userIp),
+		ArchiveURL:        fmt.Sprintf("http://%s:8080/flamenco-addon.zip", userIp),
 		Type:              "add-on",
 		BlenderVersionMin: "4.2.0", // TODO: get from some other place, for example the add-on's own files.
 		Website:           website.MainURL,
