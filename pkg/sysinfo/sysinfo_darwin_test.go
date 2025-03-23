@@ -103,7 +103,6 @@ func TestGetSystemInfo_FileNotFound(t *testing.T) {
 	assert.Error(t, err)
 }
 
-// Helper function to create a temporary plist file
 func createTempPlist(t *testing.T, content string) (string, func()) {
 	tempFile, err := os.CreateTemp("", "test_plist_*.plist")
 	assert.NoError(t, err)
