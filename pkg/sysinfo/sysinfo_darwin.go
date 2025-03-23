@@ -11,7 +11,6 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-
 type PlistData struct {
 	XMLName xml.Name `xml:"plist"`
 	Dict    Dict     `xml:"dict"`
@@ -27,10 +26,9 @@ func canSymlink() (bool, error) {
 	return true, nil
 }
 
-
 func description() (string, error) {
-	Plistfile := "/System/Library/CoreServices/SystemVersion.plist"
-	info, err := getSystemInfo(Plistfile)
+	plistFile := "/System/Library/CoreServices/SystemVersion.plist"
+	info, err := getSystemInfo(plistFile)
 	if err != nil {
 		log.Warn().Err(err).Msg("Could not retrieve system information")
 		return "macOS", nil
@@ -38,16 +36,15 @@ func description() (string, error) {
 	return info, nil
 }
 
-
-func getSystemInfo( Plistfile string ) (string, error) {
-	data, err := os.ReadFile(Plistfile)
+func getSystemInfo(plistFile string) (string, error) {
+	data, err := os.ReadFile(plistFile)
 	if err != nil {
-		return "", fmt.Errorf("could not read system info file %s: %w", Plistfile, err)
+		return "", fmt.Errorf("could not read system info file %s: %w", plistFile, err)
 	}
 
 	var plist PlistData
 	if err := xml.Unmarshal(data, &plist); err != nil {
-		return "", fmt.Errorf("failed to read system info from %s: %w", Plistfile, err)
+		return "", fmt.Errorf("failed to read system info from %s: %w", plistFile, err)
 	}
 
 	productName := "macOS"
