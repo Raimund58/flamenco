@@ -84,45 +84,15 @@ func AddonPath() string {
 	return "/flamenco-addon.zip"
 }
 
-func BothSizeContent() ([32]byte, int64, error) {
+func FlamencoAddonMetaData() (string, int, error) {
 	path := "web\\static\\flamenco-addon.zip"
 
-	readData, err := FileContent(path)
+	readData, err := os.ReadFile(path)
 	if err != nil {
-		return [32]byte{}, 0, fmt.Errorf("failed to read file content: %w", err)
+		return "nil", 0, fmt.Errorf("failed to read file: %w", err)
 	}
 
-	size, err := FileSize(path)
-	if err != nil {
-		return [32]byte{}, 0, fmt.Errorf("failed to get file size: %w", err)
-	}
-
-	sum := sha256.Sum256(readData)
+	size := len(readData)
+	sum := fmt.Sprintf("%x", sha256.Sum256(readData))
 	return sum, size, nil
-}
-
-func FileSize(filepath string) (int64, error) {
-	f, err := os.Open(filepath)
-	if err != nil {
-		return 0, fmt.Errorf("failed to open file: %w", err)
-	}
-	defer func() {
-		if closeErr := f.Close(); closeErr != nil {
-			log.Error().Err(closeErr).Str("filepath", filepath).Msg("failed to close file")
-		}
-	}()
-
-	fi, err := f.Stat()
-	if err != nil {
-		return 0, fmt.Errorf("failed to get file stats: %w", err)
-	}
-	return fi.Size(), nil
-}
-
-func FileContent(filepath string) ([]byte, error) {
-	file, err := os.ReadFile(filepath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read file: %w", err)
-	}
-	return file, nil
 }

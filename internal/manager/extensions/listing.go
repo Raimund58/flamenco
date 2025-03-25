@@ -26,7 +26,7 @@ type ListingEntry struct {
 	Version           string   `json:"version"`
 	Tagline           string   `json:"tagline"`
 	ArchiveHash       string   `json:"archive_hash"`
-	ArchiveSize       int64    `json:"archive_size"`
+	ArchiveSize       int      `json:"archive_size"`
 	ArchiveURL        string   `json:"archive_url"`
 	Type              string   `json:"type"`
 	BlenderVersionMin string   `json:"blender_version_min"`
@@ -91,7 +91,7 @@ func ListingAPI(e echo.Context) error {
 	userProtocol := strings.Split(e.Request().Proto, "/")[0]
 	userIp := strings.ToLower(userProtocol) + "://" + userHost
 
-	sum, size, err := web.BothSizeContent()
+	sum, size, err := web.FlamencoAddonMetaData()
 
 	if err != nil {
 		return e.JSON(http.StatusInternalServerError, "There is something wrong here")
@@ -103,7 +103,7 @@ func ListingAPI(e echo.Context) error {
 		Name:              appinfo.FormattedApplicationInfo(),
 		Version:           addonVersion(),
 		Tagline:           fmt.Sprintf("%s client for Blender", appinfo.ApplicationName),
-		ArchiveHash:       fmt.Sprintf("sha256:%x", sum),
+		ArchiveHash:       fmt.Sprintf("sha256:%s", sum),
 		ArchiveSize:       size,
 		ArchiveURL:        fmt.Sprintf("%s%s", userIp, servingPath),
 		Type:              "add-on",
