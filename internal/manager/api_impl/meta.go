@@ -39,7 +39,7 @@ func (f *Flamenco) GetVersion(e echo.Context) error {
 }
 
 func (f *Flamenco) GetConfiguration(e echo.Context) error {
-	isFirstRun, err := f.config.IsFirstRun()
+	isFirstRun, err := f.config.Load()
 	if err != nil {
 		logger := requestLogger(e)
 		logger.Error().Err(err).Msg("error investigating configuration")
@@ -291,7 +291,7 @@ func (f *Flamenco) SaveSetupAssistantConfig(e echo.Context) error {
 		// The input command can be found on $PATH, and thus we don't need to save
 		// the absolute path to Blender here.
 		executable = setupAssistantCfg.BlenderExecutable.Input
-	case api.BlenderPathSourceInputPath:
+	case api.BlenderPathSourceInputPath, api.BlenderPathSourceSystemLocation:
 		// The path should be used as-is.
 		executable = setupAssistantCfg.BlenderExecutable.Path
 	}
