@@ -79,22 +79,17 @@ func (w *FSWrapper) Open(name string) (fs.File, error) {
 func WrapFS(fs fs.FS, fallback string) *FSWrapper {
 	return &FSWrapper{fs: fs, fallback: fallback}
 }
-
 func BothSizeContent() ([32]byte, int64, error) {
 	path := "web\\static\\flamenco-addon.zip"
 
 	readData, err := FileContent(path)
-
 	if err != nil {
-		fmt.Println(err)
-		fmt.Println("There is something going-on man one")
-		return [32]byte{}, 0, err
+		return [32]byte{}, 0, fmt.Errorf("failed to read file content: %w", err)
 	}
 
 	size, err := FileSize(path)
 	if err != nil {
-		fmt.Println(err)
-		fmt.Println("There is something going-on man two")
+		return [32]byte{}, 0, fmt.Errorf("failed to get file size: %w", err)
 	}
 
 	sum := sha256.Sum256(readData)
@@ -104,12 +99,17 @@ func BothSizeContent() ([32]byte, int64, error) {
 func FileSize(filepath string) (int64, error) {
 	f, err := os.Open(filepath)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("failed to open file: %w", err)
 	}
-	defer f.Close()
+	defer func() {
+		if closeErr := f.Close(); closeErr != nil {
+			log.Error().Err(closeErr).Str("filepath", filepath).Msg("failed to close file")
+		}
+	}()
+
 	fi, err := f.Stat()
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("failed to get file stats: %w", err)
 	}
 	return fi.Size(), nil
 }
@@ -117,8 +117,7 @@ func FileSize(filepath string) (int64, error) {
 func FileContent(filepath string) ([]byte, error) {
 	file, err := os.ReadFile(filepath)
 	if err != nil {
-		fmt.Println(err)
-		fmt.Println("The thing is we can't extract that thing")
+		return nil, fmt.Errorf("failed to read file: %w", err)
 	}
 	return file, nil
 }
