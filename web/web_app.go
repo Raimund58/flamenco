@@ -79,6 +79,11 @@ func (w *FSWrapper) Open(name string) (fs.File, error) {
 func WrapFS(fs fs.FS, fallback string) *FSWrapper {
 	return &FSWrapper{fs: fs, fallback: fallback}
 }
+
+func AddonPath() string {
+	return "/flamenco-addon.zip"
+}
+
 func BothSizeContent() ([32]byte, int64, error) {
 	path := "web\\static\\flamenco-addon.zip"
 

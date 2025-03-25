@@ -81,14 +81,20 @@ func addonVersion() string {
 }
 
 // ListingAPI acts as the listing of an extensions repository, only serving the self-hosted Flamenco add-on.
-func ListingAPI(c echo.Context) error {
+func ListingAPI(e echo.Context) error {
 
-	userIp := c.RealIP()
-	
+	// AddonPath returns the path to the Flamenco add-on ZIP file.
+	servingPath := web.AddonPath()
+
+	// instead of IP, we use the host and protocol from the request
+	userHost := e.Request().Host
+	userProtocol := strings.Split(e.Request().Proto, "/")[0]
+	userIp := strings.ToLower(userProtocol) + "://" + userHost
+
 	sum, size, err := web.BothSizeContent()
 
 	if err != nil {
-		return c.JSON(http.StatusInternalServerError, "There is something wrong here")
+		return e.JSON(http.StatusInternalServerError, "There is something wrong here")
 	}
 
 	flamencoAddon := ListingEntry{
@@ -99,7 +105,7 @@ func ListingAPI(c echo.Context) error {
 		Tagline:           fmt.Sprintf("%s client for Blender", appinfo.ApplicationName),
 		ArchiveHash:       fmt.Sprintf("sha256:%x", sum),
 		ArchiveSize:       size,
-		ArchiveURL:        fmt.Sprintf("http://%s:8080/flamenco-addon.zip", userIp),
+		ArchiveURL:        fmt.Sprintf("%s%s", userIp, servingPath),
 		Type:              "add-on",
 		BlenderVersionMin: "4.2.0", // TODO: get from some other place, for example the add-on's own files.
 		Website:           website.MainURL,
@@ -113,5 +119,5 @@ func ListingAPI(c echo.Context) error {
 		Blocklist: []string{},
 		Data:      []ListingEntry{flamencoAddon},
 	}
-	return c.JSON(http.StatusOK, listing)
+	return e.JSON(http.StatusOK, listing)
 }

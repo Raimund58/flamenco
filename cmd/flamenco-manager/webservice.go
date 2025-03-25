@@ -137,9 +137,10 @@ func buildWebService(
 	})
 
 	// Serve the Blender add-on. It's contained in the static files of the webapp.
-	e.GET("/flamenco-addon.zip", echo.WrapHandler(webAppHandler))
+	servingPath := web.AddonPath()
+	e.GET(servingPath, echo.WrapHandler(webAppHandler))
 	e.GET("/flamenco3-addon.zip", func(c echo.Context) error {
-		return c.Redirect(http.StatusPermanentRedirect, "/flamenco-addon.zip")
+		return c.Redirect(http.StatusPermanentRedirect, servingPath)
 	})
 
 	e.GET("/extensions/api/v1", extensions.ListingAPI)
