@@ -38,7 +38,7 @@ export const useTasks = defineStore('tasks', {
       return this._anyTaskWithStatus(['queued', 'active', 'soft-failed']);
     },
     canRequeue() {
-      return this._anyTaskWithStatus(['canceled', 'completed', 'failed']);
+      return this._anyTaskWithStatus(['canceled', 'completed', 'failed', 'active']);
     },
   },
   actions: {

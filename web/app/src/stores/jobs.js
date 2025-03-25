@@ -31,7 +31,7 @@ export const useJobs = defineStore('jobs', {
       return this._anyJobWithStatus(['queued', 'active', 'failed']);
     },
     canRequeue() {
-      return this._anyJobWithStatus(['canceled', 'completed', 'failed', 'paused']);
+      return this._anyJobWithStatus(['canceled', 'completed', 'failed', 'paused', 'active']);
     },
     canPause() {
       return this._anyJobWithStatus(['active', 'queued', 'canceled']);
