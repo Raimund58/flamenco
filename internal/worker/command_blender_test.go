@@ -118,3 +118,54 @@ func TestProcessLineBlender(t *testing.T) {
 	mocks.listener.EXPECT().OutputProduced(ctx, taskID, "/path/to/file.exr")
 	ce.processLineBlender(ctx, log.Logger, taskID, "Saved: '/path/to/file.exr'")
 }
+func TestProcessLineBlender_CrashLogs(t *testing.T) {
+    ctx := context.Background()
+    ce, _ := testCommandExecutor(t, gomock.NewController(t))
+    taskID := "test-task-id"
+    logger := zerolog.Nop()
+
+    tests := []struct {
+        name     string
+        line     string
+        expected string
+    }{
+        {
+            name:     "basic crash log",
+            line:     "Writing: error.crash.txt",
+            expected: "error.crash.txt",
+        },
+        {
+            name:     "quoted path",
+            line:     `Writing: "crash file.crash.txt"`,
+            expected: "crash file.crash.txt",
+        },
+        {
+            name:     "windows path",
+            line:     `Writing: C:\temp\blender.crash.txt`,
+            expected: `C:\temp\blender.crash.txt`,
+        },
+        {
+            name:     "with spaces around",
+            line:     "  Writing: space.crash.txt  ",
+            expected: "space.crash.txt",
+        },
+        {
+            name:     "no match - ignored",
+            line:     "Normal blender output",
+            expected: "",
+        },
+    }
+
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+     
+            ce.lastBlenderCrashLogPath = ""
+            
+            ce.processLineBlender(ctx, logger, taskID, tt.line)
+            
+            if ce.lastBlenderCrashLogPath != tt.expected {
+                t.Errorf("expected %q, got %q", tt.expected, ce.lastBlenderCrashLogPath)
+            }
+        })
+    }
+}

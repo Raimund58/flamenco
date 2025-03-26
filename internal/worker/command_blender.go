@@ -6,6 +6,7 @@ package worker
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"regexp"
 	"sync"
@@ -18,7 +19,10 @@ import (
 	"projects.blender.org/studio/flamenco/pkg/crosspath"
 )
 
-var regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
+var (
+	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
+	crashLogRegex   = regexp.MustCompile(`Writing:\s*"?(.+\.crash\.txt)"?`)
+)
 
 type BlenderParameters struct {
 	exe        string   // Expansion of `{blender}`: the executable path defined by the Manager.
@@ -67,6 +71,31 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 		logger.Error().Err(subprocessErr).
 			Int("exitCode", execCmd.ProcessState.ExitCode()).
 			Msg("command exited abnormally")
+
+		// Read crash log if a path was detected and send crah log  content to listening service
+		if ce.lastBlenderCrashLogPath != "" {
+			logger.Debug().
+				Str("crashLogPath", ce.lastBlenderCrashLogPath).
+				Msg("Attempting to read Blender crash log")
+
+			crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
+			if readErr == nil {
+				logger.Error().
+					Str("crashLogPath", ce.lastBlenderCrashLogPath).
+					Int("crashLogSize", len(crashLogContent)).
+					Msg("Blender crash log captured")
+
+				if err := ce.listener.LogProduced(ctx, taskID, string(crashLogContent)); err != nil {
+					logger.Warn().Err(err).Msg("error submitting crash log to listener")
+				}
+			} else {
+				logger.Error().
+					Err(readErr).
+					Str("crashLogPath", ce.lastBlenderCrashLogPath).
+					Msg("Failed to read Blender crash log")
+			}
+		}
+
 		return subprocessErr
 	}
 
@@ -165,18 +194,28 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolog.Logger, taskID string, line string) {
 	// TODO: check for "Warning: Unable to open" and other indicators of missing
 	// files. Flamenco v2 updated the task.Activity field for such situations.
-
 	match := regexpFileSaved.FindStringSubmatch(line)
-	if len(match) < 2 {
-		return
-	}
-	filename := match[1]
+	crashmatch := crashLogRegex.FindStringSubmatch(line)
+	if len(match) >= 2 {
+		filename := match[1]
 
-	logger = logger.With().Str("outputFile", filename).Logger()
-	logger.Info().Msg("output produced")
+		logger = logger.With().Str("outputFile", filename).Logger()
+		logger.Info().Msg("output produced")
 
-	err := ce.listener.OutputProduced(ctx, taskID, filename)
-	if err != nil {
-		logger.Warn().Err(err).Msg("error submitting produced output to listener")
+		err := ce.listener.OutputProduced(ctx, taskID, filename)
+		if err != nil {
+			logger.Warn().Err(err).Msg("error submitting produced output to listener")
+		}
 	}
+	if len(crashmatch) >= 2 {
+		crashLogPath := crashmatch[1]
+		logger.Warn().
+			Str("detectedLine", line).
+			Str("crashLogPath", crashLogPath).
+			Msg("Blender crash log line detected")
+
+		ce.lastBlenderCrashLogPath = crashLogPath
+
+	}
+
 }
