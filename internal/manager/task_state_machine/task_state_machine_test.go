@@ -319,6 +319,40 @@ func TestJobRequeueWithAllCompletedTasks(t *testing.T) {
 	require.NoError(t, sm.jobStatusChange(ctx, job, api.JobStatusRequeueing, "someone wrote a unit test"))
 }
 
+func TestJobRequeueWithActiveTasks(t *testing.T) {
+	mockCtrl, ctx, sm, mocks := taskStateMachineTestFixtures(t)
+	defer mockCtrl.Finish()
+
+	// Create a job with active status and some active tasks
+	_, job := taskWithStatus(api.JobStatusActive, api.TaskStatusActive)
+	// These are not necessary to create for this test, but just imagine these tasks are there too.
+	// This is mimicked by returning the count of completed tasks (0 of 3 completed).
+
+	mocks.expectSaveJobWithStatus(t, job, api.JobStatusRequeueing)
+
+	// The key test here is that TaskStatusActive is in the statusesToUpdate list
+	// when requeueing a job with active tasks
+	mocks.persist.EXPECT().CountTasksOfJobInStatus(ctx, job, api.TaskStatusCompleted).Return(0, 3, nil)
+	mocks.persist.EXPECT().UpdateJobsTaskStatusesConditional(ctx, job,
+		[]api.TaskStatus{
+			api.TaskStatusCanceled,
+			api.TaskStatusFailed,
+			api.TaskStatusPaused,
+			api.TaskStatusSoftFailed,
+			api.TaskStatusActive,
+		},
+		api.TaskStatusQueued,
+		"Queued because job transitioned status from \"active\" to \"requeueing\"",
+	)
+
+	mocks.expectSaveJobWithStatus(t, job, api.JobStatusQueued)
+
+	mocks.expectBroadcastJobChangeWithTaskRefresh(job, api.JobStatusActive, api.JobStatusRequeueing)
+	mocks.expectBroadcastJobChangeWithTaskRefresh(job, api.JobStatusRequeueing, api.JobStatusQueued)
+
+	require.NoError(t, sm.jobStatusChange(ctx, job, api.JobStatusRequeueing, "testing requeue of active tasks"))
+}
+
 func TestJobCancelWithSomeCompletedTasks(t *testing.T) {
 	mockCtrl, ctx, sm, mocks := taskStateMachineTestFixtures(t)
 	defer mockCtrl.Finish()
@@ -474,6 +508,24 @@ func TestCheckStuck(t *testing.T) {
 	mocks.expectBroadcastJobChangeWithTaskRefresh(job, api.JobStatusRequeueing, api.JobStatusQueued)
 
 	sm.CheckStuck(ctx)
+}
+
+func TestTaskStatusChangeActiveToQueued(t *testing.T) {
+	mockCtrl, ctx, sm, mocks := taskStateMachineTestFixtures(t)
+	defer mockCtrl.Finish()
+
+	// Test requeueing an active task: T: active -> queued
+	task, job := taskWithStatus(api.JobStatusActive, api.TaskStatusActive)
+
+	mocks.expectSaveTaskWithStatus(t, task, api.TaskStatusQueued)
+	mocks.expectWriteTaskLogTimestamped(t, task, job.UUID, "task changed status active -> queued")
+	mocks.expectBroadcastTaskChange(task, job.UUID, api.TaskStatusActive, api.TaskStatusQueued)
+	mocks.expectFetchJobOfTask(task, job)
+
+	// The job should remain active since we're only requeueing one task
+	// No job status change is expected
+
+	require.NoError(t, sm.TaskStatusChange(ctx, task, api.TaskStatusQueued))
 }
 
 func mockedTaskStateMachine(mockCtrl *gomock.Controller) (*StateMachine, *StateMachineMocks) {
