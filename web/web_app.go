@@ -7,10 +7,11 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"mime"
 	"net/http"
-	"os"
+	"strings"
 
 	"github.com/rs/zerolog/log"
 )
@@ -85,14 +86,25 @@ func AddonPath() string {
 }
 
 func FlamencoAddonMetaData() (string, int, error) {
-	path := "web\\static\\flamenco-addon.zip"
+	path := strings.Split(AddonPath(), "/")[1]
+	fs, err := fs.Sub(webStaticFS, "static")
 
-	readData, err := os.ReadFile(path)
 	if err != nil {
-		return "nil", 0, fmt.Errorf("failed to read file: %w", err)
+		return "", 0, fmt.Errorf("unable to wrap embedded filesystem: %w", err)
 	}
 
-	size := len(readData)
-	sum := fmt.Sprintf("%x", sha256.Sum256(readData))
+	readData, err := fs.Open(path)
+	if err != nil {
+		return "", 0, fmt.Errorf("failed to read file: %w", err)
+	}
+	defer readData.Close()
+
+	content, err := io.ReadAll(readData)
+	if err != nil {
+		return "", 0, fmt.Errorf("failed to read file: %w", err)
+	}
+	sum := fmt.Sprintf("%x", sha256.Sum256(content))
+
+	size := len(content)
 	return sum, size, nil
 }
