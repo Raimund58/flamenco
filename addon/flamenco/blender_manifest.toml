@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "flamenco"
+version = "3.7.0-beta1+9b38223e"
+name = "Flamenco 3.7-beta1"
+tagline = "Flamenco client for Blender"
+maintainer = "Flamenco Team"
+
+type = "add-on"
+
+website = "https://flamenco.blender.org/"
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
