@@ -15,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 
+	"projects.blender.org/studio/flamenco/internal/appinfo"
 	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
 	"projects.blender.org/studio/flamenco/internal/manager/last_rendered"
 	"projects.blender.org/studio/flamenco/internal/manager/persistence"
@@ -390,6 +391,51 @@ func (f *Flamenco) ScheduleTask(e echo.Context) error {
 			AnErr("cause", err).
 			Msg("could not parse task commands JSON")
 		return sendAPIError(e, http.StatusInternalServerError, "internal error parsing task commands JSON: %v", err)
+	}
+
+	job, err := f.persist.FetchJob(bgCtx, scheduledTask.JobUUID)
+	if err != nil {
+		logger.Warn().Err(err).Msg("could not fetch job name")
+
+	}
+// Builds metadata string based on configuration from manager/config/config.go.
+// Only includes fields explicitly enabled in the configuration, 
+	var metadata string
+	if f.config.Get().Metadata.IncludeMetadata {
+		var parts []string
+
+		if f.config.Get().Metadata.MetadataFields.WorkerName {
+			parts = append(parts, fmt.Sprintf("worker-name=%s", worker.Name))
+		}
+		if f.config.Get().Metadata.MetadataFields.WorkerUUID {
+			parts = append(parts, fmt.Sprintf("worker-uuid=%s", worker.UUID))
+		}
+		if f.config.Get().Metadata.MetadataFields.JobName && job != nil {
+			parts = append(parts, fmt.Sprintf("job-name=%s", job.Name))
+		}
+		if f.config.Get().Metadata.MetadataFields.TaskName {
+			parts = append(parts, fmt.Sprintf("task-name=%s", scheduledTask.Task.Name))
+		}
+		if f.config.Get().Metadata.MetadataFields.TaskUUID {
+			parts = append(parts, fmt.Sprintf("task-uuid=%s", scheduledTask.Task.UUID))
+		}
+		if f.config.Get().Metadata.MetadataFields.FlamencoVer {
+			parts = append(parts, fmt.Sprintf("flamenco-version=%s", appinfo.ApplicationVersion))
+		}
+
+		if len(parts) > 0 {
+			metadata = strings.Join(parts, ",")
+		}
+	}
+	if len(apiTask.Commands) > 0 {
+		if apiTask.Commands[0].Parameters == nil {
+			apiTask.Commands[0].Parameters = make(map[string]interface{})
+		}
+		if metadata != "" {
+			apiTask.Commands[0].Parameters["metadata"] = metadata
+		}
+	} else {
+		return sendAPIError(e, http.StatusInternalServerError, "internal error no task commands exist: %v", err)
 	}
 
 	// Perform variable replacement before sending to the Worker.

@@ -26,6 +26,7 @@ type BlenderParameters struct {
 	argsBefore []string // Additional CLI arguments defined by the job compiler script, to go before the blend file name.
 	blendfile  string   // Path of the file to open.
 	args       []string // Additional CLI arguments defined by the job compiler script, to go after the blend file name.
+	metadata   string
 }
 
 // cmdBlender executes the "blender-render" command.
@@ -99,6 +100,12 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 		}
 	}
 
+	// Add metadata stamping to Blender render output when metadata is provided.
+	if parameters.metadata != "" {
+		pythonExpr := "import bpy; scene = bpy.context.scene; scene.render.use_stamp_note = True; scene.render.stamp_note_text = 'metadata: " + parameters.metadata + "'; bpy.ops.render.render(animation=True, write_still=True)"
+		parameters.args = append(parameters.args, "--python-expr", pythonExpr)
+	}
+
 	cliArgs := make([]string, 0)
 	cliArgs = append(cliArgs, parameters.argsBefore...)
 	if parameters.blendfile != "" {
@@ -144,6 +151,10 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 	if parameters.args, ok = cmdParameterAsStrings(cmd, "args"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")
 		return parameters, NewParameterInvalidError("args", cmd, "cannot convert to list of strings")
+	}
+	if parameters.metadata, ok = cmdParameter[string](cmd, "metadata"); !ok {
+		logger.Warn().Interface("command", cmd).Msg("invalid 'metadata' parameter")
+		return parameters, NewParameterInvalidError("metadata", cmd, "cannot convert to list of strings")
 	}
 
 	// Split the exeArgs string into separate parts, and prepend them to `argsBefore`.
