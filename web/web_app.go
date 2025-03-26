@@ -85,26 +85,39 @@ func AddonPath() string {
 	return "/flamenco-addon.zip"
 }
 
-func FlamencoAddonMetaData() (string, int, error) {
+type AddonMetaDataType struct {
+	Sum   string `json:"sum"`
+	Size  int    `json:"size"`
+	Error error  `json:"error"`
+}
+
+var AddonMetaData AddonMetaDataType = FlamencoAddonMetaData()
+
+// FlamencoAddonMetaData returns the SHA256 sum and size of the Flamenco add-on ZIP file.
+func FlamencoAddonMetaData() AddonMetaDataType {
+
+	fmt.Println("This is calling from web/web_app.go")
 	path := strings.Split(AddonPath(), "/")[1]
 	fs, err := fs.Sub(webStaticFS, "static")
 
 	if err != nil {
-		return "", 0, fmt.Errorf("unable to wrap embedded filesystem: %w", err)
+		return AddonMetaDataType{Sum: "", Size: 0, Error: fmt.Errorf("unable to wrap embedded filesystem: %w", err)}
 	}
 
 	readData, err := fs.Open(path)
 	if err != nil {
-		return "", 0, fmt.Errorf("failed to read file: %w", err)
+		return AddonMetaDataType{Sum: "", Size: 0, Error: fmt.Errorf("failed to open file: %w", err)}
 	}
 	defer readData.Close()
 
 	content, err := io.ReadAll(readData)
 	if err != nil {
-		return "", 0, fmt.Errorf("failed to read file: %w", err)
+		// return "", 0, fmt.Errorf("failed to read file: %w", err)
+		return AddonMetaDataType{Sum: "", Size: 0, Error: fmt.Errorf("failed to read file: %w", err)}
 	}
 	sum := fmt.Sprintf("%x", sha256.Sum256(content))
 
 	size := len(content)
-	return sum, size, nil
+	// return sum, size, nil
+	return AddonMetaDataType{Sum: sum, Size: size, Error: nil}
 }

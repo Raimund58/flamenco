@@ -91,7 +91,9 @@ func ListingAPI(e echo.Context) error {
 	userProtocol := strings.Split(e.Request().Proto, "/")[0]
 	userIp := strings.ToLower(userProtocol) + "://" + userHost
 
-	sum, size, err := web.FlamencoAddonMetaData()
+	// FlamencoAddonMetaData returns the SHA256 sum and size of the Flamenco add-on ZIP file.
+	metaData := web.AddonMetaData
+	sum, size, err := metaData.Sum, metaData.Size, metaData.Error
 
 	if err != nil {
 		return e.JSON(http.StatusInternalServerError, "There is something wrong here")
