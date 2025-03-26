@@ -17,9 +17,9 @@ import (
 )
 
 type CommandExecutor struct {
-	cli         CommandLineRunner
-	listener    CommandListener
-	timeService TimeService
+	cli                     CommandLineRunner
+	listener                CommandListener
+	timeService             TimeService
 	lastBlenderCrashLogPath string
 	// registry maps a command name to a function that runs that command.
 	registry map[string]commandCallable
