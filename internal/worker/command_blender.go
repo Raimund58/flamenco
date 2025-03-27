@@ -73,15 +73,15 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 			Msg("command exited abnormally")
 
 		// Read crash log if a path was detected and send crah log  content to listening service
-		if ce.lastBlenderCrashLogPath != "" {
+		if ce.lastblendercrashlogpath != "" {
 			logger.Debug().
-				Str("crashLogPath", ce.lastBlenderCrashLogPath).
+				Str("crashLogPath", ce.lastblendercrashlogpath).
 				Msg("Attempting to read Blender crash log")
 
-			crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
+			crashLogContent, readErr := os.ReadFile(ce.lastblendercrashlogpath)
 			if readErr == nil {
 				logger.Error().
-					Str("crashLogPath", ce.lastBlenderCrashLogPath).
+					Str("crashLogPath", ce.lastblendercrashlogpath).
 					Int("crashLogSize", len(crashLogContent)).
 					Msg("Blender crash log captured")
 
@@ -91,7 +91,7 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 			} else {
 				logger.Error().
 					Err(readErr).
-					Str("crashLogPath", ce.lastBlenderCrashLogPath).
+					Str("crashLogPath", ce.lastblendercrashlogpath).
 					Msg("Failed to read Blender crash log")
 			}
 		}
@@ -214,7 +214,7 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 			Str("crashLogPath", crashLogPath).
 			Msg("Blender crash log line detected")
 
-		ce.lastBlenderCrashLogPath = crashLogPath
+		ce.lastblendercrashlogpath = crashLogPath
 
 	}
 
