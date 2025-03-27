@@ -21,7 +21,7 @@ import (
 
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
-	crashLogRegex   = regexp.MustCompile(`Writing:\s*"?(.+\.crash\.txt)"?`)
+	regexpCrashLog  = regexp.MustCompile(`Writing:\s*"?(.+\.crash\.txt)"?`)
 )
 
 type BlenderParameters struct {
@@ -195,7 +195,7 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 	// TODO: check for "Warning: Unable to open" and other indicators of missing
 	// files. Flamenco v2 updated the task.Activity field for such situations.
 	match := regexpFileSaved.FindStringSubmatch(line)
-	crashmatch := crashLogRegex.FindStringSubmatch(line)
+	crashmatch := regexpCrashLog.FindStringSubmatch(line)
 	if len(match) >= 2 {
 		filename := match[1]
 
