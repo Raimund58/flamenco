@@ -159,12 +159,12 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 
-			ce.lastblendercrashlogpath = ""
+			ce.lastBlenderCrashLogPath = ""
 
 			ce.processLineBlender(ctx, logger, taskID, tt.line)
 
-			if ce.lastblendercrashlogpath != tt.expected {
-				t.Errorf("expected %q, got %q", tt.expected, ce.lastblendercrashlogpath)
+			if ce.lastBlenderCrashLogPath != tt.expected {
+				t.Errorf("expected %q, got %q", tt.expected, ce.lastBlenderCrashLogPath)
 			}
 		})
 	}

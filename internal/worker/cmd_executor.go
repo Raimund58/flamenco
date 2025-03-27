@@ -17,12 +17,15 @@ import (
 )
 
 type CommandExecutor struct {
-	cli                     CommandLineRunner
-	listener                CommandListener
-	timeService             TimeService
-	lastblendercrashlogpath string
+	cli         CommandLineRunner
+	listener    CommandListener
+	timeService TimeService
+
 	// registry maps a command name to a function that runs that command.
 	registry map[string]commandCallable
+
+	// stores the path of the last recorded Blender crash log.
+	lastBlenderCrashLogPath string
 }
 
 var _ CommandRunner = (*CommandExecutor)(nil)
