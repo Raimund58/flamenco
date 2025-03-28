@@ -216,7 +216,7 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 	// Handles Blender crash log detection. When Blender crashes with a non-zero exit code,
 	// it typically outputs a line containing the path to its crash log file, for example Writing: /path/to/blender.crash.txt
 	//  1. Detect these crash log path declarations in Blender's output
-	//  2. Extract the absolute path to the crash log file /path/to/blender.crash.txt
+	//  2. Extract the absolute path to the crash log file -> /path/to/blender.crash.txt
 	//  3. Store it in ce.lastBlenderCrashLogPath for reading and processing ,check  handleBlenderCrashLog function
 		if crashlogmatch := regexpCrashLog.FindStringSubmatch(line); len(crashlogmatch) >= 2 {
 		crashLogPath := crashlogmatch[1]
