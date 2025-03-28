@@ -91,7 +91,7 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 
 	crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
 	if readErr != nil {
-		logger.Info().			
+		logger.Info().
 			Str("crashLogPath", ce.lastBlenderCrashLogPath).
 			Msg("Failed to read Blender crash log")
 		return
@@ -202,28 +202,26 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolog.Logger, taskID string, line string) {
 	// TODO: check for "Warning: Unable to open" and other indicators of missing
 	// files. Flamenco v2 updated the task.Activity field for such situations.
-	match := regexpFileSaved.FindStringSubmatch(line)
-	crashmatch := regexpCrashLog.FindStringSubmatch(line)
-	if len(match) >= 2 {
-		filename := match[1]
+	if filesavematch := regexpFileSaved.FindStringSubmatch(line); len(filesavematch) >= 2 {
+		outputFilePath := filesavematch[1]
 
-		logger = logger.With().Str("outputFile", filename).Logger()
+		logger = logger.With().Str("outputFile", outputFilePath).Logger()
 		logger.Info().Msg("output produced")
 
-		err := ce.listener.OutputProduced(ctx, taskID, filename)
-		if err != nil {
+		if err := ce.listener.OutputProduced(ctx, taskID, outputFilePath); err != nil {
 			logger.Warn().Err(err).Msg("error submitting produced output to listener")
 		}
 	}
-	if len(crashmatch) >= 2 {
-		crashLogPath := crashmatch[1]
-		logger.Warn().
+
+	if crashlogmatch := regexpCrashLog.FindStringSubmatch(line); len(crashlogmatch) >= 2 {
+		crashLogPath := crashlogmatch[1]
+
+		logger.Debug().
 			Str("detectedLine", line).
 			Str("crashLogPath", crashLogPath).
 			Msg("Blender crash log line detected")
 
 		ce.lastBlenderCrashLogPath = crashLogPath
-
 	}
 
 }
