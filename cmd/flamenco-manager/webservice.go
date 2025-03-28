@@ -136,14 +136,20 @@ func buildWebService(
 		return c.Redirect(http.StatusTemporaryRedirect, "/app/")
 	})
 
+	// Serve the Flamenco extensions API.
+	extensionsPath := "/extensions/api/v1"
+
 	// Serve the Blender add-on. It's contained in the static files of the webapp.
-	servingPath := web.AddonPath() // This is the path/route from which addon can be downloaded
-	e.GET(servingPath, echo.WrapHandler(webAppHandler))
+	addonPath := web.AddonPath() // This is the path/route from which addon can be downloaded
+	e.GET(addonPath, echo.WrapHandler(webAppHandler))
+	e.GET(extensionsPath+addonPath, func(e echo.Context) error {
+		return e.Redirect(http.StatusPermanentRedirect, addonPath)
+	})
 	e.GET("/flamenco3-addon.zip", func(c echo.Context) error {
-		return c.Redirect(http.StatusPermanentRedirect, servingPath)
+		return c.Redirect(http.StatusPermanentRedirect, addonPath)
 	})
 
-	e.GET("/extensions/api/v1", extensions.ListingAPI)
+	e.GET(extensionsPath, extensions.ListingAPI)
 
 	// The favicons are also in the static files of the webapp.
 	e.GET("/favicon.png", echo.WrapHandler(webAppHandler))

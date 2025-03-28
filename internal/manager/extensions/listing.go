@@ -26,7 +26,7 @@ type ListingEntry struct {
 	Version           string   `json:"version"`
 	Tagline           string   `json:"tagline"`
 	ArchiveHash       string   `json:"archive_hash"`
-	ArchiveSize       int      `json:"archive_size"`
+	ArchiveSize       int64      `json:"archive_size"`
 	ArchiveURL        string   `json:"archive_url"`
 	Type              string   `json:"type"`
 	BlenderVersionMin string   `json:"blender_version_min"`
@@ -82,22 +82,14 @@ func addonVersion() string {
 
 // ListingAPI acts as the listing of an extensions repository, only serving the self-hosted Flamenco add-on.
 func ListingAPI(e echo.Context) error {
-
-	// AddonPath returns the path to the Flamenco add-on ZIP file.
-	servingPath := web.AddonPath()
-
-	// instead of IP, we use the host and protocol from the request
-	userHost := e.Request().Host
-	userProtocol := strings.Split(e.Request().Proto, "/")[0]
-	userIp := strings.ToLower(userProtocol) + "://" + userHost
-
+	
 	// FlamencoAddonMetaData returns the SHA256 sum and size of the Flamenco add-on ZIP file.
-	metaData := web.AddonMetaData
-	sum, size, err := metaData.Sum, metaData.Size, metaData.Error
-
+	metaData, err := web.ServeAddonMetaData()
 	if err != nil {
 		return e.JSON(http.StatusInternalServerError, "There is something wrong here")
 	}
+
+	sum, size := metaData.Sum, metaData.Size
 
 	flamencoAddon := ListingEntry{
 		ID:                "flamenco",
@@ -107,7 +99,7 @@ func ListingAPI(e echo.Context) error {
 		Tagline:           fmt.Sprintf("%s client for Blender", appinfo.ApplicationName),
 		ArchiveHash:       fmt.Sprintf("sha256:%s", sum),
 		ArchiveSize:       size,
-		ArchiveURL:        fmt.Sprintf("%s%s", userIp, servingPath),
+		ArchiveURL:         web.AddonPath(),
 		Type:              "add-on",
 		BlenderVersionMin: "4.2.0", // TODO: get from some other place, for example the add-on's own files.
 		Website:           website.MainURL,

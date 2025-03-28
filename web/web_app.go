@@ -81,43 +81,50 @@ func WrapFS(fs fs.FS, fallback string) *FSWrapper {
 	return &FSWrapper{fs: fs, fallback: fallback}
 }
 
+// This is the path to the Flamenco add-on ZIP file. It is used by the
+// Flamenco add-on listing API and the Flamenco add-on download API.
 func AddonPath() string {
 	return "/flamenco-addon.zip"
 }
 
-type AddonMetaDataType struct {
-	Sum   string `json:"sum"`
-	Size  int    `json:"size"`
-	Error error  `json:"error"`
+// AddonMetaData represents metadata information about an addon.
+// It includes the checksum (Sum) of the addon and its size in int.
+type AddonMetaData struct {
+	Sum  string
+	Size int64
 }
 
-var AddonMetaData AddonMetaDataType = FlamencoAddonMetaData()
+// addonMetaData is the metadata of the Flamenco add-on ZIP file which is created during the build process.
+// errVal is the error value returned by FlamencoAddonMetaData.
+// This is used to avoid calling FlamencoAddonMetaData multiple times, which would be inefficient.
+var addonMetaData, errVal = FlamencoAddonMetaData()
+
+// ServeAddonMetaData returns the metadata of the Flamenco add-on ZIP file which is created during the build process.
+// It includes the SHA256 checksum and the size of the file in bytes.
+func ServeAddonMetaData() (AddonMetaData, error) {
+	return addonMetaData, errVal
+}
 
 // FlamencoAddonMetaData returns the SHA256 sum and size of the Flamenco add-on ZIP file.
-func FlamencoAddonMetaData() AddonMetaDataType {
+func FlamencoAddonMetaData() (AddonMetaData, error) {
 
-	fmt.Println("This is calling from web/web_app.go")
 	path := strings.Split(AddonPath(), "/")[1]
 	fs, err := fs.Sub(webStaticFS, "static")
-
 	if err != nil {
-		return AddonMetaDataType{Sum: "", Size: 0, Error: fmt.Errorf("unable to wrap embedded filesystem: %w", err)}
+		return AddonMetaData{}, fmt.Errorf("unable to wrap embedded filesystem: %w", err)
 	}
 
 	readData, err := fs.Open(path)
 	if err != nil {
-		return AddonMetaDataType{Sum: "", Size: 0, Error: fmt.Errorf("failed to open file: %w", err)}
+		return AddonMetaData{}, fmt.Errorf("failed to open file: %w", err)
 	}
 	defer readData.Close()
 
-	content, err := io.ReadAll(readData)
+	h := sha256.New()
+	size, err := io.Copy(h, readData)
 	if err != nil {
-		// return "", 0, fmt.Errorf("failed to read file: %w", err)
-		return AddonMetaDataType{Sum: "", Size: 0, Error: fmt.Errorf("failed to read file: %w", err)}
+		return AddonMetaData{}, fmt.Errorf("failed to copy file: %w", err)
 	}
-	sum := fmt.Sprintf("%x", sha256.Sum256(content))
-
-	size := len(content)
-	// return sum, size, nil
-	return AddonMetaDataType{Sum: sum, Size: size, Error: nil}
+	sum := fmt.Sprintf("%x", h.Sum(nil))
+	return AddonMetaData{Sum: sum, Size: size}, nil
 }

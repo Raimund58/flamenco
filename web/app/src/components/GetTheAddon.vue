@@ -11,12 +11,18 @@
           api()
         }}</span>
       </p>
+      <p>Use the URL below after drag and dropping the addon</p>
+      <p>
+        <span class="click-to-copy" title="Click to copy this URL" @click="copyElementText">{{
+          ext()
+        }}</span>
+      </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { api, backendURL } from '@/urls';
+import { api, ext, backendURL } from '@/urls';
 import { copyElementText } from '@/clipboard.js';
 </script>
 
