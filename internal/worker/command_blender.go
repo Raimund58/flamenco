@@ -72,36 +72,44 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 			Int("exitCode", execCmd.ProcessState.ExitCode()).
 			Msg("command exited abnormally")
 
-		// Read crash log if a path was detected and send crah log  content to listening service
-		if ce.lastBlenderCrashLogPath != "" {
-			logger.Debug().
-				Str("crashLogPath", ce.lastBlenderCrashLogPath).
-				Msg("Attempting to read Blender crash log")
-
-			crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
-			if readErr == nil {
-				logger.Error().
-					Str("crashLogPath", ce.lastBlenderCrashLogPath).
-					Int("crashLogSize", len(crashLogContent)).
-					Msg("Blender crash log captured")
-
-				if err := ce.listener.LogProduced(ctx, taskID, string(crashLogContent)); err != nil {
-					logger.Warn().Err(err).Msg("error submitting crash log to listener")
-				}
-			} else {
-				logger.Error().
-					Err(readErr).
-					Str("crashLogPath", ce.lastBlenderCrashLogPath).
-					Msg("Failed to read Blender crash log")
-			}
-		}
-
+		ce.handleBlenderCrashLog(ctx, logger, taskID)
 		return subprocessErr
 	}
 
 	return nil
 }
 
+// reads and submits the crash log to the listener if a crash log path was detected.
+func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zerolog.Logger, taskID string) {
+	if ce.lastBlenderCrashLogPath == "" {
+		return
+	}
+
+	logger.Debug().
+		Str("crashLogPath", ce.lastBlenderCrashLogPath).
+		Msg("Attempting to read Blender crash log")
+
+	crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
+	if readErr != nil {
+		logger.Info().			
+			Str("crashLogPath", ce.lastBlenderCrashLogPath).
+			Msg("Failed to read Blender crash log")
+		return
+	}
+
+	formattedCrashLog := "============== BLENDER CRASH LOG START ==============\n" +
+		string(crashLogContent) + "\n" +
+		"=============== BLENDER CRASH LOG END ==============="
+
+	logger.Error().
+		Str("crashLogPath", ce.lastBlenderCrashLogPath).
+		Int("crashLogSize", len(crashLogContent)).
+		Msg("Blender crash log captured")
+
+	if err := ce.listener.LogProduced(ctx, taskID, formattedCrashLog); err != nil {
+		logger.Warn().Err(err).Msg("error submitting crash log to listener")
+	}
+}
 func (ce *CommandExecutor) cmdBlenderRenderCommand(
 	ctx context.Context,
 	logger zerolog.Logger,
