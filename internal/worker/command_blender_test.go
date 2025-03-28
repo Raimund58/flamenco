@@ -154,6 +154,31 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 			line:     "Normal blender output",
 			expected: "",
 		},
+		{
+			name:     "linux absolute path",
+			line:     "Writing: /home/user/blender/blender.crash.txt",
+			expected: "/home/user/blender/blender.crash.txt",
+		},
+		{
+			name:     "linux path with spaces",
+			line:     `Writing: "/home/user/Blender Projects/blender.crash.txt"`,
+			expected: "/home/user/Blender Projects/blender.crash.txt",
+		},
+		{
+			name:     "path with non-ASCII characters",
+			line:     `Writing: "/home/एक्सप्लोर करा/एक्सप्लोर.crash.txt"`,
+			expected: "/home/एक्सप्लोर करा/एक्सप्लोर.crash.txt",
+		},
+		{
+			name:     "relative linux path",
+			line:     "Writing: ./blender/blender.crash.txt",
+			expected: "./blender/blender.crash.txt",
+		},
+		{
+			name:     "home directory path",
+			line:     "Writing: ~/blender/blender.crash.txt",
+			expected: "~/blender/blender.crash.txt",
+		},
 	}
 
 	for _, tt := range tests {

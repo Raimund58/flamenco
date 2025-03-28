@@ -21,7 +21,7 @@ import (
 
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
-	regexpCrashLog  = regexp.MustCompile(`Writing:\s*"?(.+\.crash\.txt)"?`)
+	regexpCrashLog  = regexp.MustCompile(`Writing:\s*"?([^"]+\.crash\.txt)"?`)
 )
 
 type BlenderParameters struct {
@@ -218,7 +218,7 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 	//  1. Detect these crash log path declarations in Blender's output
 	//  2. Extract the absolute path to the crash log file -> /path/to/blender.crash.txt
 	//  3. Store it in ce.lastBlenderCrashLogPath for reading and processing ,check  handleBlenderCrashLog function
-		if crashlogmatch := regexpCrashLog.FindStringSubmatch(line); len(crashlogmatch) >= 2 {
+	if crashlogmatch := regexpCrashLog.FindStringSubmatch(line); len(crashlogmatch) >= 2 {
 		crashLogPath := crashlogmatch[1]
 
 		logger.Debug().
