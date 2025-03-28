@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "flamenco"
-version = "3.7.0-beta1+265c4dad"
+version = "3.7.0-beta1+94a08bdd"
 name = "Flamenco 3.7-beta1"
 tagline = "Flamenco client for Blender"
 maintainer = "Flamenco Team"
