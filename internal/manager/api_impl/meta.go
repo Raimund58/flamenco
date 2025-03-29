@@ -327,6 +327,27 @@ func (f *Flamenco) SaveSetupAssistantConfig(e echo.Context) error {
 	return e.NoContent(http.StatusNoContent)
 }
 
+func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
+	logger := requestLogger(e)
+	logger.Info().Msg("Configuration update requested")
+
+	var newConf config.Conf
+	if err := e.Bind(&newConf); err != nil {
+		logger.Error().Err(err).Msg("invalid configuration received")
+		return sendAPIError(e, http.StatusBadRequest, "invalid format: %v", err)
+	}
+
+	*f.config.Get() = newConf
+
+	if err := f.config.Save(); err != nil {
+		logger.Error().Err(err).Msg("error saving configuration")
+		return sendAPIError(e, http.StatusInternalServerError, "error saving configuration: %v", err)
+	}
+
+	logger.Info().Msg("configuration updated successfully")
+	return e.NoContent(http.StatusNoContent)
+}
+
 func (f *Flamenco) GetFarmStatus(e echo.Context) error {
 	return e.JSON(http.StatusOK, f.farmstatus.Report())
 }
