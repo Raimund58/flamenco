@@ -478,4 +478,49 @@ export default class MetaApi {
     }
 
 
+    /**
+     * Update the configuration of Flamenco Manager
+     * @param {Object.<String, {String: Object}>} requestBody New configuration to apply
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+     */
+    updateConfigurationFileWithHttpInfo(requestBody) {
+      let postBody = requestBody;
+      // verify the required parameter 'requestBody' is set
+      if (requestBody === undefined || requestBody === null) {
+        throw new Error("Missing the required parameter 'requestBody' when calling updateConfigurationFile");
+      }
+
+      let pathParams = {
+      };
+      let queryParams = {
+      };
+      let headerParams = {
+      };
+      let formParams = {
+      };
+
+      let authNames = [];
+      let contentTypes = ['application/json'];
+      let accepts = ['application/json'];
+      let returnType = null;
+      return this.apiClient.callApi(
+        '/api/v3/configuration/file', 'PUT',
+        pathParams, queryParams, headerParams, formParams, postBody,
+        authNames, contentTypes, accepts, returnType, null
+      );
+    }
+
+    /**
+     * Update the configuration of Flamenco Manager
+     * @param {Object.<String, {String: Object}>} requestBody New configuration to apply
+     * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+     */
+    updateConfigurationFile(requestBody) {
+      return this.updateConfigurationFileWithHttpInfo(requestBody)
+        .then(function(response_and_data) {
+          return response_and_data.data;
+        });
+    }
+
+
 }
