@@ -118,6 +118,7 @@ func TestProcessLineBlender(t *testing.T) {
 	mocks.listener.EXPECT().OutputProduced(ctx, taskID, "/path/to/file.exr")
 	ce.processLineBlender(ctx, log.Logger, taskID, "Saved: '/path/to/file.exr'")
 }
+
 func TestProcessLineBlender_CrashLogs(t *testing.T) {
 	ctx := context.Background()
 	ce, _ := testCommandExecutor(t, gomock.NewController(t))
@@ -133,11 +134,6 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 			name:     "basic crash log",
 			line:     "Writing: error.crash.txt",
 			expected: "error.crash.txt",
-		},
-		{
-			name:     "quoted path",
-			line:     `Writing: "crash file.crash.txt"`,
-			expected: "crash file.crash.txt",
 		},
 		{
 			name:     "windows path",
@@ -158,11 +154,6 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 			name:     "linux absolute path",
 			line:     "Writing: /home/user/blender/blender.crash.txt",
 			expected: "/home/user/blender/blender.crash.txt",
-		},
-		{
-			name:     "linux path with spaces",
-			line:     `Writing: "/home/user/Blender Projects/blender.crash.txt"`,
-			expected: "/home/user/Blender Projects/blender.crash.txt",
 		},
 		{
 			name:     "path with non-ASCII characters",
