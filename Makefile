@@ -4,9 +4,9 @@ PKG := projects.blender.org/studio/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
 # variable below and run `make update-version`.
-VERSION := 3.7-alpha1
+VERSION := 3.7-beta1
 # "alpha", "beta", or "release".
-RELEASE_CYCLE := alpha
+RELEASE_CYCLE := beta
 
 # _GIT_DESCRIPTION_OR_TAG is either something like '16-123abc' (when we're 16
 # commits since the last tag) or it's something like `v3.0-beta2` (when exactly
@@ -153,6 +153,12 @@ devserver-website:
 
 devserver-webapp: buildtool
 	"${BUILDTOOL_PATH}" devServerWebapp
+
+format: buildtool
+	"${BUILDTOOL_PATH}" format
+
+format-check: buildtool
+	"${BUILDTOOL_PATH}" formatCheck
 
 deploy-website:
 	$(MAKE) -s check-environment
@@ -306,4 +312,4 @@ publish-release-packages:
 		${RELEASE_PACKAGE_LINUX} ${RELEASE_PACKAGE_DARWIN} ${RELEASE_PACKAGE_DARWIN_ARM64} ${RELEASE_PACKAGE_WINDOWS} ${RELEASE_PACKAGE_SHAFILE} \
 		${WEBSERVER_SSH}:${WEBSERVER_ROOT}/downloads/
 
-.PHONY: application version flamenco-manager flamenco-worker webapp webapp-static generate generate-go generate-py with-deps swagger-ui list-embedded test clean flamenco-manager-without-webapp
+.PHONY: application version flamenco-manager flamenco-worker webapp webapp-static generate generate-go generate-py with-deps swagger-ui list-embedded test clean flamenco-manager-without-webapp format format-check
