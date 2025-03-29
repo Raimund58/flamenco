@@ -141,6 +141,33 @@ paths:
             application/yaml:
               schema:
                 type: string
+    put:
+      summary: Update the configuration of Flamenco Manager
+      operationId: updateConfigurationFile
+      tags: [meta]
+      requestBody:
+        description: New configuration to apply
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "204":
+          description: Configuration updated successfully
+        "400":
+          description: Invalid configuration format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /api/v3/configuration/variables/{audience}/{platform}:
     summary: Endpoint for getting the variables from Flamenco Manager's configuration.
