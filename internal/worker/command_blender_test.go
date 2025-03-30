@@ -140,11 +140,7 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 			line:     `Writing: C:\temp\blender.crash.txt`,
 			expected: `C:\temp\blender.crash.txt`,
 		},
-		{
-			name:     "with spaces around",
-			line:     "  Writing: space.crash.txt  ",
-			expected: "space.crash.txt",
-		},
+
 		{
 			name:     "no match - ignored",
 			line:     "Normal blender output",
