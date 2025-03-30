@@ -91,8 +91,8 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 
 	crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
 	if readErr != nil {
-		logger.Info().
-			Str("crashLogPath", ce.lastBlenderCrashLogPath).
+		logger.Error().
+			Err(readErr).
 			Msg("Failed to read Blender crash log")
 		return
 	}
@@ -101,10 +101,7 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 		string(crashLogContent) + "\n" +
 		"=============== BLENDER CRASH LOG END ==============="
 
-	logger.Error().
-		Str("crashLogPath", ce.lastBlenderCrashLogPath).
-		Int("crashLogSize", len(crashLogContent)).
-		Msg("Blender crash log captured")
+	
 
 	if err := ce.listener.LogProduced(ctx, taskID, formattedCrashLog); err != nil {
 		logger.Warn().Err(err).Msg("error submitting crash log to listener")
@@ -202,8 +199,8 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolog.Logger, taskID string, line string) {
 	// TODO: check for "Warning: Unable to open" and other indicators of missing
 	// files. Flamenco v2 updated the task.Activity field for such situations.
-	if filesavematch := regexpFileSaved.FindStringSubmatch(line); len(filesavematch) >= 2 {
-		outputFilePath := filesavematch[1]
+	if matchPath := regexpFileSaved.FindStringSubmatch(line); len(matchPath) >= 2 {
+		outputFilePath := matchPath[1]
 
 		logger = logger.With().Str("outputFile", outputFilePath).Logger()
 		logger.Info().Msg("output produced")
@@ -218,8 +215,8 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 	//  1. Detect these crash log path declarations in Blender's output
 	//  2. Extract the absolute path to the crash log file -> /path/to/blender.crash.txt
 	//  3. Store it in ce.lastBlenderCrashLogPath for reading and processing ,check  handleBlenderCrashLog function
-	if crashlogmatch := regexpCrashLog.FindStringSubmatch(line); len(crashlogmatch) >= 2 {
-		crashLogPath := crashlogmatch[1]
+	if matchPath := regexpCrashLog.FindStringSubmatch(line); len(matchPath) >= 2 {
+		crashLogPath := matchPath[1]
 
 		logger.Debug().
 			Str("detectedLine", line).

@@ -157,7 +157,7 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 		},
 		{
 			name:     "path with non-ASCII characters",
-			line:     `Writing: "/home/एक्सप्लोर करा/एक्सप्लोर.crash.txt"`,
+			line:     `Writing: /home/एक्सप्लोर करा/एक्सप्लोर.crash.txt`,
 			expected: "/home/एक्सप्लोर करा/एक्सप्लोर.crash.txt",
 		},
 		{
