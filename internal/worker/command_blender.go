@@ -21,7 +21,7 @@ import (
 
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
-	regexpCrashLog  = regexp.MustCompile(`Writing:\s*"?(.+\.crash\.txt)"?`)
+	regexpCrashLog  = regexp.MustCompile(`Writing:\s*(.+?\.crash\.txt)`)
 )
 
 type BlenderParameters struct {
@@ -89,19 +89,15 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 		Str("crashLogPath", ce.lastBlenderCrashLogPath).
 		Msg("Attempting to read Blender crash log")
 
-	crashLogContent, readErr := os.ReadFile(ce.lastBlenderCrashLogPath)
-	if readErr != nil {
-		logger.Error().
-			Err(readErr).
-			Msg("Failed to read Blender crash log")
+	crashLogContent, err := os.ReadFile(ce.lastBlenderCrashLogPath)
+	if err != nil {
+		logger.Error().AnErr("cause", err).Msg("Failed to read Blender crash log")
 		return
 	}
 
 	formattedCrashLog := "============== BLENDER CRASH LOG START ==============\n" +
 		string(crashLogContent) + "\n" +
 		"=============== BLENDER CRASH LOG END ==============="
-
-	
 
 	if err := ce.listener.LogProduced(ctx, taskID, formattedCrashLog); err != nil {
 		logger.Warn().Err(err).Msg("error submitting crash log to listener")
