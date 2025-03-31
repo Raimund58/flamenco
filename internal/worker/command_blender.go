@@ -21,7 +21,7 @@ import (
 
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
-	regexpCrashLog  = regexp.MustCompile(`Writing:\s*(.+?\.crash\.txt)`)
+	regexpCrashLog  = regexp.MustCompile(`Writing:\s*(.+\.crash\.txt)`)
 )
 
 type BlenderParameters struct {

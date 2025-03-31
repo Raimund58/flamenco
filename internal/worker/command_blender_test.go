@@ -151,7 +151,11 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 			line:     "Writing: /home/user/blender/blender.crash.txt",
 			expected: "/home/user/blender/blender.crash.txt",
 		},
-
+		{
+			name:     "double .crash.txt",
+			line:     `Writing: somehow.crash.txt.blend.crash.txt`,
+			expected: `somehow.crash.txt.blend.crash.txt`,
+		},
 		{
 			name:     "linux double quoted path file",
 			line:     `Writing: "blender".crash.txt`,
