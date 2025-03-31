@@ -100,7 +100,7 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 		"=============== BLENDER CRASH LOG END ==============="
 
 	if err := ce.listener.LogProduced(ctx, taskID, formattedCrashLog); err != nil {
-		logger.Warn().Err(err).Msg("error submitting crash log to listener")
+		logger.Warn().AnErr("cause",err).Msg("error submitting crash log to listener")
 	}
 }
 func (ce *CommandExecutor) cmdBlenderRenderCommand(
@@ -202,7 +202,7 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 		logger.Info().Msg("output produced")
 
 		if err := ce.listener.OutputProduced(ctx, taskID, outputFilePath); err != nil {
-			logger.Warn().Err(err).Msg("error submitting produced output to listener")
+			logger.Warn().AnErr("cause",err).Msg("error submitting produced output to listener")
 		}
 	}
 
