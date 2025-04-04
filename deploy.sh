@@ -19,6 +19,12 @@ function prompt() {
 prompt "Building Flamenco"
 make
 
+# Check that the required binaries were built
+if [ ! -f "flamenco-manager" ]; then
+  echo "❌ flamenco-manager binary missing. Build may have failed."
+  exit 1
+fi
+
 prompt "Deploying Manager"
 ssh -o ClearAllForwardings=yes flamenco.farm.blender -t sudo systemctl stop flamenco3-manager
 ssh -o ClearAllForwardings=yes flamenco.farm.blender -t cp /home/flamenco3/flamenco-manager.sqlite /home/flamenco3/flamenco-manager.sqlite-bak-$TIMESTAMP
