@@ -54,4 +54,4 @@ func searchDefaultPaths() string {
 	}
 
 	return defaultPath
-} 
+}
