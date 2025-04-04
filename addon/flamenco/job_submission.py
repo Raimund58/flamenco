@@ -43,6 +43,13 @@ def job_for_scene(scene: bpy.types.Scene) -> Optional[_SubmittedJob]:
     settings = propgroup.as_jobsettings()
     metadata = JobMetadata()
 
+    if getattr(scene, "flamenco_metadata_task", False):
+        metadata["flamenco_metadata_task"] = "true"
+    if getattr(scene, "flamenco_metadata_job", False):
+        metadata["flamenco_metadata_job"] = "true"
+    if getattr(scene, "flamenco_metadata_worker", False):
+        metadata["flamenco_metadata_worker"] = "true"
+
     priority = getattr(scene, "flamenco_job_priority", 50)
 
     submit_as_paused = getattr(scene, "flamenco_job_submit_as_paused", False)

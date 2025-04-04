@@ -162,6 +162,25 @@ def register() -> None:
         default=False,
     )
 
+    bpy.types.Scene.flamenco_metadata_worker = bpy.props.BoolProperty(
+        name="Add worker metadata",
+        description="Includes worker id and name in metadata",
+        default=False,
+    )
+    
+    bpy.types.Scene.flamenco_metadata_job = bpy.props.BoolProperty(
+        name="Add job metadata",
+        description="Includes job id and name in metadata",
+        default=False,
+    )
+
+    bpy.types.Scene.flamenco_metadata_task = bpy.props.BoolProperty(
+        name="Add job metadata",
+        description="Includes job id and name in metadata",
+        default=False,
+    )
+
+
     preferences.register()
     worker_tags.register()
     operators.register()

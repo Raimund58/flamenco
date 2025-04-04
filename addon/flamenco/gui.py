@@ -45,7 +45,14 @@ class FLAMENCO_PT_job_submission(bpy.types.Panel):
         col.prop(
             context.scene, "flamenco_job_submit_as_paused", text="Submit as Paused"
         )
-
+        
+        #metadata
+        col = layout.column(align=True)
+        col.label(text="Metadata")
+        col.prop(context.scene, "flamenco_metadata_worker", text="Worker")
+        col.prop(context.scene, "flamenco_metadata_job", text="Job")
+        col.prop(context.scene, "flamenco_metadata_task", text="Task")
+        
         # Refreshables:
         col = layout.column(align=True)
         col.operator(
