@@ -16,7 +16,15 @@ const (
 )
 
 // fileAssociation isn't implemented on non-Windows platforms.
+
+// TODO: impove fileAssociation function.
 func fileAssociation() (string, error) {
+	// TODO: find a better way to get the blender file impl, such as
+	// the one in the windows.go file. For now,
+	// this is a TEMPORARY PATCH.
+	if path := searchDefaultPaths(); len(path) != 0 {
+		return path, nil
+	}
 	return "", ErrNotAvailable
 }
 
@@ -27,6 +35,10 @@ func searchDefaultPaths() string {
 
 	switch {
 	case os.IsNotExist(err):
+		log.Warn().
+			AnErr("cause", err).
+			Str("path", defaultPath).
+			Msg("default path does not exist, ignoring")
 		return ""
 	case err != nil:
 		log.Warn().
