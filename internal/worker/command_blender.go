@@ -155,11 +155,13 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")
 		return parameters, NewParameterInvalidError("args", cmd, "cannot convert to list of strings")
 	}
-	if parameters.metadata, ok = cmdParameter[string](cmd, "metadata"); !ok {
-		logger.Warn().Interface("command", cmd).Msg("invalid 'metadata' parameter")
-		return parameters, NewParameterInvalidError("metadata", cmd, "cannot convert to list of strings")
+	if metadata, ok := cmdParameter[string](cmd, "metadata"); ok {
+		parameters.metadata = metadata
+	} else {
+		// It's okay if metadata is missing; stamping is optional.
+		parameters.metadata = ""
 	}
-
+	
 	// Split the exeArgs string into separate parts, and prepend them to `argsBefore`.
 	exeArgs, err := shlex.Split(parameters.exeArgs)
 	if err != nil {
