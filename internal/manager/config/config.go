@@ -104,8 +104,6 @@ type Base struct {
 	TaskFailAfterSoftFailCount int `yaml:"task_fail_after_softfail_count"`
 
 	MQTT MQTTConfig `yaml:"mqtt"`
-	//Metadata field for manager have all the relevant data for the stamp manager could provide this data to the worker and worker could stamp it
-	Metadata MetadataConfig `yaml:"metadata"`
 }
 
 // GarbageCollect contains the config options for the GC.
@@ -178,20 +176,6 @@ type ResolvedVariable struct {
 	Value    string
 }
 
-// User have choice to include which metadata fields to include
-type MetadataConfig struct {
-	IncludeMetadata bool `yaml:"include_metadata"`
-
-	MetadataFields struct {
-		WorkerName  bool `yaml:"worker_name"`
-		WorkerUUID  bool `yaml:"worker_uuid"`
-		JobName     bool `yaml:"job_name"`
-		TaskName    bool `yaml:"task_name"`
-		TaskUUID    bool `yaml:"task_uuid"`
-		FlamencoVer bool `yaml:"flamenco_version"`
-	} `yaml:"metadata_fields"`
-}
-
 // getConf parses flamenco-manager.yaml and returns its contents as a Conf object.
 func getConf() (Conf, error) {
 	return loadConf(configFilename)
@@ -205,20 +189,8 @@ func DefaultConfig(override ...func(c *Conf)) Conf {
 	}
 	c.Meta.Version = latestConfigVersion
 	c.currentGOOS = VariablePlatform(runtime.GOOS)
-
 	c.processAfterLoading(override...)
 	return *c
-}
-
-func (mc *MetadataConfig) GetEnabledMetadataFields() map[string]bool {
-	return map[string]bool{
-		"worker-name":      mc.MetadataFields.WorkerName,
-		"worker-uuid":      mc.MetadataFields.WorkerUUID,
-		"job-name":         mc.MetadataFields.JobName,
-		"task-name":        mc.MetadataFields.TaskName,
-		"task-uuid":        mc.MetadataFields.TaskUUID,
-		"flamenco-version": mc.MetadataFields.FlamencoVer,
-	}
 }
 
 // loadConf parses the given file and returns its contents as a Conf object.
