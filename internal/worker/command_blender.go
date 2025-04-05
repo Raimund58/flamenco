@@ -8,6 +8,7 @@ import (
 	"context"
 	"os/exec"
 	"regexp"
+	"strings"
 	"sync"
 
 	"github.com/google/shlex"
@@ -100,12 +101,14 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 		}
 	}
 
-	// Add metadata stamping to Blender render output when metadata is provided.
 	if parameters.metadata != "" {
-		pythonExpr := "import bpy; scene = bpy.context.scene; scene.render.use_stamp_note = True; scene.render.stamp_note_text = 'metadata: " + parameters.metadata + "'; bpy.ops.render.render(animation=True, write_still=True)"
+		parameters.metadata = strings.ReplaceAll(parameters.metadata, `\`, `\\`) // Escape backslashes
+		parameters.metadata = strings.ReplaceAll(parameters.metadata, `"`, `\"`) // Escape double quotes
+		parameters.metadata = strings.ReplaceAll(parameters.metadata, "\n", " ") // Remove newlines (optional)
+		parameters.metadata = strings.ReplaceAll(parameters.metadata, "\r", "")
+		pythonExpr := "import bpy; scene=bpy.context.scene; scene.render.use_stamp=True; scene.render.stamp_note_text='" + parameters.metadata + "'"
 		parameters.args = append(parameters.args, "--python-expr", pythonExpr)
 	}
-
 	cliArgs := make([]string, 0)
 	cliArgs = append(cliArgs, parameters.argsBefore...)
 	if parameters.blendfile != "" {

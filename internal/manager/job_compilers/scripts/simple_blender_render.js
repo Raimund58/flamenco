@@ -61,14 +61,16 @@ function compileJob(job) {
     }
 
     const renderOutput = renderOutputPath(job);
-
+    const metadataTask = job.metadata;
+    const metadataJob = job.jobID + " " + job.name;
     // Make sure that when the job is investigated later, it shows the
     // actually-used render output:
     settings.render_output_path = renderOutput;
 
     const renderDir = path.dirname(renderOutput);
-    const renderTasks = authorRenderTasks(settings, renderDir, renderOutput);
-    const videoTask = authorCreateVideoTask(settings, renderDir);
+    const renderTasks = authorRenderTasks(settings, renderDir, renderOutput, metadataTask, metadataJob);
+    const videoTask = authorCreateVideoTask(settings, renderDir, metadataTask, metadataJob);
+
 
     for (const rt of renderTasks) {
         job.addTask(rt);
@@ -90,27 +92,40 @@ function renderOutputPath(job) {
     }
     return path.replace(/{([^}]+)}/g, (match, group0) => {
         switch (group0) {
-        case "timestamp":
-            return formatTimestampLocal(job.created);
-        default:
-            return match;
+            case "timestamp":
+                return formatTimestampLocal(job.created);
+            default:
+                return match;
         }
     });
 }
 
-function authorRenderTasks(settings, renderDir, renderOutput) {
+function authorRenderTasks(settings, renderDir, renderOutput, metadataTask, metadataJob) {
     print("authorRenderTasks(", renderDir, renderOutput, ")");
     let renderTasks = [];
     let chunks = frameChunker(settings.frames, settings.chunk_size);
-
     let baseArgs = [];
     if (settings.scene) {
-      baseArgs = baseArgs.concat(["--scene", settings.scene]);
+        baseArgs = baseArgs.concat(["--scene", settings.scene]);
+    }
+    let stampMetadata = "";
+    if (metadataTask) {
+        if (metadataTask.flamenco_metadata_job === 'true') {
+            stampMetadata += ` job:${metadataJob} `; //did not add placeholder becuase the value we need for job we could get from here
+        }
+        if (metadataTask.flamenco_metadata_task === 'true') {
+            stampMetadata += " task:{task_id} {task_name} ";  //placeholder will be replace when schedulling task
+        }
+        if (metadataTask.flamenco_metadata_worker === 'true') {
+            stampMetadata += " worker:{worker_id} {worker_name} "; //placeholder will be replace when schedulling task
+        }
+
+
     }
 
     for (let chunk of chunks) {
         const task = author.Task(`render-${chunk}`, "blender");
-        const command = author.Command("blender-render", {
+        const cmdParameter = {
             exe: "{blender}",
             exeArgs: "{blenderArgs}",
             argsBefore: [],
@@ -118,16 +133,25 @@ function authorRenderTasks(settings, renderDir, renderOutput) {
             args: baseArgs.concat([
                 "--render-output", path.join(renderDir, path.basename(renderOutput)),
                 "--render-format", settings.format,
-                "--render-frame", chunk.replaceAll("-", ".."), // Convert to Blender frame range notation.
+                "--render-frame", chunk.replaceAll("-", ".."),
             ])
-        });
+        };
+
+
+        if (stampMetadata) {
+            cmdParameter.metadata = stampMetadata;
+        }
+
+        const command = author.Command("blender-render", cmdParameter);
         task.addCommand(command);
         renderTasks.push(task);
     }
+
+
     return renderTasks;
 }
 
-function authorCreateVideoTask(settings, renderDir) {
+function authorCreateVideoTask(settings, renderDir, metadataTask, metadataJob) {
     const needsPreviews = ffmpegIncompatibleImageFormats.has(settings.format);
     if (needsPreviews && !settings.has_previews) {
         print("Not authoring video task, FFmpeg-incompatible render output")
@@ -146,13 +170,24 @@ function authorCreateVideoTask(settings, renderDir) {
         const lastFrame = chunks.slice(-1)[0];
         frames = `${firstFrame}-${lastFrame}`;
     }
-
+    let stampMetadata = "";
+    if (metadataTask) {
+        if (metadataTask.flamenco_metadata_job === 'true') {
+            stampMetadata += ` job:${metadataJob} `; //did not add placeholder becuase the value we need for job we could get from here
+        }
+        if (metadataTask.flamenco_metadata_task === 'true') {
+            stampMetadata += " task:{task_id} {task_name} ";  //placeholder will be replace when schedulling task
+        }
+        if (metadataTask.flamenco_metadata_worker === 'true') {
+            stampMetadata += " worker:{worker_id} {worker_name} "; //placeholder will be replace when schedulling task
+        }
+    }
     const stem = path.stem(settings.blendfile).replace('.flamenco', '');
     const outfile = path.join(renderDir, `${stem}-${frames}.mp4`);
     const outfileExt = needsPreviews ? ".jpg" : settings.image_file_extension;
 
     const task = author.Task('preview-video', 'ffmpeg');
-    const command = author.Command("frames-to-video", {
+    const cmdParameter = {
         exe: "ffmpeg",
         fps: settings.fps,
         inputGlob: path.join(renderDir, `*${outfileExt}`),
@@ -166,7 +201,11 @@ function authorCreateVideoTask(settings, renderDir) {
             "-r", settings.fps,
             "-y", // Be sure to always pass either "-n" or "-y".
         ],
-    });
+    }
+    if (stampMetadata) {
+        cmdParameter.metadata = stampMetadata;
+    }
+    const command = author.Command("frames-to-video", cmdParameter);
     task.addCommand(command);
 
     print(`Creating output video for ${settings.format}`);
