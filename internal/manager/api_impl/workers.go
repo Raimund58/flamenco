@@ -380,7 +380,7 @@ func (f *Flamenco) ScheduleTask(e echo.Context) error {
 			Msg("could not parse task commands JSON")
 		return sendAPIError(e, http.StatusInternalServerError, "internal error parsing task commands JSON: %v", err)
 	}
-
+// adding metadata to commands which supports metaddata stamping 
 	for i := range commands {
 		if commands[i].Name == "blender-render" ||  commands[i].Name =="frames-to-video" {
 			if metadata, exists := commands[i].Parameters["metadata"]; exists {
