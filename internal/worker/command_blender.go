@@ -8,7 +8,7 @@ import (
 	"context"
 	"os/exec"
 	"regexp"
-	"strings"
+	"strconv"
 	"sync"
 
 	"github.com/google/shlex"
@@ -101,14 +101,6 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 		}
 	}
 
-	if parameters.metadata != "" {
-		parameters.metadata = strings.ReplaceAll(parameters.metadata, `\`, `\\`) // Escape backslashes
-		parameters.metadata = strings.ReplaceAll(parameters.metadata, `"`, `\"`) // Escape double quotes
-		parameters.metadata = strings.ReplaceAll(parameters.metadata, "\n", " ") // Remove newlines (optional)
-		parameters.metadata = strings.ReplaceAll(parameters.metadata, "\r", "")
-		pythonExpr := "import bpy; scene=bpy.context.scene; scene.render.use_stamp=True; scene.render.stamp_note_text='" + parameters.metadata + "'"
-		parameters.args = append(parameters.args, "--python-expr", pythonExpr)
-	}
 	cliArgs := make([]string, 0)
 	cliArgs = append(cliArgs, parameters.argsBefore...)
 	if parameters.blendfile != "" {
@@ -116,6 +108,14 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 		// possible to pass a Python script that loads/constructs the blend file,
 		// instead of loading one explicitly here.
 		cliArgs = append(cliArgs, parameters.blendfile)
+	}
+
+	//The metadata parmater should be just after blendfile argument becuase if you add in the end blender would render the image and, metadata would not be added
+	if parameters.metadata != "" {
+		escapeMetadata := strconv.Quote(parameters.metadata)
+		//python-expr only accepts singly line expression  if multi-line expression used it would give indentation error when render
+		pythonExpr := "import bpy; scene = bpy.context.scene; scene.render.use_stamp=True;scene.render.use_stamp_note = True; scene.render.stamp_note_text += '" + escapeMetadata + "'; "
+		cliArgs = append(cliArgs, "--python-expr", pythonExpr)
 	}
 	cliArgs = append(cliArgs, parameters.args...)
 	execCmd := ce.cli.CommandContext(ctx, parameters.exe, cliArgs...)
