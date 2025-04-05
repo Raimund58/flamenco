@@ -27,7 +27,7 @@ type BlenderParameters struct {
 	argsBefore []string // Additional CLI arguments defined by the job compiler script, to go before the blend file name.
 	blendfile  string   // Path of the file to open.
 	args       []string // Additional CLI arguments defined by the job compiler script, to go after the blend file name.
-	metadata   string
+	metadata   string //contains stampable metadata such worker jobs task which include name and uuid
 }
 
 // cmdBlender executes the "blender-render" command.
