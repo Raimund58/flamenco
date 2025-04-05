@@ -8,7 +8,7 @@ import (
 	"context"
 	"os/exec"
 	"regexp"
-	"strconv"
+
 	"sync"
 
 	"github.com/google/shlex"
@@ -112,9 +112,10 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 
 	//The metadata parmater should be just after blendfile argument becuase if you add in the end blender would render the image and, metadata would not be added
 	if parameters.metadata != "" {
-		escapeMetadata := strconv.Quote(parameters.metadata)
+
 		//python-expr only accepts singly line expression  if multi-line expression used it would give indentation error when render
-		pythonExpr := "import bpy; scene = bpy.context.scene; scene.render.use_stamp=True;scene.render.use_stamp_note = True; scene.render.stamp_note_text += '" + escapeMetadata + "'; "
+		//Note: we're using triple **double** quotes (""") to avoid conflicts with single quotes inside metadata and escaped characters
+		pythonExpr := `import bpy; scene = bpy.context.scene; scene.render.use_stamp=True;scene.render.use_stamp_note = True; scene.render.stamp_note_text +="""` + parameters.metadata + `""";`
 		cliArgs = append(cliArgs, "--python-expr", pythonExpr)
 	}
 	cliArgs = append(cliArgs, parameters.args...)
@@ -161,7 +162,7 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 		// It's okay if metadata is missing; stamping is optional.
 		parameters.metadata = ""
 	}
-	
+
 	// Split the exeArgs string into separate parts, and prepend them to `argsBefore`.
 	exeArgs, err := shlex.Split(parameters.exeArgs)
 	if err != nil {
