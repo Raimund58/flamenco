@@ -118,36 +118,122 @@ func TestProcessLineBlender(t *testing.T) {
 	mocks.listener.EXPECT().OutputProduced(ctx, taskID, "/path/to/file.exr")
 	ce.processLineBlender(ctx, log.Logger, taskID, "Saved: '/path/to/file.exr'")
 }
-func TestCmdBlenderRenderWithMetadata(t *testing.T) {
-	mockCtrl := gomock.NewController(t)
-	defer mockCtrl.Finish()
-
-	ce, mocks := testCommandExecutor(t, mockCtrl)
-
-	taskID := "1d54c6fe-1242-4c8f-bd63-5a09e358d7b6"
-	cmd := api.Command{
-		Name: "blender-render",
-		Parameters: map[string]interface{}{
-			"exe":        "/path/to/blender",
-			"argsBefore": []string{"--background"},
-			"blendfile":  "scene.blend",
-			"args":       []string{"--render-output", "//render"},
-			"metadata":   "worker-name=DESKTOP-A3RVKTM,worker-uuid=251f9e52-67d9-4b25-9367-d0cbe037cf45,job-name=test_run,task-name=render-4,task-uuid=6a0ed2b6-0411-4c1a-8763-246f47f35f20",
+func TestCmdBlenderRenderForMetadata(t *testing.T) {
+	
+	tests := []struct {
+		name        string
+		cmd         api.Command
+		expectedErr error
+		expectedArgs []string
+	}{
+		{
+			name: "with simple metadata",
+			cmd: api.Command{
+				Name: "blender",
+				Parameters: map[string]interface{}{
+					"exe":        "/path/to/blender",
+					"argsBefore": []string{"--background"},
+					"blendfile":  "file.blend",
+					"metadata":   "Simple metadata",
+					"args":       []string{"--render-output", "/frames"},
+				},
+			},
+			expectedErr: ErrNoExecCmd,
+			expectedArgs: []string{
+				"--background", "file.blend", 
+				"--python-expr", `import bpy; scene = bpy.context.scene; scene.render.use_stamp=True;scene.render.use_stamp_note = True; scene.render.stamp_note_text +="""Simple metadata""";`,
+				"--render-output", "/frames",
+			},
+		},
+		{
+			name: "with special characters in metadata",
+			cmd: api.Command{
+				Name: "blender",
+				Parameters: map[string]interface{}{
+					"exe":        "/path/to/blender",
+					"argsBefore": []string{"--background"},
+					"blendfile":  "file.blend",
+					"metadata":   "Metadata with 'quotes' and \"double quotes\" and backslash\\character",
+					"args":       []string{"--render-output", "/frames"},
+				},
+			},
+			expectedErr: ErrNoExecCmd,
+			expectedArgs: []string{
+				"--background", "file.blend", 
+				"--python-expr", `import bpy; scene = bpy.context.scene; scene.render.use_stamp=True;scene.render.use_stamp_note = True; scene.render.stamp_note_text +="""Metadata with 'quotes' and "double quotes" and backslash\character""";`,
+				"--render-output", "/frames",
+			},
+		},
+		{
+			name: "with empty metadata",
+			cmd: api.Command{
+				Name: "blender",
+				Parameters: map[string]interface{}{
+					"exe":        "/path/to/blender",
+					"argsBefore": []string{"--background"},
+					"blendfile":  "file.blend",
+					"metadata":   "",
+					"args":       []string{"--render-output", "/frames"},
+				},
+			},
+			expectedErr: ErrNoExecCmd,
+			expectedArgs: []string{
+				"--background", "file.blend", 
+				"--render-output", "/frames",
+			},
+		},
+		{
+			name: "with multiline metadata",
+			cmd: api.Command{
+				Name: "blender",
+				Parameters: map[string]interface{}{
+					"exe":        "/path/to/blender",
+					"argsBefore": []string{"--background"},
+					"blendfile":  "file.blend",
+					"metadata":   "Line 1\nLine 2\nLine 3",
+					"args":       []string{"--render-output", "/frames"},
+				},
+			},
+			expectedErr: ErrNoExecCmd,
+			expectedArgs: []string{
+				"--background", "file.blend", 
+				"--python-expr", `import bpy; scene = bpy.context.scene; scene.render.use_stamp=True;scene.render.use_stamp_note = True; scene.render.stamp_note_text +="""Line 1
+Line 2
+Line 3""";`,
+				"--render-output", "/frames",
+			},
+		},
+		{
+			name: "no metadata parameter",
+			cmd: api.Command{
+				Name: "blender",
+				Parameters: map[string]interface{}{
+					"exe":        "/path/to/blender",
+					"argsBefore": []string{"--background"},
+					"blendfile":  "file.blend",
+					"args":       []string{"--render-output", "/frames"},
+				},
+			},
+			expectedErr: ErrNoExecCmd,
+			expectedArgs: []string{
+				"--background", "file.blend", 
+				"--render-output", "/frames",
+			},
 		},
 	}
 
-	expectedPythonExpr := `import bpy; scene = bpy.context.scene; scene.render.use_stamp_note = True; scene.render.stamp_note_text = 'metadata: worker-name=DESKTOP-A3RVKTM,worker-uuid=251f9e52-67d9-4b25-9367-d0cbe037cf45,job-name=test_run,task-name=render-4,task-uuid=6a0ed2b6-0411-4c1a-8763-246f47f35f20'; bpy.ops.render.render(animation=True, write_still=True)`
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockCtrl := gomock.NewController(t)
+			defer mockCtrl.Finish()
 
-	mocks.cli.EXPECT().CommandContext(gomock.Any(),
-		"/path/to/blender",
-		"--background",
-		"scene.blend",
-		"--render-output",
-		"//render",
-		"--python-expr",
-		expectedPythonExpr,
-	).Return(nil)
-
-	err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
-	assert.Equal(t, ErrNoExecCmd, err)
+			ce, mocks := testCommandExecutor(t, mockCtrl)
+			taskID := "1d54c6fe-1242-4c8f-bd63-5a09e358d7b6"
+			
+			mocks.cli.EXPECT().CommandContext(gomock.Any(), "/path/to/blender", tt.expectedArgs).Return(nil)
+			
+			err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, tt.cmd)
+			assert.Equal(t, tt.expectedErr, err)
+		})
+	}
 }
