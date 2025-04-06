@@ -107,6 +107,7 @@ You'll need [7Zip][7zip] to extract it.
 {{< /tab >}}
 {{< tab "macOS" >}}
 If make is not already installed on MacOS, there are two ways to install it.
+
 **Option 1: install XCode Command Line Tools**
 
 In your terminal, run:
