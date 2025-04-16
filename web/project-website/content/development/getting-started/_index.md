@@ -106,7 +106,27 @@ You'll need [7Zip][7zip] to extract it.
 [7zip]: https://www.7-zip.org/download.html
 {{< /tab >}}
 {{< tab "macOS" >}}
-TODO: write this documentation.
+If make is not already installed on MacOS, there are two ways to install it.
+
+**Option 1: install XCode Command Line Tools**
+
+In your terminal, run:
+```
+xcode-select --install
+```
+
+**Option 2: install `make` via Homebrew**
+
+First, make sure that [Homebrew][homebrew] is installed.
+
+Once that is done, run:
+```
+brew install make
+```
+
+Both ways will install `make` on your machine.
+
+[homebrew]: https://brew.sh/
 {{< /tab >}}
 {{< /tabs >}}
 
@@ -130,10 +150,16 @@ enable the race condition checker, and ways to speed up the build process.
 
 If you're interested in helping out with Flamenco development, please read [Get Involved][get-involved]!
 
+[Blender's guidelines on contributing code][contributing] also applies to
+Flamenco. Be sure to give it a read-through, as it has useful information and
+will make the whole process of getting your changes into Flamenco a more
+pleasant one.
+
 If you need to change or add any database queries, read through the [database section][database].
 
 [get-involved]: {{<ref "development/get-involved" >}}
 [database]: {{<ref "development/database" >}}
+[contributing]: https://developer.blender.org/docs/handbook/contributing/
 
 
 ## Software Design
