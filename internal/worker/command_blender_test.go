@@ -192,3 +192,19 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 		})
 	}
 }
+
+func TestHandleBlenderCrashLog_FileNotFound(t *testing.T) {
+	ctx := context.Background()
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	ce, mocks := testCommandExecutor(t, ctrl)
+	taskID := "task-123"
+	ce.lastBlenderCrashLogPath = "/tmp/does-not-exist.crash.txt"
+
+	mocks.listener.EXPECT().
+		LogProduced(ctx, taskID, gomock.Any()).
+		Times(1)
+
+	ce.handleBlenderCrashLog(ctx, log.Logger, taskID)
+}

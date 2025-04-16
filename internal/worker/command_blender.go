@@ -24,6 +24,11 @@ var (
 	regexpCrashLog  = regexp.MustCompile(`Writing:\s*(.+\.crash\.txt)`)
 )
 
+const (
+	crashLogStartMarker = "============== BLENDER CRASH LOG START =============="
+	crashLogEndMarker   = "=============== BLENDER CRASH LOG END ==============="
+)
+
 type BlenderParameters struct {
 	exe        string   // Expansion of `{blender}`: the executable path defined by the Manager.
 	exeArgs    string   // Expansion of `{blenderargs}`: its CLI parameters defined by the Manager.
@@ -79,30 +84,6 @@ func (ce *CommandExecutor) cmdBlenderRender(ctx context.Context, logger zerolog.
 	return nil
 }
 
-// reads and submits the crash log to the listener if a crash log path was detected.
-func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zerolog.Logger, taskID string) {
-	if ce.lastBlenderCrashLogPath == "" {
-		return
-	}
-
-	logger.Debug().
-		Str("crashLogPath", ce.lastBlenderCrashLogPath).
-		Msg("Attempting to read Blender crash log")
-
-	crashLogContent, err := os.ReadFile(ce.lastBlenderCrashLogPath)
-	if err != nil {
-		logger.Error().AnErr("cause", err).Msg("Failed to read Blender crash log")
-		return
-	}
-
-	formattedCrashLog := "============== BLENDER CRASH LOG START ==============\n" +
-		string(crashLogContent) + "\n" +
-		"=============== BLENDER CRASH LOG END ==============="
-
-	if err := ce.listener.LogProduced(ctx, taskID, formattedCrashLog); err != nil {
-		logger.Warn().AnErr("cause", err).Msg("error submitting crash log to listener")
-	}
-}
 func (ce *CommandExecutor) cmdBlenderRenderCommand(
 	ctx context.Context,
 	logger zerolog.Logger,
@@ -207,10 +188,10 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 	}
 
 	// Handles Blender crash log detection. When Blender crashes with a non-zero exit code,
-	// it typically outputs a line containing the path to its crash log file, for example Writing: /path/to/blender.crash.txt
+	// It typically outputs a line containing the path to its crash log file, for example Writing: /path/to/blender.crash.txt
 	//  1. Detect these crash log path declarations in Blender's output
 	//  2. Extract the absolute path to the crash log file -> /path/to/blender.crash.txt
-	//  3. Store it in ce.lastBlenderCrashLogPath for reading and processing ,check  handleBlenderCrashLog function
+	//  3. Store it in ce.lastBlenderCrashLogPath for reading and processing, check  handleBlenderCrashLog function
 	if matchPath := regexpCrashLog.FindStringSubmatch(line); len(matchPath) >= 2 {
 		crashLogPath := matchPath[1]
 
@@ -222,4 +203,41 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 		ce.lastBlenderCrashLogPath = crashLogPath
 	}
 
+}
+
+// handleBlenderCrashLog reads and submits the Blender crash log to the listener if a crash log path was set.
+//
+// If ce.lastBlenderCrashLogPath is empty, the function returns immediately without doing anything.
+// Otherwise, it attempts to read the crash log file and submit the contents, wrapped with markers,
+// to the listener associated with the CommandExecutor. If reading or submitting fails, the
+// error is logged using the provided logger.
+func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zerolog.Logger, taskID string) {
+	if ce.lastBlenderCrashLogPath == "" {
+		return
+	}
+
+	logger.Debug().
+		Str("crashLogPath", ce.lastBlenderCrashLogPath).
+		Msg("Attempting to read Blender crash log")
+
+	crashLogContent, err := os.ReadFile(ce.lastBlenderCrashLogPath)
+	if err != nil {
+		msg := "[Blender Crash Log Error] Failed to read Blender crash log from " +
+			ce.lastBlenderCrashLogPath + ": " + err.Error()
+
+		logger.Error().AnErr("cause", err).Msg("Failed to read Blender crash log")
+
+		if logErr := ce.listener.LogProduced(ctx, taskID, "[Blender Crash Log Error] "+msg); logErr != nil {
+			logger.Warn().AnErr("cause", logErr).Msg("error submitting crash log error to listener")
+		}
+		return
+	}
+
+	formattedCrashLog := crashLogStartMarker + "\n" +
+		string(crashLogContent) + "\n" +
+		crashLogEndMarker
+
+	if err := ce.listener.LogProduced(ctx, taskID, formattedCrashLog); err != nil {
+		logger.Warn().AnErr("cause", err).Msg("error submitting crash log to listener")
+	}
 }
