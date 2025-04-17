@@ -337,11 +337,9 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 		return sendAPIError(e, http.StatusBadRequest, "invalid format: %v", err)
 	}
 
-	*f.config.Get() = newConf
-
-	if err := f.config.Save(); err != nil {
-		logger.Error().Err(err).Msg("error saving configuration")
-		return sendAPIError(e, http.StatusInternalServerError, "error saving configuration: %v", err)
+	if err := f.config.Set(&newConf); err != nil {
+		logger.Error().Err(err).Msg("error setting new configuration")
+		return sendAPIError(e, http.StatusInternalServerError, "error setting configuration: %v", err)
 	}
 
 	logger.Info().Msg("configuration updated successfully")

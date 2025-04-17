@@ -48,6 +48,18 @@ func (s *Service) Get() *Conf {
 	return &s.config
 }
 
+func (s *Service) Set(cfg *Conf) error {
+	s.config = *cfg
+	err := s.config.Write(configFilename)
+	if err != nil {
+		return err
+	}
+
+	// Do the logging here, as our caller doesn't know `configFilename``.
+	log.Info().Str("filename", configFilename).Msg("configuration file updated")
+	return nil
+}
+
 // Save writes the in-memory configuration to the config file.
 func (s *Service) Save() error {
 	err := s.config.Write(configFilename)

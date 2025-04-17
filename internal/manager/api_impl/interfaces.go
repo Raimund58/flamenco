@@ -179,6 +179,9 @@ type ConfigService interface {
 
 	Get() *config.Conf
 
+	// Set updates the configuration with the provided config.
+	Set(cfg *config.Conf) error
+
 	// EffectiveStoragePath returns the job storage path used by Flamenco. It's
 	// basically the configured storage path, but can be influenced by other
 	// options (like Shaman).
