@@ -151,8 +151,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: true
+              $ref: "#/components/schemas/UpdateConfigurationFile"
       responses:
         "204":
           description: Configuration updated successfully
@@ -2167,6 +2166,56 @@ components:
           type: string
           description: The reason for this status change.
       required: [status, reason]
+
+    UpdateConfigurationFile:
+      type: object
+      description: configuration optated to update .
+      properties:
+        "ManagerName":
+          description: Display name of this Flamenco Manager .
+          type: string
+        "Listen":
+          description: port for incoming connections .
+          type: string
+        "LocalManagerStoragePath":
+          description: Path for storing Manager-specific files.
+          type: string
+        "SharedStoragePath":
+          description: Shared directory path accessible by both Manager and Workers.
+          type: string
+        "Shaman":
+          description: File storage and checkout system configuration.
+          type: object
+        "TaskTimeout":
+          description: Maximum time before a task is considered stuck.
+          type: integer
+        "WorkerTimeout":
+          description: Time before a worker is marked offline.
+          type: integer
+        "BlocklistThreshold":
+          description: Failures allowed before worker is blocklisted from task type.
+          type: integer
+        "TaskFailAfterSoftFailCount":
+          description: Number of workers that can fail a task before it's hard-failed.
+          type: integer
+        "MQTT":
+          description: MQTT broker settings for Manager-Worker communication.
+          type: object
+        "Variables":
+          description: Platform-specific variables for job commands.
+          type: object
+      required:
+        - ManagerName
+        - Listen
+        - LocalManagerStoragePath
+        - SharedStoragePath
+        - Shaman
+        - TaskTimeout
+        - WorkerTimeout
+        - BlocklistThreshold
+        - TaskFailAfterSoftFailCount
+        - MQTT
+        - Variables
 
     Error:
       description: Generic error response.
