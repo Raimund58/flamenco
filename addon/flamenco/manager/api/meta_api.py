@@ -33,6 +33,7 @@ from flamenco.manager.model.path_check_input import PathCheckInput
 from flamenco.manager.model.path_check_result import PathCheckResult
 from flamenco.manager.model.setup_assistant_config import SetupAssistantConfig
 from flamenco.manager.model.shared_storage_location import SharedStorageLocation
+from flamenco.manager.model.update_configuration_file import UpdateConfigurationFile
 
 
 class MetaApi(object):
@@ -522,10 +523,10 @@ class MetaApi(object):
             },
             params_map={
                 'all': [
-                    'request_body',
+                    'update_configuration_file',
                 ],
                 'required': [
-                    'request_body',
+                    'update_configuration_file',
                 ],
                 'nullable': [
                 ],
@@ -540,13 +541,13 @@ class MetaApi(object):
                 'allowed_values': {
                 },
                 'openapi_types': {
-                    'request_body':
-                        ({str: (bool, date, datetime, dict, float, int, list, str, none_type)},),
+                    'update_configuration_file':
+                        (UpdateConfigurationFile,),
                 },
                 'attribute_map': {
                 },
                 'location_map': {
-                    'request_body': 'body',
+                    'update_configuration_file': 'body',
                 },
                 'collection_format_map': {
                 }
@@ -1305,7 +1306,7 @@ class MetaApi(object):
 
     def update_configuration_file(
         self,
-        request_body,
+        update_configuration_file,
         **kwargs
     ):
         """Update the configuration of Flamenco Manager  # noqa: E501
@@ -1313,11 +1314,11 @@ class MetaApi(object):
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
 
-        >>> thread = api.update_configuration_file(request_body, async_req=True)
+        >>> thread = api.update_configuration_file(update_configuration_file, async_req=True)
         >>> result = thread.get()
 
         Args:
-            request_body ({str: (bool, date, datetime, dict, float, int, list, str, none_type)}): New configuration to apply
+            update_configuration_file (UpdateConfigurationFile): New configuration to apply
 
         Keyword Args:
             _return_http_data_only (bool): response data without head status
@@ -1376,7 +1377,7 @@ class MetaApi(object):
         kwargs['_content_type'] = kwargs.get(
             '_content_type')
         kwargs['_host_index'] = kwargs.get('_host_index')
-        kwargs['request_body'] = \
-            request_body
+        kwargs['update_configuration_file'] = \
+            update_configuration_file
         return self.update_configuration_file_endpoint.call_with_http_info(**kwargs)
 

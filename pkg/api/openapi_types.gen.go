@@ -806,6 +806,42 @@ type TaskWorker struct {
 	Name    string `json:"name"`
 }
 
+// configuration optated to update .
+type UpdateConfigurationFile struct {
+	// Failures allowed before worker is blocklisted from task type.
+	BlocklistThreshold int `json:"BlocklistThreshold"`
+
+	// port for incoming connections .
+	Listen string `json:"Listen"`
+
+	// Path for storing Manager-specific files.
+	LocalManagerStoragePath string `json:"LocalManagerStoragePath"`
+
+	// MQTT broker settings for Manager-Worker communication.
+	MQTT map[string]interface{} `json:"MQTT"`
+
+	// Display name of this Flamenco Manager .
+	ManagerName string `json:"ManagerName"`
+
+	// File storage and checkout system configuration.
+	Shaman map[string]interface{} `json:"Shaman"`
+
+	// Shared directory path accessible by both Manager and Workers.
+	SharedStoragePath string `json:"SharedStoragePath"`
+
+	// Number of workers that can fail a task before it's hard-failed.
+	TaskFailAfterSoftFailCount int `json:"TaskFailAfterSoftFailCount"`
+
+	// Maximum time before a task is considered stuck.
+	TaskTimeout int `json:"TaskTimeout"`
+
+	// Platform-specific variables for job commands.
+	Variables map[string]interface{} `json:"Variables"`
+
+	// Time before a worker is marked offline.
+	WorkerTimeout int `json:"WorkerTimeout"`
+}
+
 // Worker defines model for Worker.
 type Worker struct {
 	// Embedded struct due to allOf(#/components/schemas/WorkerSummary)
@@ -928,9 +964,7 @@ type CheckBlenderExePathJSONBody PathCheckInput
 type CheckSharedStoragePathJSONBody PathCheckInput
 
 // UpdateConfigurationFileJSONBody defines parameters for UpdateConfigurationFile.
-type UpdateConfigurationFileJSONBody struct {
-	AdditionalProperties map[string]interface{} `json:"-"`
-}
+type UpdateConfigurationFileJSONBody UpdateConfigurationFile
 
 // SaveSetupAssistantConfigJSONBody defines parameters for SaveSetupAssistantConfig.
 type SaveSetupAssistantConfigJSONBody SetupAssistantConfig
@@ -1063,59 +1097,6 @@ type WorkerStateChangedJSONRequestBody WorkerStateChangedJSONBody
 
 // TaskUpdateJSONRequestBody defines body for TaskUpdate for application/json ContentType.
 type TaskUpdateJSONRequestBody TaskUpdateJSONBody
-
-// Getter for additional properties for UpdateConfigurationFileJSONBody. Returns the specified
-// element and whether it was found
-func (a UpdateConfigurationFileJSONBody) Get(fieldName string) (value interface{}, found bool) {
-	if a.AdditionalProperties != nil {
-		value, found = a.AdditionalProperties[fieldName]
-	}
-	return
-}
-
-// Setter for additional properties for UpdateConfigurationFileJSONBody
-func (a *UpdateConfigurationFileJSONBody) Set(fieldName string, value interface{}) {
-	if a.AdditionalProperties == nil {
-		a.AdditionalProperties = make(map[string]interface{})
-	}
-	a.AdditionalProperties[fieldName] = value
-}
-
-// Override default JSON handling for UpdateConfigurationFileJSONBody to handle AdditionalProperties
-func (a *UpdateConfigurationFileJSONBody) UnmarshalJSON(b []byte) error {
-	object := make(map[string]json.RawMessage)
-	err := json.Unmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if len(object) != 0 {
-		a.AdditionalProperties = make(map[string]interface{})
-		for fieldName, fieldBuf := range object {
-			var fieldVal interface{}
-			err := json.Unmarshal(fieldBuf, &fieldVal)
-			if err != nil {
-				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
-			}
-			a.AdditionalProperties[fieldName] = fieldVal
-		}
-	}
-	return nil
-}
-
-// Override default JSON handling for UpdateConfigurationFileJSONBody to handle AdditionalProperties
-func (a UpdateConfigurationFileJSONBody) MarshalJSON() ([]byte, error) {
-	var err error
-	object := make(map[string]json.RawMessage)
-
-	for fieldName, field := range a.AdditionalProperties {
-		object[fieldName], err = json.Marshal(field)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
-		}
-	}
-	return json.Marshal(object)
-}
 
 // Getter for additional properties for JobMetadata. Returns the specified
 // element and whether it was found

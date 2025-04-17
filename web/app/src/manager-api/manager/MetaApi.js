@@ -24,6 +24,7 @@ import PathCheckInput from '../model/PathCheckInput';
 import PathCheckResult from '../model/PathCheckResult';
 import SetupAssistantConfig from '../model/SetupAssistantConfig';
 import SharedStorageLocation from '../model/SharedStorageLocation';
+import UpdateConfigurationFile from '../model/UpdateConfigurationFile';
 
 /**
 * Meta service.
@@ -480,14 +481,14 @@ export default class MetaApi {
 
     /**
      * Update the configuration of Flamenco Manager
-     * @param {Object.<String, {String: Object}>} requestBody New configuration to apply
+     * @param {module:model/UpdateConfigurationFile} updateConfigurationFile New configuration to apply
      * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
      */
-    updateConfigurationFileWithHttpInfo(requestBody) {
-      let postBody = requestBody;
-      // verify the required parameter 'requestBody' is set
-      if (requestBody === undefined || requestBody === null) {
-        throw new Error("Missing the required parameter 'requestBody' when calling updateConfigurationFile");
+    updateConfigurationFileWithHttpInfo(updateConfigurationFile) {
+      let postBody = updateConfigurationFile;
+      // verify the required parameter 'updateConfigurationFile' is set
+      if (updateConfigurationFile === undefined || updateConfigurationFile === null) {
+        throw new Error("Missing the required parameter 'updateConfigurationFile' when calling updateConfigurationFile");
       }
 
       let pathParams = {
@@ -512,11 +513,11 @@ export default class MetaApi {
 
     /**
      * Update the configuration of Flamenco Manager
-     * @param {Object.<String, {String: Object}>} requestBody New configuration to apply
+     * @param {module:model/UpdateConfigurationFile} updateConfigurationFile New configuration to apply
      * @return {Promise} a {@link https://www.promisejs.org/|Promise}
      */
-    updateConfigurationFile(requestBody) {
-      return this.updateConfigurationFileWithHttpInfo(requestBody)
+    updateConfigurationFile(updateConfigurationFile) {
+      return this.updateConfigurationFileWithHttpInfo(updateConfigurationFile)
         .then(function(response_and_data) {
           return response_and_data.data;
         });

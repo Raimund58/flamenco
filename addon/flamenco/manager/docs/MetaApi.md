@@ -678,7 +678,7 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **update_configuration_file**
-> update_configuration_file(request_body)
+> update_configuration_file(update_configuration_file)
 
 Update the configuration of Flamenco Manager
 
@@ -690,6 +690,7 @@ import time
 import flamenco.manager
 from flamenco.manager.api import meta_api
 from flamenco.manager.model.error import Error
+from flamenco.manager.model.update_configuration_file import UpdateConfigurationFile
 from pprint import pprint
 # Defining the host is optional and defaults to http://localhost
 # See configuration.py for a list of all supported configuration parameters.
@@ -702,12 +703,24 @@ configuration = flamenco.manager.Configuration(
 with flamenco.manager.ApiClient() as api_client:
     # Create an instance of the API class
     api_instance = meta_api.MetaApi(api_client)
-    request_body = {} # {str: (bool, date, datetime, dict, float, int, list, str, none_type)} | New configuration to apply
+    update_configuration_file = UpdateConfigurationFile(
+        manager_name="manager_name_example",
+        listen="listen_example",
+        local_manager_storage_path="local_manager_storage_path_example",
+        shared_storage_path="shared_storage_path_example",
+        shaman={},
+        task_timeout=1,
+        worker_timeout=1,
+        blocklist_threshold=1,
+        task_fail_after_soft_fail_count=1,
+        mqtt={},
+        variables={},
+    ) # UpdateConfigurationFile | New configuration to apply
 
     # example passing only required values which don't have defaults set
     try:
         # Update the configuration of Flamenco Manager
-        api_instance.update_configuration_file(request_body)
+        api_instance.update_configuration_file(update_configuration_file)
     except flamenco.manager.ApiException as e:
         print("Exception when calling MetaApi->update_configuration_file: %s\n" % e)
 ```
@@ -717,7 +730,7 @@ with flamenco.manager.ApiClient() as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **request_body** | **{str: (bool, date, datetime, dict, float, int, list, str, none_type)}**| New configuration to apply |
+ **update_configuration_file** | [**UpdateConfigurationFile**](UpdateConfigurationFile.md)| New configuration to apply |
 
 ### Return type
 

@@ -206,6 +206,7 @@ Class | Method | HTTP request | Description
  - [TaskSummary](flamenco/manager/docs/TaskSummary.md)
  - [TaskUpdate](flamenco/manager/docs/TaskUpdate.md)
  - [TaskWorker](flamenco/manager/docs/TaskWorker.md)
+ - [UpdateConfigurationFile](flamenco/manager/docs/UpdateConfigurationFile.md)
  - [Worker](flamenco/manager/docs/Worker.md)
  - [WorkerAllOf](flamenco/manager/docs/WorkerAllOf.md)
  - [WorkerList](flamenco/manager/docs/WorkerList.md)

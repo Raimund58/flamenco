@@ -78,6 +78,7 @@ import TaskStatusChange from './model/TaskStatusChange';
 import TaskSummary from './model/TaskSummary';
 import TaskUpdate from './model/TaskUpdate';
 import TaskWorker from './model/TaskWorker';
+import UpdateConfigurationFile from './model/UpdateConfigurationFile';
 import Worker from './model/Worker';
 import WorkerAllOf from './model/WorkerAllOf';
 import WorkerList from './model/WorkerList';
@@ -528,6 +529,12 @@ export {
      * @property {module:model/TaskWorker}
      */
     TaskWorker,
+
+    /**
+     * The UpdateConfigurationFile model constructor.
+     * @property {module:model/UpdateConfigurationFile}
+     */
+    UpdateConfigurationFile,
 
     /**
      * The Worker model constructor.
