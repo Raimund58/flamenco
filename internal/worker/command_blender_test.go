@@ -194,17 +194,27 @@ func TestProcessLineBlender_CrashLogs(t *testing.T) {
 }
 
 func TestHandleBlenderCrashLog_FileNotFound(t *testing.T) {
-	ctx := context.Background()
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
+    ctx := context.Background()
+    ctrl := gomock.NewController(t)
+    defer ctrl.Finish()
 
-	ce, mocks := testCommandExecutor(t, ctrl)
-	taskID := "task-123"
-	ce.lastBlenderCrashLogPath = "/tmp/does-not-exist.crash.txt"
 
-	mocks.listener.EXPECT().
-		LogProduced(ctx, taskID, gomock.Any()).
-		Times(1)
+    t.Setenv(workerNameEnvVariable, "test-worker") 
+    
+    ce, mocks := testCommandExecutor(t, ctrl)
+    ce.lastBlenderCrashLogPath = "/tmp/does-not-exist.crash.txt"
+    taskID := "task-123"
 
-	ce.handleBlenderCrashLog(ctx, log.Logger, taskID)
+
+    expectedPattern := "Worker test-worker: Failed to read Blender crash log from /tmp/does-not-exist.crash.txt: "
+
+
+    mocks.listener.EXPECT().
+        LogProduced(ctx, taskID, gomock.Any()).
+        DoAndReturn(func(ctx context.Context, taskID string, message string) error {
+            assert.Contains(t, message, expectedPattern)
+            return nil
+        })
+
+    ce.handleBlenderCrashLog(ctx, zerolog.Nop(), taskID)
 }

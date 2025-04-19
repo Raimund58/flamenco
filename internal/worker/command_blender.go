@@ -21,7 +21,7 @@ import (
 
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
-	regexpCrashLog  = regexp.MustCompile(`Writing:\s*(.+\.crash\.txt)`)
+	regexpCrashLog  = regexp.MustCompile(`(?m)^Writing:\s*(.+\.crash\.txt)`)
 )
 
 const (
@@ -222,12 +222,20 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 
 	crashLogContent, err := os.ReadFile(ce.lastBlenderCrashLogPath)
 	if err != nil {
-		msg := "[Blender Crash Log Error] Failed to read Blender crash log from " +
+		configWrangler := NewConfigWrangler()
+		cfg, loadingWorkerError := configWrangler.WorkerConfig()
+
+		if loadingWorkerError != nil {
+			logger.Fatal().Err(err).Msg("loading configuration")
+		}
+		workerName := workerName(cfg)
+
+		msg := "Worker " + workerName + ": Failed to read Blender crash log from " +
 			ce.lastBlenderCrashLogPath + ": " + err.Error()
 
-		logger.Error().AnErr("cause", err).Msg("Failed to read Blender crash log")
+		logger.Error().AnErr("cause", err).Msg(msg)
 
-		if logErr := ce.listener.LogProduced(ctx, taskID, "[Blender Crash Log Error] "+msg); logErr != nil {
+		if logErr := ce.listener.LogProduced(ctx, taskID, msg); logErr != nil {
 			logger.Warn().AnErr("cause", logErr).Msg("error submitting crash log error to listener")
 		}
 		return
