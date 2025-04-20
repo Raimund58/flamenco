@@ -22,6 +22,7 @@ import (
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
 	regexpCrashLog  = regexp.MustCompile(`(?m)^Writing:\s*(.+\.crash\.txt)`)
+	regexpBlenderQuit = regexp.MustCompile(`(?m)^Blender quit`)
 )
 
 const (
@@ -201,6 +202,15 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 			Msg("Blender crash log line detected")
 
 		ce.lastBlenderCrashLogPath = crashLogPath
+	}
+
+	// Reset crash log path if Blender exits normally.
+	// This prevents false positives, for example in cases where the output
+	// contains a line like "Writing: /tmp/there-once-was-a.crash.txt" but Blender
+	// did not actually crash (e.g., when run with: 
+	// blender.exe -b --python-exit-code 47 --python-expr "print('Writing: /tmp/there-once-was-a.crash.txt')")
+	if regexpBlenderQuit.MatchString(line) {
+			ce.lastBlenderCrashLogPath = ""
 	}
 
 }
