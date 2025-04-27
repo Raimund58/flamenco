@@ -149,16 +149,20 @@ export default {
       this._routeToJobOverview();
     },
 
-    onSelectedTaskChanged(taskSummary) {
+    onActiveTaskChanged(taskSummary) {
       if (!taskSummary) {
         // There is no active task.
-        this.tasks.deselectAllTasks();
+        this.tasks.removeActiveTask();
+        this.tasks.removeSelectedTasks();
+        this.$refs.tasksTable.deselectRow(); // deselects all rows
+
         return;
       }
 
       const jobsAPI = new API.JobsApi(getAPIClient());
       jobsAPI.fetchTask(taskSummary.id).then((task) => {
         this.tasks.setActiveTask(task);
+        this.tasks.setSelectedTasks(this.$refs.tasksTable.getSelectedData()); // or getSelectedRows()
         // Forward the full task to Tabulator, so that that gets updated too.
         if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
       });
@@ -274,13 +278,16 @@ export default {
      */
     _fetchTask(taskID) {
       if (!taskID) {
-        this.tasks.deselectAllTasks();
+        this.tasks.removeActiveTask();
+        this.tasks.removeSelectedTasks();
+        this.$refs.tasksTable.deselectRow(); // deselects all rows
         return;
       }
 
       const jobsAPI = new API.JobsApi(getAPIClient());
       return jobsAPI.fetchTask(taskID).then((task) => {
         this.tasks.setActiveTask(task);
+        this.tasks.setSelectedTasks(this.$refs.tasksTable.getSelectedData()); 
         // Forward the full task to Tabulator, so that that gets updated too.\
         if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
       });
