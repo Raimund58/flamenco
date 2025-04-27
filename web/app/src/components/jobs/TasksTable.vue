@@ -89,7 +89,9 @@ export default {
       height: '100%', // Must be set in order for the virtual DOM to function correctly.
       maxHeight: '100%',
       data: [], // Will be filled via a Flamenco API request.
-      selectable: false, // The active task is tracked by click events.
+      // selectable: false, // The active task is tracked by click events.
+      selectableRows: true, // to manage multi-select
+      selectableRowsRangeMode: 'click',
     };
 
     this.tabulator = new Tabulator('#flamenco_task_list', options);
