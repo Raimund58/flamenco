@@ -42,6 +42,16 @@ export const useTasks = defineStore('tasks', {
     },
   },
   actions: {
+    setSelectedTasks(tasks) {
+      this.$patch({
+        selectedTasks: tasks,
+      }); 
+    },
+    removeSelectedTasks() {
+      this.$patch({
+        selectedTasks: null,
+      }); 
+    },
     setActiveTaskID(taskID) {
       this.$patch({
         activeTask: { id: taskID },
@@ -54,7 +64,7 @@ export const useTasks = defineStore('tasks', {
         activeTaskID: task.id,
       });
     },
-    deselectAllTasks() {
+    removeActiveTask() {
       this.$patch({
         activeTask: null,
         activeTaskID: '',
@@ -81,7 +91,7 @@ export const useTasks = defineStore('tasks', {
     /**
      *
      * @param {string[]} statuses
-     * @returns bool indicating whether there is a selected task with any of the given statuses.
+     * @returns bool indicating whether there is a selected or active? task with any of the given statuses.
      */
     _anyTaskWithStatus(statuses) {
       return (
