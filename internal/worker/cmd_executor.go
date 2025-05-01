@@ -24,7 +24,7 @@ type CommandExecutor struct {
 	// registry maps a command name to a function that runs that command.
 	registry map[string]commandCallable
 
-	// stores the path of the last recorded Blender crash log.
+	// lastBlenderCrashLogPath stores the path of the last recorded Blender crash log.
 	lastBlenderCrashLogPath string
 }
 
