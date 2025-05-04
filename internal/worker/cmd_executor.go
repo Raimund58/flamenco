@@ -26,6 +26,8 @@ type CommandExecutor struct {
 
 	// lastBlenderCrashLogPath stores the path of the last recorded Blender crash log.
 	lastBlenderCrashLogPath string
+	//
+	workerName string
 }
 
 var _ CommandRunner = (*CommandExecutor)(nil)
@@ -70,11 +72,12 @@ type CommandLineRunner interface {
 // without actually executing anything.
 var ErrNoExecCmd = errors.New("no exec.Cmd could be created")
 
-func NewCommandExecutor(cli CommandLineRunner, listener CommandListener, timeService TimeService) *CommandExecutor {
+func NewCommandExecutor(cli CommandLineRunner, listener CommandListener, timeService TimeService, workerName string) *CommandExecutor {
 	ce := &CommandExecutor{
 		cli:         cli,
 		listener:    listener,
 		timeService: timeService,
+		workerName:  workerName,
 	}
 
 	// Registry of supported commands. Having this as a map (instead of a big

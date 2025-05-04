@@ -6,6 +6,7 @@ package worker
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
@@ -22,7 +23,6 @@ import (
 var (
 	regexpFileSaved = regexp.MustCompile("Saved: '(.*)'")
 	regexpCrashLog  = regexp.MustCompile(`(?m)^Writing:\s*(.+\.crash\.txt)`)
-	regexpBlenderQuit = regexp.MustCompile(`(?m)^Blender quit`)
 )
 
 const (
@@ -188,11 +188,7 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 		}
 	}
 
-	// Handles Blender crash log detection. When Blender crashes with a non-zero exit code,
-	// It typically outputs a line containing the path to its crash log file, for example Writing: /path/to/blender.crash.txt
-	//  1. Detect these crash log path declarations in Blender's output
-	//  2. Extract the absolute path to the crash log file -> /path/to/blender.crash.txt
-	//  3. Store it in ce.lastBlenderCrashLogPath for reading and processing, check  handleBlenderCrashLog function
+	// Store the crashLogPath to ce.lastBlenderCrashLogPath so it can be used later if Blender crashes without returning a non-zero exit code
 	if matchPath := regexpCrashLog.FindStringSubmatch(line); len(matchPath) >= 2 {
 		crashLogPath := matchPath[1]
 
@@ -203,24 +199,11 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 
 		ce.lastBlenderCrashLogPath = crashLogPath
 	}
-
-	// Reset crash log path if Blender exits normally.
-	// This prevents false positives, for example in cases where the output
-	// contains a line like "Writing: /tmp/there-once-was-a.crash.txt" but Blender
-	// did not actually crash (e.g., when run with: 
-	// blender.exe -b --python-exit-code 47 --python-expr "print('Writing: /tmp/there-once-was-a.crash.txt')")
-	if regexpBlenderQuit.MatchString(line) {
-			ce.lastBlenderCrashLogPath = ""
-	}
-
 }
 
 // handleBlenderCrashLog reads and submits the Blender crash log to the listener if a crash log path was set.
 //
 // If ce.lastBlenderCrashLogPath is empty, the function returns immediately without doing anything.
-// Otherwise, it attempts to read the crash log file and submit the contents, wrapped with markers,
-// to the listener associated with the CommandExecutor. If reading or submitting fails, the
-// error is logged using the provided logger.
 func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zerolog.Logger, taskID string) {
 	if ce.lastBlenderCrashLogPath == "" {
 		return
@@ -232,16 +215,10 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 
 	crashLogContent, err := os.ReadFile(ce.lastBlenderCrashLogPath)
 	if err != nil {
-		configWrangler := NewConfigWrangler()
-		cfg, loadingWorkerError := configWrangler.WorkerConfig()
+		workerName := ce.workerName
 
-		if loadingWorkerError != nil {
-			logger.Fatal().Err(err).Msg("loading configuration")
-		}
-		workerName := workerName(cfg)
-
-		msg := "Worker " + workerName + ": Failed to read Blender crash log from " +
-			ce.lastBlenderCrashLogPath + ": " + err.Error()
+		msg := fmt.Sprintf("Worker %s: Failed to read Blender crash log from %s\n%s",
+			workerName, ce.lastBlenderCrashLogPath, err.Error())
 
 		logger.Error().AnErr("cause", err).Msg(msg)
 

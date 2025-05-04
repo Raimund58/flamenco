@@ -92,7 +92,7 @@ func register(ctx context.Context, cfg WorkerConfig, client FlamencoClient) Work
 	secretKey := hex.EncodeToString(secret)
 
 	req := api.RegisterWorkerJSONRequestBody{
-		Name:               workerName(cfg),
+		Name:               WorkerName(cfg),
 		Platform:           runtime.GOOS,
 		Secret:             secretKey,
 		SupportedTaskTypes: cfg.TaskTypes,
@@ -152,7 +152,7 @@ func signOn(ctx context.Context, cfg WorkerConfig, client FlamencoClient) (api.W
 
 	canRestart := cfg.RestartExitCode != 0
 	req := api.SignOnJSONRequestBody{
-		Name:               workerName(cfg),
+		Name:               WorkerName(cfg),
 		SupportedTaskTypes: cfg.TaskTypes,
 		SoftwareVersion:    appinfo.ExtendedVersion(),
 		CanRestart:         &canRestart,
@@ -188,8 +188,8 @@ func signOn(ctx context.Context, cfg WorkerConfig, client FlamencoClient) (api.W
 	return startupState, nil
 }
 
-// workerName returns a suitable name for  the worker. Errors are fatal.
-func workerName(cfg WorkerConfig) string {
+// WorkerName returns a suitable name for  the worker. Errors are fatal.
+func WorkerName(cfg WorkerConfig) string {
 	name := strings.TrimSpace(cfg.WorkerName)
 	if name != "" {
 		log.Info().

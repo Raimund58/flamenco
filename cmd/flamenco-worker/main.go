@@ -160,7 +160,9 @@ func main() {
 	}
 
 	listener = worker.NewListener(client, buffer)
-	cmdRunner := worker.NewCommandExecutor(cliRunner, listener, timeService)
+	config, _ := configWrangler.WorkerConfig()
+	workerName := worker.WorkerName(config)
+	cmdRunner := worker.NewCommandExecutor(cliRunner, listener, timeService, workerName)
 	taskRunner := worker.NewTaskExecutor(cmdRunner, listener)
 	w = worker.NewWorker(client, taskRunner)
 
@@ -197,7 +199,6 @@ func main() {
 	wg.Wait()
 
 	log.Debug().Msg("process shutting down")
-	config, _ := configWrangler.WorkerConfig()
 	stopProcess(config, shutdownReason)
 }
 
