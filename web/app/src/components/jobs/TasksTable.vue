@@ -132,6 +132,8 @@ export default {
       this.fetchTasks();
     },
     fetchTasks() {
+      this.tabulator.deselectRow(); // Deselect all rows before setting new task data. This prevents the error caused by trying to deselect rows that don't exist on the new data.
+
       if (!this.jobID) {
         this.tabulator.setData([]);
         return;
@@ -147,6 +149,11 @@ export default {
       // "Down-cast" to TaskUpdate to only get those fields, just for debugging things:
       // let tasks = data.tasks.map((j) => API.TaskUpdate.constructFromObject(j));
       this.tabulator.setData(data.tasks);
+
+      if (this.taskID)
+        // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
+        this.lastSelectedTaskPosition = this.tabulator.getRow(this.taskID).getPosition();
+
       this._refreshAvailableStatuses();
 
       this.recalcTableHeight();
