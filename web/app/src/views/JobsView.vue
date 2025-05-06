@@ -139,7 +139,7 @@ export default {
   methods: {
     onTableJobClicked(rowData) {
       // Don't route to the current job, as that'll deactivate the current task.
-      if (rowData.id == this.jobID) return;
+      if (rowData.id === this.jobID) return;
       this._routeToJob(rowData.id);
     },
     onTableTaskClicked(rowData) {
@@ -148,26 +148,6 @@ export default {
     onActiveJobDeleted(deletedJobUUID) {
       this._routeToJobOverview();
     },
-
-    onActiveTaskChanged(taskSummary) {
-      if (!taskSummary) {
-        // There is no active task.
-        this.tasks.removeActiveTask();
-        this.tasks.removeSelectedTasks();
-        this.$refs.tasksTable.deselectRow(); // deselects all rows
-
-        return;
-      }
-
-      const jobsAPI = new API.JobsApi(getAPIClient());
-      jobsAPI.fetchTask(taskSummary.id).then((task) => {
-        this.tasks.setActiveTask(task);
-        this.tasks.setSelectedTasks(this.$refs.tasksTable.getSelectedData()); // or getSelectedRows()
-        // Forward the full task to Tabulator, so that that gets updated too.
-        if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
-      });
-    },
-
     showTaskLogTail() {
       this.showFooterPopup = true;
       this.$nextTick(() => {

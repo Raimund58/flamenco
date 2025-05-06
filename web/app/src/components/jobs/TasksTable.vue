@@ -20,7 +20,6 @@ import * as datetime from '@/datetime';
 import * as API from '@/manager-api';
 import { indicator } from '@/statusindicator';
 import { getAPIClient } from '@/api-client';
-import { useTasks } from '@/stores/tasks';
 
 import TaskActionsBar from '@/components/jobs/TaskActionsBar.vue';
 import StatusFilterBar from '@/components/StatusFilterBar.vue';
@@ -37,7 +36,6 @@ export default {
   },
   data: () => {
     return {
-      tasks: useTasks(),
       shownStatuses: [],
       availableStatuses: [], // Will be filled after data is loaded from the backend.
       lastSelectedTaskPosition: null,
