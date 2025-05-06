@@ -17,6 +17,7 @@ export const useTasks = defineStore('tasks', {
      * @type {string}
      */
     activeTaskID: '',
+    selectedTasks: [],
   }),
   getters: {
     canCancel() {
@@ -45,12 +46,12 @@ export const useTasks = defineStore('tasks', {
     setSelectedTasks(tasks) {
       this.$patch({
         selectedTasks: tasks,
-      }); 
+      });
     },
-    removeSelectedTasks() {
+    clearSelectedTasks() {
       this.$patch({
-        selectedTasks: null,
-      }); 
+        selectedTasks: [],
+      });
     },
     setActiveTaskID(taskID) {
       this.$patch({
@@ -64,7 +65,7 @@ export const useTasks = defineStore('tasks', {
         activeTaskID: task.id,
       });
     },
-    removeActiveTask() {
+    clearActiveTask() {
       this.$patch({
         activeTask: null,
         activeTaskID: '',
@@ -91,13 +92,13 @@ export const useTasks = defineStore('tasks', {
     /**
      *
      * @param {string[]} statuses
-     * @returns bool indicating whether there is a selected or active? task with any of the given statuses.
+     * @returns bool indicating whether there is a selected task with any of the given statuses.
      */
     _anyTaskWithStatus(statuses) {
-      return (
-        !!this.activeTask && !!this.activeTask.status && statuses.includes(this.activeTask.status)
-      );
-      // return this.selectedTasks.reduce((foundTask, task) => (foundTask || statuses.includes(task.status)), false);
+      if (this.selectedTasks && this.selectedTasks.length > 0) {
+        return this.selectedTasks.some((task) => statuses.includes(task.status));
+      }
+      return false;
     },
 
     /**

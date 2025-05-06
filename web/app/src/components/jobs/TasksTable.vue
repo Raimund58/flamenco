@@ -40,6 +40,7 @@ export default {
       tasks: useTasks(),
       shownStatuses: [],
       availableStatuses: [], // Will be filled after data is loaded from the backend.
+      lastSelectedTaskPosition: null,
     };
   },
   mounted() {
@@ -89,8 +90,7 @@ export default {
       height: '100%', // Must be set in order for the virtual DOM to function correctly.
       maxHeight: '100%',
       data: [], // Will be filled via a Flamenco API request.
-      selectable: true, // to manage multi-select
-      selectableRowsRangeMode: 'click',
+      selectable: false, // The active and selected tasks are tracked by custom click events.
     };
 
     this.tabulator = new Tabulator('#flamenco_task_list', options);
@@ -164,8 +164,33 @@ export default {
       }
       this._refreshAvailableStatuses();
     },
-
+    getSelectedTasks() {
+      return this.tabulator.getSelectedData();
+    },
     onRowClick(event, row) {
+      const position = row.getPosition();
+
+      if (event.shiftKey && this.lastSelectedTaskPosition) {
+        // Shift + Click
+        let start = Math.min(position, this.lastSelectedTaskPosition);
+        let end = Math.max(position, this.lastSelectedTaskPosition);
+        const range = []
+
+        for (let i = start; i <= end; i++) {
+          const currRow = this.tabulator.getRowFromPosition(i);
+          range.push(currRow);
+        }
+        this.tabulator.selectRow(range);
+      } else if (event.ctrlKey) {
+        // Ctrl + Click
+        this.tabulator.selectRow(row);
+      } else if (!event.shiftKey && !event.ctrlKey) {
+        // Regular Click
+        this.tabulator.deselectRow();
+        this.tabulator.selectRow(row);
+      }
+      this.lastSelectedTaskPosition = position; // update the last selected task position
+
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another job would
       // overwrite the old job's ID, and this prevents that.
