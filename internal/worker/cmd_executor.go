@@ -26,7 +26,7 @@ type CommandExecutor struct {
 
 	// lastBlenderCrashLogPath stores the path of the last recorded Blender crash log.
 	lastBlenderCrashLogPath string
-	//
+	
 	workerName string
 }
 

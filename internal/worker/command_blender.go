@@ -215,10 +215,9 @@ func (ce *CommandExecutor) handleBlenderCrashLog(ctx context.Context, logger zer
 
 	crashLogContent, err := os.ReadFile(ce.lastBlenderCrashLogPath)
 	if err != nil {
-		workerName := ce.workerName
 
 		msg := fmt.Sprintf("Worker %s: Failed to read Blender crash log from %s\n%s",
-			workerName, ce.lastBlenderCrashLogPath, err.Error())
+			ce.workerName, ce.lastBlenderCrashLogPath, err.Error())
 
 		logger.Error().AnErr("cause", err).Msg(msg)
 

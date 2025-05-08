@@ -23,9 +23,8 @@ func testCommandExecutor(t *testing.T, mockCtrl *gomock.Controller) (*CommandExe
 	cli := mocks.NewMockCommandLineRunner(mockCtrl)
 	listener := mocks.NewMockCommandListener(mockCtrl)
 	clock := mockedClock(t)
-	mockWorkerName := "mockworker"
 
-	ce := NewCommandExecutor(cli, listener, clock, mockWorkerName)
+	ce := NewCommandExecutor(cli, listener, clock, "mockworker")
 	mocks := CommandExecutorMocks{
 		cli:      cli,
 		listener: listener,

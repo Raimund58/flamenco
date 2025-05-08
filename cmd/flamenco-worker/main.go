@@ -102,8 +102,9 @@ func main() {
 		Msg("will load configuration from these paths")
 
 	// Before the config can be overridden, it has to be loaded.
-	if _, err := configWrangler.WorkerConfig(); err != nil {
-		log.Fatal().Err(err).Msg("error loading worker configuration")
+	workerConfig, errWorkerConfig := configWrangler.WorkerConfig()
+	if errWorkerConfig != nil {
+		log.Fatal().Err(errWorkerConfig).Msg("error loading worker configuration")
 	}
 
 	if cliArgs.managerURL != nil {
@@ -160,8 +161,7 @@ func main() {
 	}
 
 	listener = worker.NewListener(client, buffer)
-	config, _ := configWrangler.WorkerConfig()
-	workerName := worker.WorkerName(config)
+	workerName := worker.WorkerName(workerConfig)
 	cmdRunner := worker.NewCommandExecutor(cliRunner, listener, timeService, workerName)
 	taskRunner := worker.NewTaskExecutor(cmdRunner, listener)
 	w = worker.NewWorker(client, taskRunner)
@@ -199,7 +199,7 @@ func main() {
 	wg.Wait()
 
 	log.Debug().Msg("process shutting down")
-	stopProcess(config, shutdownReason)
+	stopProcess(workerConfig, shutdownReason)
 }
 
 func shutdown() {
