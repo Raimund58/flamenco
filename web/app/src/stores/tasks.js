@@ -25,16 +25,15 @@ export const useTasks = defineStore('tasks', {
       const activeJob = jobs.activeJob;
 
       if (!activeJob) {
-        console.warn('no active job, unable to determine whether the active task is cancellable');
+        console.warn('no active job, unable to determine whether the task(s) is cancellable');
         return false;
       }
 
       if (activeJob.status == 'pause-requested') {
-        // Cancelling a task should not be possible while the job is being paused.
+        // Cancelling task(s) should not be possible while the job is being paused.
         // In the future this might be supported, see issue #104315.
         return false;
       }
-
       // Allow cancellation for specified task statuses.
       return this._anyTaskWithStatus(['queued', 'active', 'soft-failed']);
     },
@@ -107,12 +106,16 @@ export const useTasks = defineStore('tasks', {
      * @returns a Promise for the API request.
      */
     _setTaskStatus(newStatus) {
-      if (!this.activeTaskID) {
-        console.warn(`_setTaskStatus(${newStatus}) impossible, no active task ID`);
+      if (!this.selectedTasks.length > 0) {
+        console.warn(`_setTaskStatus(${newStatus}) impossible, no selected tasks`);
         return;
       }
       const statuschange = new API.TaskStatusChange(newStatus, 'requested from web interface');
-      return jobsAPI.setTaskStatus(this.activeTaskID, statuschange);
+      return Promise.all(
+        this.selectedTasks.map((task) => {
+          return jobsAPI.setTaskStatus(task.id, statuschange);
+        })
+      );
     },
   },
 });
