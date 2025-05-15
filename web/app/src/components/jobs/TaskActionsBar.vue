@@ -32,13 +32,14 @@ export default {
       return promise
         .then((values) => {
           const { incompatibleTasks, compatibleTasks, totalTasks } = values[0];
+
+          // TODO: messages could be improved to specify the names of tasks that failed
           const failedMessage = `Could not apply ${description} status to ${incompatibleTasks.length} out of ${totalTasks} task(s).`;
           const successMessage = `${compatibleTasks.length} task(s) successfully ${description}.`;
 
           this.notifs.add(
-            `${compatibleTasks.length > 0 ? successMessage : ''} ${
-              incompatibleTasks.length > 0 ? failedMessage : ''
-            }`
+            `${compatibleTasks.length > 0 ? successMessage : ''}
+            ${incompatibleTasks.length > 0 ? failedMessage : ''}`
           );
         })
         .catch((error) => {
