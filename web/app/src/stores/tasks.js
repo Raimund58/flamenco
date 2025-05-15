@@ -6,6 +6,8 @@ import { useJobs } from '@/stores/jobs';
 
 const jobsAPI = new API.JobsApi(getAPIClient());
 
+const taskStatusCanCancel = ['queued', 'active', 'soft-failed'];
+const taskStatusCanRequeue = ['canceled', 'completed', 'failed'];
 // 'use' prefix is idiomatic for Pinia stores.
 // See https://pinia.vuejs.org/core-concepts/
 export const useTasks = defineStore('tasks', {
@@ -35,10 +37,10 @@ export const useTasks = defineStore('tasks', {
         return false;
       }
       // Allow cancellation for specified task statuses.
-      return this._anyTaskWithStatus(['queued', 'active', 'soft-failed']);
+      return this._anyTaskWithStatus(taskStatusCanCancel);
     },
     canRequeue() {
-      return this._anyTaskWithStatus(['canceled', 'completed', 'failed']);
+      return this._anyTaskWithStatus(taskStatusCanRequeue);
     },
   },
   actions: {
@@ -75,27 +77,24 @@ export const useTasks = defineStore('tasks', {
      * Actions on the selected tasks.
      *
      * All the action functions return a promise that resolves when the action has been performed.
-     *
-     * TODO: actually have these work on all selected tasks. For simplicity, the
-     * code now assumes that only the active task needs to be operated on.
      */
     cancelTasks() {
-      return this._setTaskStatus('canceled');
+      return this._setTaskStatus('canceled', taskStatusCanCancel);
     },
     requeueTasks() {
-      return this._setTaskStatus('queued');
+      return this._setTaskStatus('queued', taskStatusCanRequeue);
     },
 
     // Internal methods.
 
     /**
      *
-     * @param {string[]} statuses
+     * @param {string[]} task_statuses
      * @returns bool indicating whether there is a selected task with any of the given statuses.
      */
-    _anyTaskWithStatus(statuses) {
+    _anyTaskWithStatus(task_statuses) {
       if (this.selectedTasks && this.selectedTasks.length > 0) {
-        return this.selectedTasks.some((task) => statuses.includes(task.status));
+        return this.selectedTasks.some((task) => task_statuses.includes(task.status));
       }
       return false;
     },
@@ -103,19 +102,37 @@ export const useTasks = defineStore('tasks', {
     /**
      * Transition the selected task(s) to the new status.
      * @param {string} newStatus
-     * @returns a Promise for the API request.
+     * @param {string[]} task_statuses The task statuses compatible with the transition to new status
+     * @returns a Promise for the API request(s).
      */
-    _setTaskStatus(newStatus) {
-      if (!this.selectedTasks.length > 0) {
+    _setTaskStatus(newStatus, task_statuses) {
+      if (!this.selectedTasks || this.selectedTasks.length === 0) {
         console.warn(`_setTaskStatus(${newStatus}) impossible, no selected tasks`);
         return;
       }
-      const statuschange = new API.TaskStatusChange(newStatus, 'requested from web interface');
-      return Promise.all(
-        this.selectedTasks.map((task) => {
-          return jobsAPI.setTaskStatus(task.id, statuschange);
-        })
+
+      const { compatibleTasks, incompatibleTasks } = this.selectedTasks.reduce(
+        (result, task) => {
+          if (task_statuses.includes(task.status)) {
+            result.compatibleTasks.push(task);
+          } else {
+            result.incompatibleTasks.push(task);
+          }
+          return result;
+        },
+        { compatibleTasks: [], incompatibleTasks: [] }
       );
+
+      const statuschange = new API.TaskStatusChange(newStatus, 'requested from web interface');
+      return Promise.all([
+        {
+          incompatibleTasks,
+          compatibleTasks: compatibleTasks.map((task) =>
+            jobsAPI.setTaskStatus(task.id, statuschange)
+          ),
+          totalTasks: this.selectedTasks.length,
+        },
+      ]);
     },
   },
 });
