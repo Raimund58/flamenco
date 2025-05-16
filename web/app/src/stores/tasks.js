@@ -6,7 +6,7 @@ import { useJobs } from '@/stores/jobs';
 
 const jobsAPI = new API.JobsApi(getAPIClient());
 
-const taskStatusCanCancel = ['queued', 'active', 'soft-failed'];
+const taskStatusCanCancel = ['active', 'queued', 'soft-failed'];
 const taskStatusCanRequeue = ['canceled', 'completed', 'failed'];
 // 'use' prefix is idiomatic for Pinia stores.
 // See https://pinia.vuejs.org/core-concepts/
