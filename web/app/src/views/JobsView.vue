@@ -13,12 +13,7 @@
         ref="jobDetails"
         :jobData="jobs.activeJob"
         @reshuffled="_recalcTasksTableHeight" />
-      <tasks-table
-        v-if="hasJobData"
-        ref="tasksTable"
-        :jobID="jobID"
-        :taskID="taskID"
-        @tableRowClicked="onTableTaskClicked" />
+      <tasks-table v-if="hasJobData" ref="tasksTable" :jobID="jobID" :taskID="taskID" />
     </template>
   </div>
   <div class="col col-3">

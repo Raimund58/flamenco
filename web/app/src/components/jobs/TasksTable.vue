@@ -26,7 +26,6 @@ import TaskActionsBar from '@/components/jobs/TaskActionsBar.vue';
 import StatusFilterBar from '@/components/StatusFilterBar.vue';
 
 export default {
-  emits: ['tableRowClicked'],
   props: [
     'jobID', // ID of the job of which the tasks are shown here.
     'taskID', // The active task.
