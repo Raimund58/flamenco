@@ -152,8 +152,6 @@ export default {
 
       jobsApi.fetchJobTasks(this.jobID).then(
         (data) => {
-          // "Down-cast" to TaskUpdate to only get those fields, just for debugging things:
-          // let tasks = data.tasks.map((j) => API.TaskUpdate.constructFromObject(j));
           this.tabulator.setData(data.tasks);
 
           // No active task
