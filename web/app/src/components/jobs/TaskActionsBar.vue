@@ -31,10 +31,10 @@ export default {
     _handleTaskActionPromise(promise, description) {
       return promise
         .then((values) => {
-          const { incompatibleTasks, compatibleTasks, totalTasks } = values[0];
+          const { incompatibleTasks, compatibleTasks, totalTaskCount } = values;
 
           // TODO: messages could be improved to specify the names of tasks that failed
-          const failedMessage = `Could not apply ${description} status to ${incompatibleTasks.length} out of ${totalTasks} task(s).`;
+          const failedMessage = `Could not apply ${description} status to ${incompatibleTasks.length} out of ${totalTaskCount} task(s).`;
           const successMessage = `${compatibleTasks.length} task(s) successfully ${description}.`;
 
           this.notifs.add(

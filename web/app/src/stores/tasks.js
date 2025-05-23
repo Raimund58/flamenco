@@ -106,7 +106,9 @@ export const useTasks = defineStore('tasks', {
      * @returns a Promise for the API request(s).
      */
     _setTaskStatus(newStatus, task_statuses) {
-      if (!this.selectedTasks || this.selectedTasks.length === 0) {
+      const totalTaskCount = this.selectedTasks.length;
+
+      if (!this.selectedTasks || totalTaskCount === 0) {
         console.warn(`_setTaskStatus(${newStatus}) impossible, no selected tasks`);
         return;
       }
@@ -124,15 +126,15 @@ export const useTasks = defineStore('tasks', {
       );
 
       const statuschange = new API.TaskStatusChange(newStatus, 'requested from web interface');
-      return Promise.all([
-        {
-          incompatibleTasks,
-          compatibleTasks: compatibleTasks.map((task) =>
-            jobsAPI.setTaskStatus(task.id, statuschange)
-          ),
-          totalTasks: this.selectedTasks.length,
-        },
-      ]);
+      const setTaskStatusPromises = compatibleTasks.map((task) =>
+        jobsAPI.setTaskStatus(task.id, statuschange)
+      );
+
+      return Promise.all(setTaskStatusPromises).then((results) => ({
+        compatibleTasks: results,
+        incompatibleTasks,
+        totalTaskCount,
+      }));
     },
   },
 });

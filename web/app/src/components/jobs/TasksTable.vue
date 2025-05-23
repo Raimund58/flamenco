@@ -145,34 +145,34 @@ export default {
         return;
       }
 
-      this.tabulator.deselectRow(); // Deselect all rows before setting new task data. This prevents the error caused by trying to deselect rows that don't exist on the new data.
+      // Deselect all rows before setting new task data. This prevents the error caused by trying to deselect rows that don't exist on the new data.
+      this.tabulator.deselectRow();
 
       const jobsApi = new API.JobsApi(getAPIClient()); // init the API
 
       jobsApi.fetchJobTasks(this.jobID).then(
         (data) => {
           this.tabulator.setData(data.tasks);
+          this._refreshAvailableStatuses();
+          this.recalcTableHeight();
 
-          // No active task
+          // If there's no active task, reset the state and Pinia stores
           if (!this.taskID) {
             this.tasks.clearActiveTask();
             this.tasks.clearSelectedTasks();
             this.lastSelectedTaskPosition = null;
-          } else {
-            // Active task present
-            jobsApi.fetchTask(this.taskID).then((task) => {
-              this.tasks.setActiveTask(task);
-              this.tasks.setSelectedTasks([task]);
-
-              const activeRow = this.tabulator.getRow(this.taskID);
-              this.lastSelectedTaskPosition = activeRow.getPosition(); // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
-              this.tabulator.selectRow(activeRow); // Make sure the active row on tabulator has the selected status toggled as well
-            });
+            return;
           }
 
-          this._refreshAvailableStatuses();
+          // Otherwise, set the state and Pinia stores
+          jobsApi.fetchTask(this.taskID).then((task) => {
+            this.tasks.setActiveTask(task);
+            this.tasks.setSelectedTasks([task]);
 
-          this.recalcTableHeight();
+            const activeRow = this.tabulator.getRow(this.taskID);
+            this.lastSelectedTaskPosition = activeRow.getPosition(); // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
+            this.tabulator.selectRow(activeRow); // Make sure the active row on tabulator has the selected status toggled as well
+          });
         },
         (error) => {
           // TODO: error handling.
@@ -206,13 +206,13 @@ export default {
         // Shift + Click - selects a range of rows
         let start = Math.min(position, this.lastSelectedTaskPosition);
         let end = Math.max(position, this.lastSelectedTaskPosition);
-        const range = [];
+        const rowsToSelect = [];
 
         for (let i = start; i <= end; i++) {
           const currRow = this.tabulator.getRowFromPosition(i);
-          range.push(currRow);
+          rowsToSelect.push(currRow);
         }
-        this.tabulator.selectRow(range);
+        this.tabulator.selectRow(rowsToSelect);
       } else if (event.ctrlKey || event.metaKey) {
         // Supports Cmd key on MacOS
         // Ctrl + Click - toggles additional rows
@@ -235,7 +235,8 @@ export default {
 
         const jobsApi = new API.JobsApi(getAPIClient()); // init the API
         jobsApi.fetchTask(rowData.id).then((task) => {
-          this.tasks.setActiveTask(task); // Get the full task details and set the active task. Setting the active task with row.getData() will result in missing fields, causing TaskDetails to break.
+          // row.getData() will return the API.TaskSummary data, while tasks.setActiveTask() needs the entire API.Task
+          this.tasks.setActiveTask(task);
         });
         this.lastSelectedTaskPosition = position;
       } else {
