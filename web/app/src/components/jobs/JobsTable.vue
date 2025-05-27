@@ -37,8 +37,8 @@ export default {
     return {
       shownStatuses: [],
       availableStatuses: [], // Will be filled after data is loaded from the backend.
-
       jobs: useJobs(),
+      lastSelectedJobPosition: null,
     };
   },
   mounted() {
@@ -182,13 +182,65 @@ export default {
         }) // Resize columns based on new data.
         .then(this._refreshAvailableStatuses);
     },
+    handleMultiSelect(event, row, tabulator) {
+      const position = row.getPosition();
 
+      // Manage the click event and Tabulator row selection
+      if (event.shiftKey && this.lastSelectedJobPosition) {
+        // Shift + Click - selects a range of rows
+        let start = Math.min(position, this.lastSelectedJobPosition);
+        let end = Math.max(position, this.lastSelectedJobPosition);
+        const rowsToSelect = [];
+
+        for (let i = start; i <= end; i++) {
+          const currRow = this.tabulator.getRowFromPosition(i);
+          rowsToSelect.push(currRow);
+        }
+        tabulator.selectRow(rowsToSelect);
+      } else if (event.ctrlKey || event.metaKey) {
+        // Supports Cmd key on MacOS
+        // Ctrl + Click - toggles additional rows
+        if (tabulator.getSelectedRows().includes(row)) {
+          tabulator.deselectRow(row);
+        } else {
+          tabulator.selectRow(row);
+        }
+      } else if (!event.ctrlKey && !event.metaKey) {
+        // Regular Click - resets the selection to one row
+        tabulator.deselectRow(); // De-select all rows
+        tabulator.selectRow(row);
+      }
+    },
     onRowClick(event, row) {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another job would
       // overwrite the old job's ID, and this prevents that.
       const rowData = plain(row.getData());
       this.$emit('tableRowClicked', rowData);
+      
+      // Handles Shift + Click, Ctrl + Click, and regular Click
+      this.handleMultiSelect(event, row, this.tabulator);
+
+      // Update the app route, Pinia store, and component state
+      if (this.tabulator.getSelectedRows().includes(row)) {
+        // The row was toggled -> selected
+        const rowData = row.getData();
+
+        const jobsApi = new API.JobsApi(getAPIClient()); // init the API
+        jobsApi.fetchJob(rowData.id).then((job) => {
+          this.jobs.setActiveJob(job);
+        });
+        this.lastSelectedJobPosition = row.getPosition();
+      } else {
+        // The row was toggled -> de-selected
+        this.jobs.clearActiveJob();
+        this.lastSelectedJobPosition = null;
+      }
+
+      this.jobs.setSelectedJobs(this.getSelectedJobs()); // Set the selected jobs according to tabulator's selected rows
+    },
+    getSelectedJobs() {
+      return this.tabulator.getSelectedData();
     },
     toggleStatusFilter(status) {
       const asSet = new Set(this.shownStatuses);
