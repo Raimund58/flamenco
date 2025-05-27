@@ -130,7 +130,7 @@ export const useTasks = defineStore('tasks', {
         jobsAPI.setTaskStatus(task.id, statuschange)
       );
 
-      return Promise.all(setTaskStatusPromises).then((results) => ({
+      return Promise.allSettled(setTaskStatusPromises).then((results) => ({
         compatibleTasks: results,
         incompatibleTasks,
         totalTaskCount,
