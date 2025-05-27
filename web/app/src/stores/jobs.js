@@ -22,19 +22,20 @@ export const useJobs = defineStore('jobs', {
      * This is written by the JobsTable.vue component.
      */
     isJobless: false,
+    selectedJobs: [],
   }),
   getters: {
     canDelete() {
-      return this._anyJobWithStatus(['queued', 'paused', 'failed', 'completed', 'canceled']);
+      return this._anyJobWithStatus(['canceled', 'completed', 'failed', 'paused', 'queued']);
     },
     canCancel() {
-      return this._anyJobWithStatus(['queued', 'active', 'failed']);
+      return this._anyJobWithStatus(['active', 'failed', 'queued']);
     },
     canRequeue() {
       return this._anyJobWithStatus(['canceled', 'completed', 'failed', 'paused']);
     },
     canPause() {
-      return this._anyJobWithStatus(['active', 'queued', 'canceled']);
+      return this._anyJobWithStatus(['active', 'canceled', 'queued']);
     },
   },
   actions: {
@@ -59,10 +60,20 @@ export const useJobs = defineStore('jobs', {
         state.hasChanged = true;
       });
     },
-    deselectAllJobs() {
+    clearActiveJob() {
       this.$patch({
         activeJob: null,
         activeJobID: '',
+      });
+    },
+    setSelectedJobs(jobs) {
+      this.$patch({
+        selectedJobs: jobs,
+      });
+    },
+    clearSelectedJobs() {
+      this.$patch({
+        selectedJobs: [],
       });
     },
 
