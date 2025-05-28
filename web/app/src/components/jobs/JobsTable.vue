@@ -211,26 +211,23 @@ export default {
       }
       const row = this.tabulator.rowManager.findRow(jobUpdate.id);
 
-      let promise = null;
-      if (jobUpdate.was_deleted) {
-        if (row) promise = row.delete();
-        else promise = Promise.resolve();
-        promise.finally(() => {
-          this.$emit('jobDeleted', jobUpdate.id);
-          if (jobUpdate.id == this.activeJobID) {
-            this.$emit('activeJobDeleted', jobUpdate.id);
-          }
+      // If the row update is for deletion, delete the row and route to /jobs
+      if (jobUpdate.was_deleted && row) {
+        row.delete().then(() => {
+          if (jobUpdate.id === this.activeJobID) this._routeToJobOverview();
         });
-      } else {
-        if (row) promise = this.tabulator.updateData([jobUpdate]);
-        else promise = this.tabulator.addData([jobUpdate]);
+        return;
       }
 
+      // If the row update is non-deletion, update the tabulator data
+      const promise = row
+        ? this.tabulator.updateData([jobUpdate]) // Update existing row
+        : this.tabulator.addData([jobUpdate]); // Add new row
       promise
         .then(this.sortData)
         .then(() => {
-          this.tabulator.redraw();
-        }) // Resize columns based on new data.
+          this.tabulator.redraw(); // Resize columns based on new data.
+        })
         .then(this._refreshAvailableStatuses);
     },
     handleMultiSelect(event, row, tabulator) {
