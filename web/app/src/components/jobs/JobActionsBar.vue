@@ -1,8 +1,8 @@
 <template>
   <div class="btn-bar jobs">
     <div class="btn-bar-popover" v-if="deleteInfo != null">
-      <p v-if="deleteInfo.shaman_checkout">Delete job, including Shaman checkout?</p>
-      <p v-else>Delete job? The job files will be kept.</p>
+      <p v-if="deleteInfo.shaman_checkout">Delete job(s), including Shaman checkout?</p>
+      <p v-else>Delete job(s)? The job file(s) will be kept.</p>
       <div class="inner-btn-bar">
         <button class="btn cancel" v-on:click="_hideDeleteJobPopup">Cancel</button>
         <button class="btn delete dangerous" v-on:click="onButtonDeleteConfirmed">Delete</button>
@@ -34,6 +34,10 @@ import { getAPIClient } from '@/api-client';
 import { JobsApi } from '@/manager-api';
 import { JobDeletionInfo } from '@/manager-api';
 
+const cancelDescription = 'marked for cancellation';
+const requeueDescription = 'marked for requeueing';
+const pauseDescription = 'marked for pausing';
+const deleteDescription = 'marked for deleting';
 export default {
   name: 'JobActionsBar',
   props: ['activeJobID'],
@@ -55,46 +59,49 @@ export default {
       this._startJobDeletionFlow();
     },
     onButtonDeleteConfirmed() {
-      return this.jobs
-        .deleteJobs()
-        .then(() => {
-          this.notifs.add('job marked for deletion');
+      return this._handleJobActionPromise(this.jobs.deleteJobs(), deleteDescription);
+    },
+    onButtonCancel() {
+      return this._handleJobActionPromise(this.jobs.cancelJobs(), cancelDescription);
+    },
+    onButtonRequeue() {
+      return this._handleJobActionPromise(this.jobs.requeueJobs(), requeueDescription);
+    },
+    onButtonPause() {
+      return this._handleJobActionPromise(this.jobs.pauseJobs(), pauseDescription);
+    },
+
+    _handleJobActionPromise(promise, description) {
+      return promise
+        .then((values) => {
+          const { incompatibleJobs, compatibleJobs, totalJobCount } = values;
+
+          // TODO: messages could be improved to specify the names of jobs that failed
+          const failedMessage = `Could not apply ${description} status to ${incompatibleJobs.length} out of ${totalJobCount} job(s).`;
+          const successMessage = `${compatibleJobs.length} job(s) successfully ${description}.`;
+
+          this.notifs.add(
+            `${compatibleJobs.length > 0 ? successMessage : ''}
+             ${incompatibleJobs.length > 0 ? failedMessage : ''}`
+          );
         })
         .catch((error) => {
           const errorMsg = JSON.stringify(error); // TODO: handle API errors better.
           this.notifs.add(`Error: ${errorMsg}`);
         })
-        .finally(this._hideDeleteJobPopup);
-    },
-    onButtonCancel() {
-      return this._handleJobActionPromise(this.jobs.cancelJobs(), 'marked for cancellation');
-    },
-    onButtonRequeue() {
-      return this._handleJobActionPromise(this.jobs.requeueJobs(), 'requeueing');
-    },
-    onButtonPause() {
-      return this._handleJobActionPromise(this.jobs.pauseJobs(), 'marked for pausing');
-    },
-
-    _handleJobActionPromise(promise, description) {
-      return promise.then(() => {
-        // There used to be a call to `this.notifs.add(message)` here, but now
-        // that job status changes are logged in the notifications anyway,
-        // it's no longer necessary.
-        // This function is still kept, in case we want to bring back the
-        // notifications when multiple jobs can be selected. Then a summary
-        // ("N jobs requeued") could be logged here.btn-bar-popover
-      });
+        .finally(() => {
+          if (description === deleteDescription) this._hideDeleteJobPopup();
+        });
     },
 
     _startJobDeletionFlow() {
-      if (!this.activeJobID) {
-        this.notifs.add('No active job, unable to delete anything');
+      if (!this.jobs.selectedJobs.length) {
+        this.notifs.add('No selected job(s), unable to delete anything');
         return;
       }
 
       this.jobsAPI
-        .deleteJobWhatWouldItDo(this.activeJobID)
+        .deleteJobWhatWouldItDo(this.jobs.selectedJobs[0].id)
         .then(this._showDeleteJobPopup)
         .catch((error) => {
           const errorMsg = JSON.stringify(error); // TODO: handle API errors better.
