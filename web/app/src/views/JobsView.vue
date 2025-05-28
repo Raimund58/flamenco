@@ -1,10 +1,6 @@
 <template>
   <div class="col col-1">
-    <jobs-table
-      ref="jobsTable"
-      :activeJobID="jobID"
-      @tableRowClicked="onTableJobClicked"
-      @activeJobDeleted="onActiveJobDeleted" />
+    <jobs-table ref="jobsTable" :activeJobID="jobID" />
   </div>
   <div class="col col-2 job-details-column" id="col-job-details">
     <get-the-addon v-if="jobs.isJobless" />
@@ -115,7 +111,6 @@ export default {
     //   console.log("Pinia state   :", state)
     // })
 
-    this._fetchJob(this.jobID);
     this._fetchTask(this.taskID);
 
     window.addEventListener('resize', this._recalcTasksTableHeight);
@@ -124,9 +119,6 @@ export default {
     window.removeEventListener('resize', this._recalcTasksTableHeight);
   },
   watch: {
-    jobID(newJobID, oldJobID) {
-      this._fetchJob(newJobID);
-    },
     taskID(newTaskID, oldTaskID) {
       this._fetchTask(newTaskID);
     },
@@ -137,16 +129,8 @@ export default {
     },
   },
   methods: {
-    onTableJobClicked(rowData) {
-      // Don't route to the current job, as that'll deactivate the current task.
-      if (rowData.id == this.jobID) return;
-      this._routeToJob(rowData.id);
-    },
     onTableTaskClicked(rowData) {
       this._routeToTask(rowData.id);
-    },
-    onActiveJobDeleted(deletedJobUUID) {
-      this._routeToJobOverview();
     },
 
     onSelectedTaskChanged(taskSummary) {
@@ -183,7 +167,6 @@ export default {
         return;
       }
 
-      this._fetchJob(this.jobID);
       if (jobUpdate.refresh_tasks) {
         if (this.$refs.tasksTable) this.$refs.tasksTable.fetchTasks();
         this._fetchTask(this.taskID);
@@ -217,20 +200,6 @@ export default {
     },
 
     /**
-     * Send to the job overview page, i.e. job view without active job.
-     */
-    _routeToJobOverview() {
-      const route = { name: 'jobs' };
-      this.$router.push(route);
-    },
-    /**
-     * @param {string} jobID job ID to navigate to, can be empty string for "no active job".
-     */
-    _routeToJob(jobID) {
-      const route = { name: 'jobs', params: { jobID: jobID } };
-      this.$router.push(route);
-    },
-    /**
      * @param {string} taskID task ID to navigate to within this job, can be
      * empty string for "no active task".
      */
@@ -238,36 +207,6 @@ export default {
       const route = { name: 'jobs', params: { jobID: this.jobID, taskID: taskID } };
       this.$router.push(route);
     },
-
-    /**
-     * Fetch job info and set the active job once it's received.
-     * @param {string} jobID job ID, can be empty string for "no job".
-     */
-    _fetchJob(jobID) {
-      if (!jobID) {
-        this.jobs.deselectAllJobs();
-        return;
-      }
-
-      const jobsAPI = new API.JobsApi(getAPIClient());
-      return jobsAPI
-        .fetchJob(jobID)
-        .then((job) => {
-          this.jobs.setActiveJob(job);
-          // Forward the full job to Tabulator, so that that gets updated too.
-          this.$refs.jobsTable.processJobUpdate(job);
-          this._recalcTasksTableHeight();
-        })
-        .catch((err) => {
-          if (err.status == 404) {
-            // It can happen that a job cannot be found, for example when it was asynchronously deleted.
-            this.jobs.deselectAllJobs();
-            return;
-          }
-          console.log(`Unable to fetch job ${jobID}:`, err);
-        });
-    },
-
     /**
      * Fetch task info and set the active task once it's received.
      * @param {string} taskID task ID, can be empty string for "no task".

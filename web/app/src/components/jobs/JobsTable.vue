@@ -121,6 +121,20 @@ export default {
     },
   },
   methods: {
+    /**
+     * Send to the job overview page, i.e. job view without active job.
+     */
+    _routeToJobOverview() {
+      const route = { name: 'jobs' };
+      this.$router.push(route);
+    },
+    /**
+     * @param {string} jobID job ID to navigate to, can be empty string for "no active job".
+     */
+    _routeToJob(jobID) {
+      const route = { name: 'jobs', params: { jobID: jobID } };
+      this.$router.push(route);
+    },
     onReconnected() {
       // If the connection to the backend was lost, we have likely missed some
       // updates. Just fetch the data and start from scratch.
@@ -137,20 +151,57 @@ export default {
     fetchAllJobs() {
       const jobsApi = new API.JobsApi(getAPIClient());
       this.jobs.isJobless = false;
-      jobsApi.fetchJobs().then(this.onJobsFetched, function (error) {
-        // TODO: error handling.
-        console.error(error);
-      });
-    },
-    onJobsFetched(data) {
-      // "Down-cast" to JobUpdate to only get those fields, just for debugging things:
-      // data.jobs = data.jobs.map((j) => API.JobUpdate.constructFromObject(j));
-      const hasJobs = data && data.jobs && data.jobs.length > 0;
-      this.jobs.isJobless = !hasJobs;
-      this.tabulator.setData(data.jobs);
-      this._refreshAvailableStatuses();
+      jobsApi
+        .fetchJobs()
+        .then((data) => {
+          this.tabulator.setData(data.jobs);
+          this._refreshAvailableStatuses();
+          this.recalcTableHeight();
+          // "Down-cast" to JobUpdate to only get those fields, just for debugging things:
+          // data.jobs = data.jobs.map((j) => API.JobUpdate.constructFromObject(j));
 
-      this.recalcTableHeight();
+          const hasJobs = data && data.jobs && data.jobs.length > 0;
+          this.jobs.isJobless = !hasJobs;
+          this.fetchActiveJob();
+        })
+        .catch((err) => {
+          console.error(err);
+        });
+    },
+    /**
+     * Fetch job info and set the active job once it's received. Update pinia stores and state accordingly.
+     * @param {string} jobID job ID, can be empty string for "no job".
+     */
+    fetchActiveJob() {
+      // If there's no active job, reset the state and Pinia stores
+      if (!this.activeJobID) {
+        this.jobs.clearActiveJob();
+        this.jobs.clearSelectedJobs();
+        this.lastSelectedJobPosition = null;
+        return;
+      }
+
+      const jobsApi = new API.JobsApi(getAPIClient());
+      // Otherwise, set the state and Pinia stores
+      jobsApi
+        .fetchJob(this.activeJobID)
+        .then((job) => {
+          this.jobs.setActiveJob(job);
+          this.processJobUpdate(job);
+          this.jobs.setSelectedJobs([job]);
+
+          const activeRow = this.tabulator.getRow(this.activeJobID);
+          this.lastSelectedJobPosition = activeRow.getPosition(); // If the page is reloaded, re-initialize the last selected job (or active job) position, allowing the user to multi-select from that job.
+          this.tabulator.selectRow(activeRow); // Make sure the active row on tabulator has the selected status toggled as well
+        })
+        .catch((err) => {
+          if (err.status === 404) {
+            // It can happen that a job cannot be found, for example when it was asynchronously deleted.
+            this.jobs.clearActiveJob();
+            return;
+          }
+          console.error(`Unable to fetch job ${this.activeJobID}:`, err);
+        });
     },
     processJobUpdate(jobUpdate) {
       // updateData() will only overwrite properties that are actually set on
@@ -215,9 +266,7 @@ export default {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another job would
       // overwrite the old job's ID, and this prevents that.
-      const rowData = plain(row.getData());
-      this.$emit('tableRowClicked', rowData);
-      
+
       // Handles Shift + Click, Ctrl + Click, and regular Click
       this.handleMultiSelect(event, row, this.tabulator);
 
@@ -225,6 +274,7 @@ export default {
       if (this.tabulator.getSelectedRows().includes(row)) {
         // The row was toggled -> selected
         const rowData = row.getData();
+        this._routeToJob(rowData.id);
 
         const jobsApi = new API.JobsApi(getAPIClient()); // init the API
         jobsApi.fetchJob(rowData.id).then((job) => {
@@ -233,6 +283,7 @@ export default {
         this.lastSelectedJobPosition = row.getPosition();
       } else {
         // The row was toggled -> de-selected
+        this._routeToJob('');
         this.jobs.clearActiveJob();
         this.lastSelectedJobPosition = null;
       }
