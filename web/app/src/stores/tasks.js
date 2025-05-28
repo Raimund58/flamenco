@@ -93,7 +93,7 @@ export const useTasks = defineStore('tasks', {
      * @returns bool indicating whether there is a selected task with any of the given statuses.
      */
     _anyTaskWithStatus(task_statuses) {
-      if (this.selectedTasks && this.selectedTasks.length > 0) {
+      if (this.selectedTasks.length) {
         return this.selectedTasks.some((task) => task_statuses.includes(task.status));
       }
       return false;
@@ -108,7 +108,7 @@ export const useTasks = defineStore('tasks', {
     _setTaskStatus(newStatus, task_statuses) {
       const totalTaskCount = this.selectedTasks.length;
 
-      if (!this.selectedTasks || totalTaskCount === 0) {
+      if (!totalTaskCount) {
         console.warn(`_setTaskStatus(${newStatus}) impossible, no selected tasks`);
         return;
       }

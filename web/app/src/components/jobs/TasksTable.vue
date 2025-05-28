@@ -138,6 +138,32 @@ export default {
       this.tabulator.setFilter(this._filterByStatus);
       this.fetchTasks();
     },
+    /**
+     * Fetch task info and set the active task once it's received.
+     * @param {string} taskID task ID, can be empty string for "no task".
+     */
+    fetchActiveTask(taskID) {
+      // If there's no active task, reset the state and Pinia stores
+      if (!taskID) {
+        this.tasks.clearActiveTask();
+        this.tasks.clearSelectedTasks();
+        this.lastSelectedTaskPosition = null;
+        return;
+      }
+
+      // Otherwise, set the state and Pinia stores
+      const jobsApi = new API.JobsApi(getAPIClient()); // init the API
+      jobsApi.fetchTask(this.taskID).then((task) => {
+        this.tasks.setActiveTask(task);
+        this.tasks.setSelectedTasks([task]);
+
+        const activeRow = this.tabulator.getRow(this.taskID);
+        // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
+        this.lastSelectedTaskPosition = activeRow.getPosition();
+        // Make sure the active row on tabulator has the selected status toggled as well
+        this.tabulator.selectRow(activeRow);
+      });
+    },
     fetchTasks() {
       // No active job
       if (!this.jobID) {
@@ -156,23 +182,7 @@ export default {
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
 
-          // If there's no active task, reset the state and Pinia stores
-          if (!this.taskID) {
-            this.tasks.clearActiveTask();
-            this.tasks.clearSelectedTasks();
-            this.lastSelectedTaskPosition = null;
-            return;
-          }
-
-          // Otherwise, set the state and Pinia stores
-          jobsApi.fetchTask(this.taskID).then((task) => {
-            this.tasks.setActiveTask(task);
-            this.tasks.setSelectedTasks([task]);
-
-            const activeRow = this.tabulator.getRow(this.taskID);
-            this.lastSelectedTaskPosition = activeRow.getPosition(); // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
-            this.tabulator.selectRow(activeRow); // Make sure the active row on tabulator has the selected status toggled as well
-          });
+          this.fetchActiveTask(this.taskID);
         },
         (error) => {
           // TODO: error handling.
@@ -198,7 +208,7 @@ export default {
     getSelectedTasks() {
       return this.tabulator.getSelectedData();
     },
-    onRowClick(event, row) {
+    handleMultiSelect(event, row, tabulator) {
       const position = row.getPosition();
 
       // Manage the click event and Tabulator row selection
@@ -212,20 +222,24 @@ export default {
           const currRow = this.tabulator.getRowFromPosition(i);
           rowsToSelect.push(currRow);
         }
-        this.tabulator.selectRow(rowsToSelect);
+        tabulator.selectRow(rowsToSelect);
       } else if (event.ctrlKey || event.metaKey) {
         // Supports Cmd key on MacOS
         // Ctrl + Click - toggles additional rows
-        if (this.tabulator.getSelectedRows().includes(row)) {
-          this.tabulator.deselectRow(row);
+        if (tabulator.getSelectedRows().includes(row)) {
+          tabulator.deselectRow(row);
         } else {
-          this.tabulator.selectRow(row);
+          tabulator.selectRow(row);
         }
       } else if (!event.ctrlKey && !event.metaKey) {
         // Regular Click - resets the selection to one row
-        this.tabulator.deselectRow(); // De-select all rows
-        this.tabulator.selectRow(row);
+        tabulator.deselectRow(); // De-select all rows
+        tabulator.selectRow(row);
       }
+    },
+    onRowClick(event, row) {
+      // Handles Shift + Click, Ctrl + Click, and regular Click
+      this.handleMultiSelect(event, row, this.tabulator);
 
       // Update the app route, Pinia store, and component state
       if (this.tabulator.getSelectedRows().includes(row)) {
@@ -238,7 +252,7 @@ export default {
           // row.getData() will return the API.TaskSummary data, while tasks.setActiveTask() needs the entire API.Task
           this.tasks.setActiveTask(task);
         });
-        this.lastSelectedTaskPosition = position;
+        this.lastSelectedTaskPosition = row.getPosition();
       } else {
         // The row was toggled -> de-selected
         this._routeToTask('');
