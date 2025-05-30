@@ -102,11 +102,6 @@ export default {
       this.$nextTick(this.recalcTableHeight);
     },
   },
-  computed: {
-    selectedIDs() {
-      return this.tabulator.getSelectedData().map((worker) => worker.id);
-    },
-  },
   methods: {
     /**
      * @param {string} workerID worker ID to navigate to, can be empty string for "no active worker".
@@ -130,7 +125,6 @@ export default {
     },
     /**
      * Fetch worker info and set the active worker once it's received.
-     * @param {string} workerID worker ID, can be empty string for "no worker".
      */
     fetchActiveWorker() {
       // If there's no active Worker, reset the state and Pinia stores
@@ -152,6 +146,9 @@ export default {
         this.tabulator.selectRow(activeRow);
       });
     },
+    /**
+     * Fetch all workers and set the Tabulator data.
+     */
     fetchAllWorkers() {
       this.api
         .fetchWorkers()
