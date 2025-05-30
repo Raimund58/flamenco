@@ -102,9 +102,11 @@ function performWorkerAction() {
   const promises = workers.selectedWorkers.map((worker) =>
     api
       .requestWorkerStatusChange(worker.id, statuschange)
-      .then(() => notifs.add(`${worker.name} status change to ${action.target_status} confirmed.`))
+      .then(() =>
+        notifs.add(`Worker ${worker.name} status change to ${action.target_status} confirmed.`)
+      )
       .catch((error) =>
-        notifs.add(`Error requesting ${worker.name} status change: ${error.body.message}`)
+        notifs.add(`Error requesting worker ${worker.name} status change: ${error.body.message}`)
       )
   );
 
