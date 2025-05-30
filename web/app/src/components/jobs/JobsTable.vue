@@ -245,6 +245,9 @@ export default {
           rowsToSelect.push(currRow);
         }
         tabulator.selectRow(rowsToSelect);
+
+        // Remove the text selection that occurs
+        document.getSelection().removeAllRanges();
       } else if (event.ctrlKey || event.metaKey) {
         // Supports Cmd key on MacOS
         // Ctrl + Click - toggles additional rows
