@@ -171,34 +171,34 @@ export default {
       // warning when the row cannot be found,
       const existingRow = this.tabulator.rowManager.findRow(workerUpdate.id);
 
-      let promise;
-      // TODO: clean up the code below:
+      // Delete the row
+      if (existingRow && workerUpdate.deleted_at) {
+        this._routeToWorker('');
+        existingRow.delete();
+        return;
+      }
+
       if (existingRow) {
-        if (workerUpdate.deleted_at) {
-          // This is a deletion, not a regular update.
-          this._routeToWorker('');
-          promise = existingRow.delete();
-        } else {
-          // Tabbulator doesn't update ommitted fields, but if `status_change`
-          // is ommitted it means "no status change requested"; this should still
-          // force an update of the `status_change` field.
-          if (!workerUpdate.status_change) {
-            workerUpdate.status_change = null;
-          }
-          promise = this.tabulator.updateData([workerUpdate]);
+        // Prepare to update an existing row.
+        // Tabulator doesn't update ommitted fields, but if `status_change`
+        // is ommitted it means "no status change requested"; this should still
+        // force an update of the `status_change` field.
+        workerUpdate.status_change = !workerUpdate.status_change
+          ? null
+          : workerUpdate.status_change;
+      }
+
+      const promise = existingRow
+        ? // Update the existing row.
           // Tabulator doesn't know we're using 'status_change' in the 'status'
           // column, so it also won't know to redraw when that field changes.
-          promise.then(() => existingRow.reinitialize(true));
-        }
-      } else {
-        promise = this.tabulator.addData([workerUpdate]);
-      }
+          this.tabulator.updateData([workerUpdate]).then(() => existingRow.reinitialize(true))
+        : this.tabulator.addData([workerUpdate]); // Add a new row.
+
       promise
-        .then(this.sortData)
-        .then(() => {
-          this.tabulator.redraw();
-        }) // Resize columns based on new data.
-        .then(this._refreshAvailableStatuses);
+        .then(this.sortData())
+        .then(() => this.tabulator.redraw())
+        .then(this._refreshAvailableStatuses); // Resize columns based on new data.
 
       // TODO: this should also resize the columns, as the status column can
       // change sizes considerably.
