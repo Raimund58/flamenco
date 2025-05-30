@@ -42,6 +42,7 @@ export default {
 
       shownStatuses: [],
       availableStatuses: [], // Will be filled after data is loaded from the backend.
+      lastSelectedWorkerPosition: null,
     };
   },
   mounted() {
@@ -121,15 +122,15 @@ export default {
     },
     fetchAllWorkers() {
       const api = new WorkerMgtApi(getAPIClient());
-      api.fetchWorkers().then(this.onWorkersFetched, function (error) {
-        // TODO: error handling.
-        console.error(error);
-      });
-    },
-    onWorkersFetched(data) {
-      this.tabulator.setData(data.workers);
-      this._refreshAvailableStatuses();
-      this.recalcTableHeight();
+      api
+        .fetchWorkers()
+        .then((data) => {
+          this.tabulator.setData(data.workers);
+          this._refreshAvailableStatuses();
+          this.recalcTableHeight();
+
+        })
+        .catch((error) => console.error(error));
     },
     processWorkerUpdate(workerUpdate) {
       if (!this.tabulator.initialized) return;
@@ -169,13 +170,49 @@ export default {
       // TODO: this should also resize the columns, as the status column can
       // change sizes considerably.
     },
+    handleMultiSelect(event, row, tabulator) {
+      const position = row.getPosition();
 
+      // Manage the click event and Tabulator row selection
+      if (event.shiftKey && this.lastSelectedWorkerPosition) {
+        // Shift + Click - selects a range of rows
+        let start = Math.min(position, this.lastSelectedWorkerPosition);
+        let end = Math.max(position, this.lastSelectedWorkerPosition);
+        const rowsToSelect = [];
+
+        for (let i = start; i <= end; i++) {
+          const currRow = this.tabulator.getRowFromPosition(i);
+          rowsToSelect.push(currRow);
+        }
+        tabulator.selectRow(rowsToSelect);
+
+        document.getSelection().removeAllRanges();
+      } else if (event.ctrlKey || event.metaKey) {
+        // Supports Cmd key on MacOS
+        // Ctrl + Click - toggles additional rows
+        if (tabulator.getSelectedRows().includes(row)) {
+          tabulator.deselectRow(row);
+        } else {
+          tabulator.selectRow(row);
+        }
+      } else if (!event.ctrlKey && !event.metaKey) {
+        // Regular Click - resets the selection to one row
+        tabulator.deselectRow(); // De-select all rows
+        tabulator.selectRow(row);
+      }
+    },
     onRowClick(event, row) {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another worker would
       // overwrite the old worker's ID, and this prevents that.
       const rowData = plain(row.getData());
       this.$emit('tableRowClicked', rowData);
+
+      this.handleMultiSelect(event, row, this.tabulator);
+
+    },
+    getSelectedWorkers() {
+      return this.tabulator.getSelectedData();
     },
     toggleStatusFilter(status) {
       const asSet = new Set(this.shownStatuses);
