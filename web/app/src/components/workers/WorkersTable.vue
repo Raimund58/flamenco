@@ -132,16 +132,16 @@ export default {
      * Fetch worker info and set the active worker once it's received.
      * @param {string} workerID worker ID, can be empty string for "no worker".
      */
-    fetchActiveWorker(workerID) {
+    fetchActiveWorker() {
       // If there's no active Worker, reset the state and Pinia stores
-      if (!workerID) {
+      if (!this.activeWorkerID) {
         this.workers.clearActiveWorker();
         this.workers.clearSelectedWorkers();
         this.lastSelectedWorkerPosition = null;
         return;
       }
 
-      return this.api.fetchWorker(workerID).then((worker) => {
+      return this.api.fetchWorker(this.activeWorkerID).then((worker) => {
         this.workers.setActiveWorker(worker);
         this.workers.setSelectedWorkers([worker]);
 
@@ -160,7 +160,7 @@ export default {
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
 
-          this.fetchActiveWorker(this.activeWorkerID);
+          this.fetchActiveWorker();
         })
         .catch((error) => console.error(error));
     },
