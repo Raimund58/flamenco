@@ -140,11 +140,10 @@ export default {
     },
     /**
      * Fetch task info and set the active task once it's received.
-     * @param {string} taskID task ID, can be empty string for "no task".
      */
-    fetchActiveTask(taskID) {
+    fetchActiveTask() {
       // If there's no active task, reset the state and Pinia stores
-      if (!taskID) {
+      if (!this.taskID) {
         this.tasks.clearActiveTask();
         this.tasks.clearSelectedTasks();
         this.lastSelectedTaskPosition = null;
@@ -164,6 +163,9 @@ export default {
         this.tabulator.selectRow(activeRow);
       });
     },
+    /**
+     * Fetch all tasks and set the Tabulator data
+     */
     fetchTasks() {
       // No active job
       if (!this.jobID) {
@@ -182,7 +184,7 @@ export default {
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
 
-          this.fetchActiveTask(this.taskID);
+          this.fetchActiveTask();
         },
         (error) => {
           // TODO: error handling.
