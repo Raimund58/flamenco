@@ -39,6 +39,7 @@ export default {
   data: () => {
     return {
       workers: useWorkers(),
+      api: new WorkerMgtApi(getAPIClient()),
 
       shownStatuses: [],
       availableStatuses: [], // Will be filled after data is loaded from the backend.
@@ -107,6 +108,13 @@ export default {
     },
   },
   methods: {
+    /**
+     * @param {string} workerID worker ID to navigate to, can be empty string for "no active worker".
+     */
+    _routeToWorker(workerID) {
+      const route = { name: 'workers', params: { workerID: workerID } };
+      this.$router.push(route);
+    },
     onReconnected() {
       // If the connection to the backend was lost, we have likely missed some
       // updates. Just fetch the data and start from scratch.
@@ -120,15 +128,39 @@ export default {
       this.tabulator.setFilter(this._filterByStatus);
       this.fetchAllWorkers();
     },
+    /**
+     * Fetch worker info and set the active worker once it's received.
+     * @param {string} workerID worker ID, can be empty string for "no worker".
+     */
+    fetchActiveWorker(workerID) {
+      // If there's no active Worker, reset the state and Pinia stores
+      if (!workerID) {
+        this.workers.clearActiveWorker();
+        this.workers.clearSelectedWorkers();
+        this.lastSelectedWorkerPosition = null;
+        return;
+      }
+
+      return this.api.fetchWorker(workerID).then((worker) => {
+        this.workers.setActiveWorker(worker);
+        this.workers.setSelectedWorkers([worker]);
+
+        const activeRow = this.tabulator.getRow(this.activeWorkerID);
+        // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
+        this.lastSelectedWorkerPosition = activeRow.getPosition();
+        // Make sure the active row on tabulator has the selected status toggled as well
+        this.tabulator.selectRow(activeRow);
+      });
+    },
     fetchAllWorkers() {
-      const api = new WorkerMgtApi(getAPIClient());
-      api
+      this.api
         .fetchWorkers()
         .then((data) => {
           this.tabulator.setData(data.workers);
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
 
+          this.fetchActiveWorker(this.activeWorkerID);
         })
         .catch((error) => console.error(error));
     },
@@ -144,6 +176,7 @@ export default {
       if (existingRow) {
         if (workerUpdate.deleted_at) {
           // This is a deletion, not a regular update.
+          this._routeToWorker('');
           promise = existingRow.delete();
         } else {
           // Tabbulator doesn't update ommitted fields, but if `status_change`
@@ -205,11 +238,27 @@ export default {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another worker would
       // overwrite the old worker's ID, and this prevents that.
-      const rowData = plain(row.getData());
-      this.$emit('tableRowClicked', rowData);
 
       this.handleMultiSelect(event, row, this.tabulator);
 
+      // Update the app route, Pinia store, and component state
+      if (this.tabulator.getSelectedRows().includes(row)) {
+        // The row was toggled -> selected
+        const rowData = row.getData();
+        this._routeToWorker(rowData.id);
+
+        this.api.fetchWorker(rowData.id).then((worker) => {
+          this.workers.setActiveWorker(worker);
+        });
+        this.lastSelectedWorkerPosition = row.getPosition();
+      } else {
+        // The row was toggled -> de-selected
+        this._routeToWorker('');
+        this.workers.clearActiveWorker();
+        this.lastSelectedWorkerPosition = null;
+      }
+
+      this.workers.setSelectedWorkers(this.getSelectedWorkers()); // Set the selected jobs according to tabulator's selected rows
     },
     getSelectedWorkers() {
       return this.tabulator.getSelectedData();
