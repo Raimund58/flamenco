@@ -115,11 +115,6 @@ export default {
       this.$nextTick(this.recalcTableHeight);
     },
   },
-  computed: {
-    selectedIDs() {
-      return this.tabulator.getSelectedData().map((job) => job.id);
-    },
-  },
   methods: {
     /**
      * Send to the job overview page, i.e. job view without active job.
@@ -148,6 +143,9 @@ export default {
       this.tabulator.setFilter(this._filterByStatus);
       this.fetchAllJobs();
     },
+    /**
+     * Fetch all jobs and set the Tabulator data. Update pinia stores and state accordingly.
+     */
     fetchAllJobs() {
       const jobsApi = new API.JobsApi(getAPIClient());
       this.jobs.isJobless = false;
@@ -157,8 +155,6 @@ export default {
           this.tabulator.setData(data.jobs);
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
-          // "Down-cast" to JobUpdate to only get those fields, just for debugging things:
-          // data.jobs = data.jobs.map((j) => API.JobUpdate.constructFromObject(j));
 
           const hasJobs = data && data.jobs && data.jobs.length > 0;
           this.jobs.isJobless = !hasJobs;
@@ -170,7 +166,6 @@ export default {
     },
     /**
      * Fetch job info and set the active job once it's received. Update pinia stores and state accordingly.
-     * @param {string} jobID job ID, can be empty string for "no job".
      */
     fetchActiveJob() {
       // If there's no active job, reset the state and Pinia stores
