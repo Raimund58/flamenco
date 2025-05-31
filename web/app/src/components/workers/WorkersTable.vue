@@ -140,7 +140,7 @@ export default {
         this.workers.setSelectedWorkers([worker]);
 
         const activeRow = this.tabulator.getRow(this.activeWorkerID);
-        // If the page is reloaded, re-initialize the last selected task (or active task) position, allowing the user to multi-select from that task.
+        // If the page is reloaded, re-initialize the last selected worker (or active worker) position, allowing the user to multi-select from that worker.
         this.lastSelectedWorkerPosition = activeRow.getPosition();
         // Make sure the active row on tabulator has the selected status toggled as well
         this.tabulator.selectRow(activeRow);
@@ -180,9 +180,7 @@ export default {
         // Tabulator doesn't update ommitted fields, but if `status_change`
         // is ommitted it means "no status change requested"; this should still
         // force an update of the `status_change` field.
-        workerUpdate.status_change = !workerUpdate.status_change
-          ? null
-          : workerUpdate.status_change;
+        workerUpdate.status_change = workerUpdate.status_change || null;
       }
 
       const promise = existingRow
