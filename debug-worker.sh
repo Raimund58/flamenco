@@ -5,10 +5,6 @@ curl -v -X 'POST' \
   -H 'accept: application/json' \
   -H 'Content-Type: application/json' \
   -d '{
-  "metadata": {
-    "project": "Debugging Flamenco",
-    "user.name": "コードモンキー"
-  },
   "name": "Test Worker",
   "secret": "abcdefg",
   "platform": "Linux",
