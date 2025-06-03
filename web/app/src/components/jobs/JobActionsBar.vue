@@ -1,8 +1,10 @@
 <template>
   <div class="btn-bar jobs">
-    <div class="btn-bar-popover" v-if="deleteInfo != null">
-      <p v-if="deleteInfo.shaman_checkout">Delete job(s), including Shaman checkout?</p>
-      <p v-else>Delete job(s)? The job file(s) will be kept.</p>
+    <div class="btn-bar-popover" v-if="showDeleteJobPopup">
+      <p v-if="shamanEnv">
+        Delete {{ jobs.selectedJobs.length }} job(s), including Shaman checkout?
+      </p>
+      <p v-else>Delete {{ jobs.selectedJobs.length }} job(s)? The job file(s) will be kept.</p>
       <div class="inner-btn-bar">
         <button class="btn cancel" v-on:click="_hideDeleteJobPopup">Cancel</button>
         <button class="btn delete dangerous" v-on:click="onButtonDeleteConfirmed">Delete</button>
@@ -30,9 +32,8 @@
 <script>
 import { useJobs } from '@/stores/jobs';
 import { useNotifs } from '@/stores/notifications';
-import { getAPIClient } from '@/api-client';
-import { JobsApi } from '@/manager-api';
-import { JobDeletionInfo } from '@/manager-api';
+import { getAPIClient, newBareAPIClient } from '@/api-client';
+import { JobsApi, MetaApi } from '@/manager-api';
 
 const cancelDescription = 'marked for cancellation';
 const requeueDescription = 'marked for requeueing';
@@ -45,8 +46,10 @@ export default {
     jobs: useJobs(),
     notifs: useNotifs(),
     jobsAPI: new JobsApi(getAPIClient()),
+    metaAPI: new MetaApi(newBareAPIClient()),
 
-    deleteInfo: null,
+    shamanEnv: null,
+    showDeleteJobPopup: false,
   }),
   computed: {},
   watch: {
@@ -90,7 +93,7 @@ export default {
           this.notifs.add(`Error: ${errorMsg}`);
         })
         .finally(() => {
-          if (description === deleteDescription) this._hideDeleteJobPopup();
+          this._hideDeleteJobPopup();
         });
     },
 
@@ -100,24 +103,36 @@ export default {
         return;
       }
 
-      this.jobsAPI
-        .deleteJobWhatWouldItDo(this.jobs.selectedJobs[0].id)
-        .then(this._showDeleteJobPopup)
-        .catch((error) => {
-          const errorMsg = JSON.stringify(error); // TODO: handle API errors better.
-          this.notifs.add(`Error: ${errorMsg}`);
-        });
+      this._showDeleteJobPopup();
     },
 
     /**
-     * @param { JobDeletionInfo } deleteInfo
+     * Shows the delete popup, and checks for Shaman to render the correct delete confirmation message.
      */
-    _showDeleteJobPopup(deleteInfo) {
-      this.deleteInfo = deleteInfo;
+    _showDeleteJobPopup() {
+      // Concurrently fetch:
+      // 1) the first job's deletion info
+      // 2) the environment configuration
+      Promise.allSettled([
+        this.jobsAPI
+          .deleteJobWhatWouldItDo(this.jobs.selectedJobs[0].id)
+          .catch((error) => console.log('Error fetching deleteJobWhatWouldItDo:', error)),
+        this.metaAPI
+          .getConfiguration()
+          .catch((error) => console.log('Error getting configuration:', error)),
+      ]).then((results) => {
+        const [jobDeletionInfo, managerConfig] = results.map((result) => result.value);
+
+        // If either have Shaman, render the message relevant to an enabled Shaman environment
+        this.shamanEnv = jobDeletionInfo.shaman_checkout || managerConfig.shamanEnabled;
+      });
+
+      this.showDeleteJobPopup = true;
     },
 
     _hideDeleteJobPopup() {
-      this.deleteInfo = null;
+      this.shamanEnv = null;
+      this.showDeleteJobPopup = false;
     },
   },
 };
