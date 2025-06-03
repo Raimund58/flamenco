@@ -9,12 +9,7 @@
         ref="jobDetails"
         :jobData="jobs.activeJob"
         @reshuffled="_recalcTasksTableHeight" />
-      <tasks-table
-        v-if="hasJobData"
-        ref="tasksTable"
-        :jobID="jobID"
-        :taskID="taskID"
-        @tableRowClicked="onTableTaskClicked" />
+      <tasks-table v-if="hasJobData" ref="tasksTable" :jobID="jobID" :taskID="taskID" />
     </template>
   </div>
   <div class="col col-3">
@@ -58,12 +53,10 @@
 </template>
 
 <script>
-import * as API from '@/manager-api';
 import { useJobs } from '@/stores/jobs';
 import { useTasks } from '@/stores/tasks';
 import { useNotifs } from '@/stores/notifications';
 import { useTaskLog } from '@/stores/tasklog';
-import { getAPIClient } from '@/api-client';
 
 import FooterPopup from '@/components/footer/FooterPopup.vue';
 import GetTheAddon from '@/components/GetTheAddon.vue';
@@ -111,17 +104,12 @@ export default {
     //   console.log("Pinia state   :", state)
     // })
 
-    this._fetchTask(this.taskID);
-
     window.addEventListener('resize', this._recalcTasksTableHeight);
   },
   unmounted() {
     window.removeEventListener('resize', this._recalcTasksTableHeight);
   },
   watch: {
-    taskID(newTaskID, oldTaskID) {
-      this._fetchTask(newTaskID);
-    },
     showFooterPopup(shown) {
       if (shown) localStorage.setItem('footer-popover-visible', 'true');
       else localStorage.removeItem('footer-popover-visible');
@@ -129,25 +117,6 @@ export default {
     },
   },
   methods: {
-    onTableTaskClicked(rowData) {
-      this._routeToTask(rowData.id);
-    },
-
-    onSelectedTaskChanged(taskSummary) {
-      if (!taskSummary) {
-        // There is no active task.
-        this.tasks.deselectAllTasks();
-        return;
-      }
-
-      const jobsAPI = new API.JobsApi(getAPIClient());
-      jobsAPI.fetchTask(taskSummary.id).then((task) => {
-        this.tasks.setActiveTask(task);
-        // Forward the full task to Tabulator, so that that gets updated too.
-        if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
-      });
-    },
-
     showTaskLogTail() {
       this.showFooterPopup = true;
       this.$nextTick(() => {
@@ -169,7 +138,6 @@ export default {
 
       if (jobUpdate.refresh_tasks) {
         if (this.$refs.tasksTable) this.$refs.tasksTable.fetchTasks();
-        this._fetchTask(this.taskID);
       }
     },
 
@@ -179,7 +147,7 @@ export default {
      */
     onSioTaskUpdate(taskUpdate) {
       if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(taskUpdate);
-      if (this.taskID == taskUpdate.id) this._fetchTask(this.taskID);
+
       this.notifs.addTaskUpdate(taskUpdate);
     },
 
@@ -197,32 +165,6 @@ export default {
      */
     onSioLastRenderedUpdate(lastRenderedUpdate) {
       this.$refs.jobDetails.refreshLastRenderedImage(lastRenderedUpdate);
-    },
-
-    /**
-     * @param {string} taskID task ID to navigate to within this job, can be
-     * empty string for "no active task".
-     */
-    _routeToTask(taskID) {
-      const route = { name: 'jobs', params: { jobID: this.jobID, taskID: taskID } };
-      this.$router.push(route);
-    },
-    /**
-     * Fetch task info and set the active task once it's received.
-     * @param {string} taskID task ID, can be empty string for "no task".
-     */
-    _fetchTask(taskID) {
-      if (!taskID) {
-        this.tasks.deselectAllTasks();
-        return;
-      }
-
-      const jobsAPI = new API.JobsApi(getAPIClient());
-      return jobsAPI.fetchTask(taskID).then((task) => {
-        this.tasks.setActiveTask(task);
-        // Forward the full task to Tabulator, so that that gets updated too.\
-        if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(task);
-      });
     },
 
     onChatMessage(message) {
