@@ -5,10 +5,24 @@ import { getAPIClient } from '@/api-client';
 
 const jobsAPI = new API.JobsApi(getAPIClient());
 
-const jobStatusCanCancel = ['active', 'failed', 'queued'];
-const jobStatusCanPause = ['active', 'canceled', 'queued'];
-const jobStatusCanRequeue = ['canceled', 'completed', 'failed', 'paused'];
-const jobStatusCanDelete = ['canceled', 'completed', 'failed', 'paused', 'queued'];
+const JOB_ACTIONS = Object.freeze({
+  CANCEL: {
+    status: 'cancel-requested',
+    prerequisiteStatuses: ['active', 'failed', 'queued'],
+  },
+  PAUSE: {
+    status: 'pause-requested',
+    prerequisiteStatuses: ['active', 'canceled', 'queued'],
+  },
+  REQUEUE: {
+    status: 'requeueing',
+    prerequisiteStatuses: ['canceled', 'completed', 'failed', 'paused'],
+  },
+  DELETE: {
+    status: 'delete-requested',
+    prerequisiteStatuses: ['canceled', 'completed', 'failed', 'paused', 'queued'],
+  },
+});
 
 // 'use' prefix is idiomatic for Pinia stores.
 // See https://pinia.vuejs.org/core-concepts/
@@ -32,16 +46,16 @@ export const useJobs = defineStore('jobs', {
   }),
   getters: {
     canDelete() {
-      return this._anyJobWithStatus(jobStatusCanDelete);
+      return this._anyJobWithStatus(JOB_ACTIONS.DELETE.prerequisiteStatuses);
     },
     canCancel() {
-      return this._anyJobWithStatus(jobStatusCanCancel);
+      return this._anyJobWithStatus(JOB_ACTIONS.CANCEL.prerequisiteStatuses);
     },
     canRequeue() {
-      return this._anyJobWithStatus(jobStatusCanRequeue);
+      return this._anyJobWithStatus(JOB_ACTIONS.REQUEUE.prerequisiteStatuses);
     },
     canPause() {
-      return this._anyJobWithStatus(jobStatusCanPause);
+      return this._anyJobWithStatus(JOB_ACTIONS.PAUSE.prerequisiteStatuses);
     },
   },
   actions: {
@@ -89,16 +103,19 @@ export const useJobs = defineStore('jobs', {
      * All the action functions return a promise that resolves when the action has been performed.
      */
     cancelJobs() {
-      return this._setJobStatus('cancel-requested', jobStatusCanCancel);
+      return this._setJobStatus(JOB_ACTIONS.CANCEL.status, JOB_ACTIONS.CANCEL.prerequisiteStatuses);
     },
     pauseJobs() {
-      return this._setJobStatus('pause-requested', jobStatusCanPause);
+      return this._setJobStatus(JOB_ACTIONS.PAUSE.status, JOB_ACTIONS.PAUSE.prerequisiteStatuses);
     },
     requeueJobs() {
-      return this._setJobStatus('requeueing', jobStatusCanRequeue);
+      return this._setJobStatus(
+        JOB_ACTIONS.REQUEUE.status,
+        JOB_ACTIONS.REQUEUE.prerequisiteStatuses
+      );
     },
     deleteJobs() {
-      return this._setJobStatus('delete-requested', jobStatusCanDelete);
+      return this._setJobStatus(JOB_ACTIONS.DELETE.status, JOB_ACTIONS.DELETE.prerequisiteStatuses);
     },
 
     // Internal methods.
@@ -143,7 +160,7 @@ export const useJobs = defineStore('jobs', {
 
       let setJobStatusPromises = [];
 
-      if (newStatus === 'delete-requested') {
+      if (newStatus === JOB_ACTIONS.DELETE.status) {
         setJobStatusPromises = compatibleJobs.map((job) => jobsAPI.deleteJob(job.id));
       } else {
         const statuschange = new API.JobStatusChange(newStatus, 'requested from web interface');
