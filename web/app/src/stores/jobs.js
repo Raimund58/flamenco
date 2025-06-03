@@ -98,7 +98,7 @@ export const useJobs = defineStore('jobs', {
       return this._setJobStatus('requeueing', jobStatusCanRequeue);
     },
     deleteJobs() {
-      return this._setJobStatus('deleting', jobStatusCanDelete);
+      return this._setJobStatus('delete-requested', jobStatusCanDelete);
     },
 
     // Internal methods.
@@ -143,7 +143,7 @@ export const useJobs = defineStore('jobs', {
 
       let setJobStatusPromises = [];
 
-      if (newStatus === 'deleting') {
+      if (newStatus === 'delete-requested') {
         setJobStatusPromises = compatibleJobs.map((job) => jobsAPI.deleteJob(job.id));
       } else {
         const statuschange = new API.JobStatusChange(newStatus, 'requested from web interface');
