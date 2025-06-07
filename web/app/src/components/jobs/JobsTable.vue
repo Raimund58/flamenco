@@ -130,46 +130,54 @@ export default {
       const route = { name: 'jobs', params: { jobID: jobID } };
       this.$router.push(route);
     },
-    onReconnected() {
+    async onReconnected() {
       // If the connection to the backend was lost, we have likely missed some
       // updates. Just fetch the data and start from scratch.
-      this.fetchAllJobs();
+      await this.initAllJobs();
+      await this.initActiveJob();
     },
     sortData() {
       const tab = this.tabulator;
       tab.setSort(tab.getSorters()); // This triggers re-sorting.
     },
-    _onTableBuilt() {
+    async _onTableBuilt() {
       this.tabulator.setFilter(this._filterByStatus);
-      this.fetchAllJobs();
+      await this.initAllJobs();
+      await this.initActiveJob();
     },
-    /**
-     * Fetch all jobs and set the Tabulator data. Update pinia stores and state accordingly.
-     */
-    fetchAllJobs() {
-      console.log('JobsTable: fetchAllJobs()');
+    async fetchAllJobs() {
       const jobsApi = new API.JobsApi(getAPIClient());
-      this.jobs.isJobless = false;
-      jobsApi
+      return jobsApi
         .fetchJobs()
-        .then((data) => {
-          this.tabulator.setData(data.jobs);
-          this._refreshAvailableStatuses();
-          this.recalcTableHeight();
-
-          const hasJobs = data && data.jobs && data.jobs.length > 0;
-          this.jobs.isJobless = !hasJobs;
-          this.fetchActiveJob();
-        })
-        .catch((err) => {
-          console.error(err);
+        .then((data) => data.jobs)
+        .catch((e) => {
+          throw new Error('Unable to fetch all jobs:', e);
         });
     },
     /**
-     * Fetch job info and set the active job once it's received. Update pinia stores and state accordingly.
+     * Initializes all jobs and sets the Tabulator data. Updates pinia stores and state accordingly.
      */
-    fetchActiveJob() {
-      console.log('JobsTable: fetchActiveJobs()');
+    async initAllJobs() {
+      try {
+        this.jobs.isJobless = false;
+        const jobs = await this.fetchAllJobs();
+
+        // Update Tabulator
+        this.tabulator.setData(jobs);
+        this._refreshAvailableStatuses();
+        this.recalcTableHeight();
+
+        // Update  Pinia stores
+        const hasJobs = jobs && jobs.length > 0;
+        this.jobs.isJobless = !hasJobs;
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    /**
+     * Initializes the active job. Updates pinia stores and state accordingly.
+     */
+    async initActiveJob() {
       // If there's no active job, reset the state and Pinia stores
       if (!this.activeJobID) {
         this.jobs.clearActiveJob();
@@ -178,29 +186,35 @@ export default {
         return;
       }
 
-      const jobsApi = new API.JobsApi(getAPIClient());
       // Otherwise, set the state and Pinia stores
-      jobsApi
-        .fetchJob(this.activeJobID)
-        .then((job) => {
-          this.jobs.setActiveJob(job);
-          // this.processJobUpdate(job);
-          this.jobs.setSelectedJobs([job]);
+      try {
+        const job = await this.fetchJob(this.activeJobID);
+        this.jobs.setActiveJob(job);
+        this.processJobUpdate(job);
+        this.jobs.setSelectedJobs([job]);
 
-          const activeRow = this.tabulator.getRow(this.activeJobID);
-          this.lastSelectedJobPosition = activeRow.getPosition(); // If the page is reloaded, re-initialize the last selected job (or active job) position, allowing the user to multi-select from that job.
-          this.tabulator.selectRow(activeRow); // Make sure the active row on tabulator has the selected status toggled as well
-        })
+        const activeRow = this.tabulator.getRow(this.activeJobID);
+        // If the page is reloaded, re-initialize the last selected job (or active job) position, allowing the user to multi-select from that job.
+        this.lastSelectedJobPosition = activeRow.getPosition();
+        // Make sure the active row on tabulator has the selected status toggled as well
+        this.tabulator.selectRow(activeRow);
+      } catch (error) {
+        console.error(error);
+      }
+    },
+    /**
+     * Fetch a Job based on ID
+     */
+    fetchJob(jobID) {
+      const jobsApi = new API.JobsApi(getAPIClient());
+      return jobsApi
+        .fetchJob(jobID)
+        .then((job) => job)
         .catch((err) => {
-          if (err.status === 404) {
-            // It can happen that a job cannot be found, for example when it was asynchronously deleted.
-            this.jobs.clearActiveJob();
-            return;
-          }
-          console.error(`Unable to fetch job ${this.activeJobID}:`, err);
+          throw new Error(`Unable to fetch job with ID ${jobID}:`, err);
         });
     },
-    processJobUpdate(jobUpdate) {
+    async processJobUpdate(jobUpdate) {
       // updateData() will only overwrite properties that are actually set on
       // jobUpdate, and leave the rest as-is.
       if (!this.tabulator.initialized) {
@@ -225,33 +239,24 @@ export default {
         return;
       }
 
-      // If the row update is non-deletion, update the tabulator data
-      const promise = row
-        ? this.tabulator.updateData([jobUpdate]) // Update existing row
-        : this.tabulator.addData([jobUpdate]); // Add new row
-      promise
-        .then(this.sortData)
-        .then(() => {
-          this.tabulator.redraw(); // Resize columns based on new data.
-          if (jobUpdate.id === this.activeJobID && row) {
-            const jobsApi = new API.JobsApi(getAPIClient());
-            jobsApi
-              .fetchJob(jobUpdate.id)
-              .then((job) => {
-                this.jobs.setActiveJob(job);
-              })
-              .catch((err) => {
-                if (err.status === 404) {
-                  // It can happen that a job cannot be found, for example when it was asynchronously deleted.
-                  this.jobs.clearActiveJob();
-                  return;
-                }
-                console.error(`Unable to fetch job ${this.activeJobID}:`, err);
-              });
-          } // Update Pinia stores
-          this.jobs.setSelectedJobs(this.tabulator.getSelectedData()); // Update Pinia stores
-        })
-        .then(this._refreshAvailableStatuses);
+      try {
+        if (row) {
+          await this.tabulator.updateData([jobUpdate]); // Update existing row
+        } else {
+          await this.tabulator.addData([jobUpdate]); // Add new row
+        }
+        this.sortData();
+        this._refreshAvailableStatuses();
+        await this.tabulator.redraw(); // Resize columns based on new data.
+
+        if (jobUpdate.id === this.activeJobID && row) {
+          const job = await this.fetchJob(jobUpdate.id);
+          this.jobs.setActiveJob(job);
+        }
+        this.jobs.setSelectedJobs(this.tabulator.getSelectedData()); // Update Pinia stores
+      } catch (e) {
+        console.error(e);
+      }
     },
     handleMultiSelect(event, row, tabulator) {
       const position = row.getPosition();
@@ -285,7 +290,7 @@ export default {
         tabulator.selectRow(row);
       }
     },
-    onRowClick(event, row) {
+    async onRowClick(event, row) {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another job would
       // overwrite the old job's ID, and this prevents that.
@@ -299,10 +304,8 @@ export default {
         const rowData = row.getData();
         this._routeToJob(rowData.id);
 
-        const jobsApi = new API.JobsApi(getAPIClient()); // init the API
-        jobsApi.fetchJob(rowData.id).then((job) => {
-          this.jobs.setActiveJob(job);
-        });
+        const job = await this.fetchJob(rowData.id);
+        this.jobs.setActiveJob(job);
         this.lastSelectedJobPosition = row.getPosition();
       } else {
         // The row was toggled -> de-selected
