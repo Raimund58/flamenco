@@ -41,6 +41,7 @@ export default {
     };
   },
   mounted() {
+    console.log('JobsTable: mounted()');
     // Allow testing from the JS console:
     // jobsTableVue.processJobUpdate({id: "ad0a5a00-5cb8-4e31-860a-8a405e75910e", status: "heyy", updated: DateTime.local().toISO(), previous_status: "uuuuh", name: "Updated manually"});
     // jobsTableVue.processJobUpdate({id: "ad0a5a00-5cb8-4e31-860a-8a405e75910e", status: "heyy", updated: DateTime.local().toISO()});
@@ -146,6 +147,7 @@ export default {
      * Fetch all jobs and set the Tabulator data. Update pinia stores and state accordingly.
      */
     fetchAllJobs() {
+      console.log('JobsTable: fetchAllJobs()');
       const jobsApi = new API.JobsApi(getAPIClient());
       this.jobs.isJobless = false;
       jobsApi
@@ -167,6 +169,7 @@ export default {
      * Fetch job info and set the active job once it's received. Update pinia stores and state accordingly.
      */
     fetchActiveJob() {
+      console.log('JobsTable: fetchActiveJobs()');
       // If there's no active job, reset the state and Pinia stores
       if (!this.activeJobID) {
         this.jobs.clearActiveJob();
@@ -181,7 +184,7 @@ export default {
         .fetchJob(this.activeJobID)
         .then((job) => {
           this.jobs.setActiveJob(job);
-          this.processJobUpdate(job);
+          // this.processJobUpdate(job);
           this.jobs.setSelectedJobs([job]);
 
           const activeRow = this.tabulator.getRow(this.activeJobID);
@@ -204,11 +207,20 @@ export default {
         return;
       }
       const row = this.tabulator.rowManager.findRow(jobUpdate.id);
-
       // If the row update is for deletion, delete the row and route to /jobs
       if (jobUpdate.was_deleted && row) {
+        // Prevents the issue where deleted rows persist on Tabulator's selectedData
+        // (this should technically not happen -- need to investigate more)
+        this.tabulator.deselect(jobUpdate.id);
         row.delete().then(() => {
-          if (jobUpdate.id === this.activeJobID) this._routeToJobOverview();
+          if (jobUpdate.id === this.activeJobID) {
+            this._routeToJobOverview();
+
+            // Update Pinia Stores
+            this.jobs.clearActiveJob();
+          }
+          // Update Pinia Stores
+          this.jobs.setSelectedJobs(this.getSelectedJobs());
         });
         return;
       }
@@ -221,6 +233,23 @@ export default {
         .then(this.sortData)
         .then(() => {
           this.tabulator.redraw(); // Resize columns based on new data.
+          if (jobUpdate.id === this.activeJobID && row) {
+            const jobsApi = new API.JobsApi(getAPIClient());
+            jobsApi
+              .fetchJob(jobUpdate.id)
+              .then((job) => {
+                this.jobs.setActiveJob(job);
+              })
+              .catch((err) => {
+                if (err.status === 404) {
+                  // It can happen that a job cannot be found, for example when it was asynchronously deleted.
+                  this.jobs.clearActiveJob();
+                  return;
+                }
+                console.error(`Unable to fetch job ${this.activeJobID}:`, err);
+              });
+          } // Update Pinia stores
+          this.jobs.setSelectedJobs(this.tabulator.getSelectedData()); // Update Pinia stores
         })
         .then(this._refreshAvailableStatuses);
     },
