@@ -72,7 +72,11 @@ export default {
       }
     },
     onSIOWorkerTagsUpdate(workerTagsUpdate) {
-      // TODO: actually test this
+      if (!this.workerID) {
+        this.workers.clearActiveWorker();
+        return;
+      }
+
       this.workers
         .refreshTags()
         .then(() =>
