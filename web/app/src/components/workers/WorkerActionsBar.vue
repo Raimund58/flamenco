@@ -1,7 +1,7 @@
 <template>
   <select v-model="selectedAction">
     <option value="" selected>
-      <template v-if="!hasActiveWorker">Select a Worker</template>
+      <template v-if="!workers.selectedWorkers.length">Select a Worker</template>
       <template v-else>Choose an action...</template>
     </option>
     <template v-for="(action, key) in WORKER_ACTIONS">
