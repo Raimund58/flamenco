@@ -224,9 +224,8 @@ export default {
           // Update the existing row.
           // Tabulator doesn't know we're using 'status_change' in the 'status'
           // column, so it also won't know to redraw when that field changes.
-          await this.tabulator
-            .updateData([workerUpdate])
-            .then(() => existingRow.reinitialize(true));
+          await this.tabulator.updateData([workerUpdate]);
+          existingRow.reinitialize(true);
         } else {
           await this.tabulator.addData([workerUpdate]); // Add a new row.
         }
