@@ -41,7 +41,6 @@ export default {
     };
   },
   mounted() {
-    console.log('JobsTable: mounted()');
     // Allow testing from the JS console:
     // jobsTableVue.processJobUpdate({id: "ad0a5a00-5cb8-4e31-860a-8a405e75910e", status: "heyy", updated: DateTime.local().toISO(), previous_status: "uuuuh", name: "Updated manually"});
     // jobsTableVue.processJobUpdate({id: "ad0a5a00-5cb8-4e31-860a-8a405e75910e", status: "heyy", updated: DateTime.local().toISO()});
@@ -220,34 +219,35 @@ export default {
       if (!this.tabulator.initialized) {
         return;
       }
-      const row = this.tabulator.rowManager.findRow(jobUpdate.id);
-      // If the row update is for deletion, delete the row and route to /jobs
-      if (jobUpdate.was_deleted && row) {
-        // Prevents the issue where deleted rows persist on Tabulator's selectedData
-        // (this should technically not happen -- need to investigate more)
-        this.tabulator.deselect(jobUpdate.id);
-        row.delete().then(() => {
-          if (jobUpdate.id === this.activeJobID) {
-            this._routeToJobOverview();
-
-            // Update Pinia Stores
-            this.jobs.clearActiveJob();
-          }
-          // Update Pinia Stores
-          this.jobs.setSelectedJobs(this.getSelectedJobs());
-        });
-        return;
-      }
 
       try {
+        const row = this.tabulator.rowManager.findRow(jobUpdate.id);
+        // If the row update is for deletion, delete the row and route to /jobs
+        if (jobUpdate.was_deleted && row) {
+          // Prevents the issue where deleted rows persist on Tabulator's selectedData
+          // (this should technically not happen -- need to investigate more)
+          this.tabulator.deselectRow(jobUpdate.id);
+          row.delete().then(() => {
+            if (jobUpdate.id === this.activeJobID) {
+              this._routeToJobOverview();
+
+              // Update Pinia Stores
+              this.jobs.clearActiveJob();
+            }
+            // Update Pinia Stores
+            this.jobs.setSelectedJobs(this.getSelectedJobs());
+          });
+          return;
+        }
+
         if (row) {
           await this.tabulator.updateData([jobUpdate]); // Update existing row
         } else {
           await this.tabulator.addData([jobUpdate]); // Add new row
         }
         this.sortData();
-        this._refreshAvailableStatuses();
         await this.tabulator.redraw(); // Resize columns based on new data.
+        this._refreshAvailableStatuses();
 
         if (jobUpdate.id === this.activeJobID && row) {
           const job = await this.fetchJob(jobUpdate.id);
