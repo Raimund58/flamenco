@@ -144,7 +144,8 @@ export default {
         this.workers.setSelectedWorkers([worker]);
 
         const activeRow = this.tabulator.getRow(this.activeWorkerID);
-        // If the page is reloaded, re-initialize the last selected worker (or active worker) position, allowing the user to multi-select from that worker.
+        // If the page is reloaded, re-initialize the last selected worker (or active worker)
+        // position, allowing the user to multi-select from that worker.
         this.lastSelectedWorkerPosition = activeRow.getPosition();
         // Make sure the active row on tabulator has the selected status toggled as well
         this.tabulator.selectRow(activeRow);
@@ -301,7 +302,8 @@ export default {
         this.lastSelectedWorkerPosition = null;
       }
 
-      this.workers.setSelectedWorkers(this.getSelectedWorkers()); // Set the selected jobs according to tabulator's selected rows
+      // Set the selected jobs according to tabulator's selected rows
+      this.workers.setSelectedWorkers(this.getSelectedWorkers());
     },
     getSelectedWorkers() {
       return this.tabulator.getSelectedData();
