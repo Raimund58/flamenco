@@ -110,23 +110,25 @@ export default {
       const route = { name: 'workers', params: { workerID: workerID } };
       this.$router.push(route);
     },
-    onReconnected() {
+    async onReconnected() {
       // If the connection to the backend was lost, we have likely missed some
-      // updates. Just fetch the data and start from scratch.
-      this.fetchAllWorkers();
+      // updates. Just re-initialize the data and start from scratch.
+      await this.initAllWorkers();
+      await this.initActiveWorker();
     },
     sortData() {
       const tab = this.tabulator;
       tab.setSort(tab.getSorters()); // This triggers re-sorting.
     },
-    _onTableBuilt() {
+    async _onTableBuilt() {
       this.tabulator.setFilter(this._filterByStatus);
-      this.fetchAllWorkers();
+      await this.initAllWorkers();
+      await this.initActiveWorker();
     },
     /**
-     * Fetch worker info and set the active worker once it's received.
+     * Initializes the active worker. Updates pinia stores and state accordingly.
      */
-    fetchActiveWorker() {
+    async initActiveWorker() {
       // If there's no active Worker, reset the state and Pinia stores
       if (!this.activeWorkerID) {
         this.workers.clearActiveWorker();
@@ -135,7 +137,9 @@ export default {
         return;
       }
 
-      return this.api.fetchWorker(this.activeWorkerID).then((worker) => {
+      try {
+        const worker = await this.fetchWorker(this.activeWorkerID);
+
         this.workers.setActiveWorker(worker);
         this.workers.setSelectedWorkers([worker]);
 
@@ -144,35 +148,59 @@ export default {
         this.lastSelectedWorkerPosition = activeRow.getPosition();
         // Make sure the active row on tabulator has the selected status toggled as well
         this.tabulator.selectRow(activeRow);
-      });
+      } catch (e) {
+        console.error(e);
+      }
     },
     /**
-     * Fetch all workers and set the Tabulator data.
+     * Fetch a Worker based on ID
+     */
+    fetchWorker(workerID) {
+      return this.api
+        .fetchWorker(workerID)
+        .then((worker) => worker)
+        .catch((err) => {
+          throw new Error(`Unable to fetch worker with ID ${workerID}:`, err);
+        });
+    },
+    /**
+     * Initializes all workers and sets the Tabulator data. Updates pinia stores and state accordingly.
+     */
+    async initAllWorkers() {
+      try {
+        const workers = await this.fetchAllWorkers();
+        this.tabulator.setData(workers);
+        this._refreshAvailableStatuses();
+        this.recalcTableHeight();
+      } catch (e) {
+        console.error(e);
+      }
+    },
+    /**
+     * Fetch all workers
      */
     fetchAllWorkers() {
-      this.api
+      return this.api
         .fetchWorkers()
-        .then((data) => {
-          this.tabulator.setData(data.workers);
-          this._refreshAvailableStatuses();
-          this.recalcTableHeight();
-
-          this.fetchActiveWorker();
-        })
-        .catch((error) => console.error(error));
+        .then((data) => data.workers)
+        .catch((e) => {
+          throw new Error('Unable to fetch all workers:', e);
+        });
     },
-    processWorkerUpdate(workerUpdate) {
+    async processWorkerUpdate(workerUpdate) {
       if (!this.tabulator.initialized) return;
 
-      // Contrary to tabulator.getRow(), rowManager.findRow() doesn't log a
-      // warning when the row cannot be found,
-      const existingRow = this.tabulator.rowManager.findRow(workerUpdate.id);
+      try {
+        // Contrary to tabulator.getRow(), rowManager.findRow() doesn't log a
+        // warning when the row cannot be found,
+        const existingRow = this.tabulator.rowManager.findRow(workerUpdate.id);
 
-      // Delete the row
-      if (existingRow && workerUpdate.deleted_at) {
-        // Prevents the issue where deleted rows persist on Tabulator's selectedData
-        this.tabulator.deselectRow(workerUpdate.id);
-        existingRow.delete().then(() => {
+        // Delete the row
+        if (existingRow && workerUpdate.deleted_at) {
+          // Prevents the issue where deleted rows persist on Tabulator's selectedData
+          this.tabulator.deselectRow(workerUpdate.id);
+          await existingRow.delete();
+
           // If the deleted worker was active, route to /workers
           if (workerUpdate.id === this.activeWorkerID) {
             this._routeToWorker('');
@@ -181,40 +209,43 @@ export default {
           }
           // Update Pinia Stores
           this.workers.setSelectedWorkers(this.getSelectedWorkers());
-        });
 
-        return;
-      }
+          return;
+        }
 
-      if (existingRow) {
-        // Prepare to update an existing row.
-        // Tabulator doesn't update ommitted fields, but if `status_change`
-        // is ommitted it means "no status change requested"; this should still
-        // force an update of the `status_change` field.
-        workerUpdate.status_change = workerUpdate.status_change || null;
-      }
+        if (existingRow) {
+          // Prepare to update an existing row.
+          // Tabulator doesn't update ommitted fields, but if `status_change`
+          // is ommitted it means "no status change requested"; this should still
+          // force an update of the `status_change` field.
+          workerUpdate.status_change = workerUpdate.status_change || null;
 
-      const promise = existingRow
-        ? // Update the existing row.
+          // Update the existing row.
           // Tabulator doesn't know we're using 'status_change' in the 'status'
           // column, so it also won't know to redraw when that field changes.
-          this.tabulator.updateData([workerUpdate]).then(() => existingRow.reinitialize(true))
-        : this.tabulator.addData([workerUpdate]); // Add a new row.
+          await this.tabulator
+            .updateData([workerUpdate])
+            .then(() => existingRow.reinitialize(true));
+        } else {
+          await this.tabulator.addData([workerUpdate]); // Add a new row.
+        }
 
-      promise
-        .then(this.sortData())
-        .then(() => this.tabulator.redraw())
-        .then(this._refreshAvailableStatuses); // Resize columns based on new data.
+        this.sortData();
+        await this.tabulator.redraw();
+        this._refreshAvailableStatuses(); // Resize columns based on new data.
 
-      this.workers.setSelectedWorkers(this.getSelectedWorkers());
-      if (workerUpdate.id === this.activeWorkerID) {
-        this.api.fetchWorker(this.activeWorkerID).then((worker) => {
+        // Update Pinia stores
+        this.workers.setSelectedWorkers(this.getSelectedWorkers());
+        if (workerUpdate.id === this.activeWorkerID) {
+          const worker = await this.fetchWorker(this.activeWorkerID);
           this.workers.setActiveWorker(worker);
-        });
-      }
+        }
 
-      // TODO: this should also resize the columns, as the status column can
-      // change sizes considerably.
+        // TODO: this should also resize the columns, as the status column can
+        // change sizes considerably.
+      } catch (e) {
+        console.error(e);
+      }
     },
     handleMultiSelect(event, row, tabulator) {
       const position = row.getPosition();
@@ -247,7 +278,7 @@ export default {
         tabulator.selectRow(row);
       }
     },
-    onRowClick(event, row) {
+    async onRowClick(event, row) {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another worker would
       // overwrite the old worker's ID, and this prevents that.
@@ -260,9 +291,8 @@ export default {
         const rowData = row.getData();
         this._routeToWorker(rowData.id);
 
-        this.api.fetchWorker(rowData.id).then((worker) => {
-          this.workers.setActiveWorker(worker);
-        });
+        const worker = await this.fetchWorker(rowData.id);
+        this.workers.setActiveWorker(worker);
         this.lastSelectedWorkerPosition = row.getPosition();
       } else {
         // The row was toggled -> de-selected
