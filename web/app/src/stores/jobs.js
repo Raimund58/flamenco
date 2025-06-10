@@ -8,7 +8,7 @@ const jobsAPI = new API.JobsApi(getAPIClient());
 const JOB_ACTIONS = Object.freeze({
   CANCEL: {
     status: 'cancel-requested',
-    prerequisiteStatuses: ['active', 'failed', 'queued'],
+    prerequisiteStatuses: ['active', 'paused', 'failed', 'queued'],
   },
   PAUSE: {
     status: 'pause-requested',
