@@ -170,8 +170,19 @@ export default {
 
       // Delete the row
       if (existingRow && workerUpdate.deleted_at) {
-        this._routeToWorker('');
-        existingRow.delete();
+        // Prevents the issue where deleted rows persist on Tabulator's selectedData
+        this.tabulator.deselectRow(workerUpdate.id);
+        existingRow.delete().then(() => {
+          // If the deleted worker was active, route to /workers
+          if (workerUpdate.id === this.activeWorkerID) {
+            this._routeToWorker('');
+            // Update Pinia Stores
+            this.workers.clearActiveWorker();
+          }
+          // Update Pinia Stores
+          this.workers.setSelectedWorkers(this.getSelectedWorkers());
+        });
+
         return;
       }
 
@@ -194,6 +205,13 @@ export default {
         .then(this.sortData())
         .then(() => this.tabulator.redraw())
         .then(this._refreshAvailableStatuses); // Resize columns based on new data.
+
+      this.workers.setSelectedWorkers(this.getSelectedWorkers());
+      if (workerUpdate.id === this.activeWorkerID) {
+        this.api.fetchWorker(this.activeWorkerID).then((worker) => {
+          this.workers.setActiveWorker(worker);
+        });
+      }
 
       // TODO: this should also resize the columns, as the status column can
       // change sizes considerably.
