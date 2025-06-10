@@ -116,10 +116,10 @@ export default {
       Promise.allSettled([
         this.jobsAPI
           .deleteJobWhatWouldItDo(this.jobs.selectedJobs[0].id)
-          .catch((error) => console.log('Error fetching deleteJobWhatWouldItDo:', error)),
+          .catch((error) => console.error('Error fetching deleteJobWhatWouldItDo:', error)),
         this.metaAPI
           .getConfiguration()
-          .catch((error) => console.log('Error getting configuration:', error)),
+          .catch((error) => console.error('Error getting configuration:', error)),
       ]).then((results) => {
         const [jobDeletionInfo, managerConfig] = results.map((result) => result.value);
 
