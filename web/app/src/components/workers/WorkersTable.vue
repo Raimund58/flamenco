@@ -24,6 +24,7 @@ import { WorkerMgtApi } from '@/manager-api';
 import { indicator, workerStatus } from '@/statusindicator';
 import { getAPIClient } from '@/api-client';
 import { useWorkers } from '@/stores/workers';
+import { handleMultiSelect } from '@/tabulator-extensions';
 
 import StatusFilterBar from '@/components/StatusFilterBar.vue';
 import WorkerActionsBar from '@/components/workers/WorkerActionsBar.vue';
@@ -247,43 +248,13 @@ export default {
         console.error(e);
       }
     },
-    handleMultiSelect(event, row, tabulator) {
-      const position = row.getPosition();
 
-      // Manage the click event and Tabulator row selection
-      if (event.shiftKey && this.lastSelectedWorkerPosition) {
-        // Shift + Click - selects a range of rows
-        let start = Math.min(position, this.lastSelectedWorkerPosition);
-        let end = Math.max(position, this.lastSelectedWorkerPosition);
-        const rowsToSelect = [];
-
-        for (let i = start; i <= end; i++) {
-          const currRow = this.tabulator.getRowFromPosition(i);
-          rowsToSelect.push(currRow);
-        }
-        tabulator.selectRow(rowsToSelect);
-
-        document.getSelection().removeAllRanges();
-      } else if (event.ctrlKey || event.metaKey) {
-        // Supports Cmd key on MacOS
-        // Ctrl + Click - toggles additional rows
-        if (tabulator.getSelectedRows().includes(row)) {
-          tabulator.deselectRow(row);
-        } else {
-          tabulator.selectRow(row);
-        }
-      } else if (!event.ctrlKey && !event.metaKey) {
-        // Regular Click - resets the selection to one row
-        tabulator.deselectRow(); // De-select all rows
-        tabulator.selectRow(row);
-      }
-    },
     async onRowClick(event, row) {
       // Take a copy of the data, so that it's decoupled from the tabulator data
       // store. There were some issues where navigating to another worker would
       // overwrite the old worker's ID, and this prevents that.
 
-      this.handleMultiSelect(event, row, this.tabulator);
+      handleMultiSelect(event, row, this.tabulator, this.lastSelectedWorkerPosition);
 
       // Update the app route, Pinia store, and component state
       if (this.tabulator.getSelectedRows().includes(row)) {
