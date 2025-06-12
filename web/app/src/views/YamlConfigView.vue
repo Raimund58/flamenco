@@ -1,20 +1,38 @@
 <template>
-  <div class="global-yaml-config">
-    <div class="nav">
-      <div class="nav-container">
-        <a href="#core-settings">Core Settings</a>
-        <a href="#storage">Storage</a>
-        <button class="save-button">Save</button>
+  <main class="yaml-view-container">
+    <nav class="nav-container">
+      <a href="#core-settings">Core Settings</a>
+      <a href="#storage">Storage</a>
+      <button form="config-form" class="save-button">Save</button>
+    </nav>
+    <aside class="side-container">
+      <div class="dialog">
+        <div class="dialog-content">
+          <h2>YAML Config Editor</h2>
+          <p>
+            {{
+              `This YAML Configuration Editor allows you to configure the
+               settings for the Flamenco Server. These changes will directly 
+               edit the flamenco-manager.yaml file. For more information, see`
+            }}
+            <a href="https://flamenco.blender.org/usage/manager-configuration/"
+              >Manager Configuration</a
+            >
+            {{ `.` }}
+          </p>
+        </div>
       </div>
-    </div>
-    <form class="form-container" @submit="saveConfig">
+    </aside>
+    <!-- <div class="form-container">hi2</div> -->
+    <form id="config-form" class="form-container" @submit.prevent="saveConfig">
+      <h1 id="core-settings">Flamenco Manager Setup</h1>
       <h2 id="core-settings">Core Settings</h2>
-      <div class="form-section" v-for="(setting, index) in core" :key="index">
+      <div class="form-row" v-for="(setting, index) in config.core" :key="index">
         <label class="label" :for="'item-' + index">{{ setting.label }}</label>
         <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
       </div>
       <h2 id="storage">Storage</h2>
-      <div class="form-section" v-for="(setting, index) in storage" :key="index">
+      <div class="form-row" v-for="(setting, index) in config.storage" :key="index">
         <label class="label" :for="'item-' + index">{{ setting.label }}</label>
         <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
       </div>
@@ -23,8 +41,8 @@
         <span class="slider round"></span>
       </label>
     </form>
-    <div>result: {{ JSON.stringify(core, null, 2) }}</div>
-  </div>
+  </main>
+
   <!-- TODO: Add main subscription -->
   <footer class="app-footer">
     <notification-bar />
@@ -40,6 +58,78 @@
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 
+// the config object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
+// For each of the sections: core, storage, timeoutFailures, mqtt, and variables:
+// - name is copied verbatim from flamenco-manager.yaml
+// - label is what's displayed on the user interface
+// - value is the initial setting value from flamenco-manager.yaml or the updated user input
+const config = {
+  core: [
+    { name: 'manager_name', label: 'Name', value: '' },
+    { name: 'database', label: 'Database', value: '' },
+    { name: 'database_check_period', label: 'Database Check Period', value: '' },
+    { name: 'listen', label: 'Listening IP and Port Number', value: '' },
+    { name: 'autodiscoverable', label: 'Auto Discoverable', value: false },
+  ],
+  storage: [
+    { name: 'local_manager_storage_path', label: 'Local Manager Storage Path', value: '' },
+    { name: 'shared_storage_path', label: 'Shared Storage Path', value: '' },
+    {
+      name: 'shaman',
+      value: [
+        { name: 'enabled', label: 'Enable Shaman Storage', value: false },
+        {
+          name: 'garbageCollect',
+          label: 'Garbage Collect',
+          value: [
+            { name: 'period', label: 'Period', value: '' },
+            { name: 'maxAge', label: 'Max Age', value: '' },
+            { name: 'extraCheckoutPaths', label: 'Extra Checkout Paths', value: [] },
+          ],
+        },
+      ],
+    },
+  ],
+  timeoutFailures: [
+    { name: 'task_timeout', label: 'Task Timeout', value: '' },
+    { name: 'worker_timeout', label: 'Worker Timeout', value: '' },
+    { name: 'blocklist_threshold', label: 'Blocklist Threshold', value: '' },
+    {
+      name: 'task_fail_after_softfail_count',
+      label: 'Task Fail after Soft Fail Count',
+      value: '',
+    },
+  ],
+  // formatting back to .yaml will be a bit tricky for MQTT just bc of the nesting with mqtt and client
+  mqtt: [
+    { name: 'client', label: 'Enable MQTT Client', value: false }, // if broker || username || password
+    { name: 'broker', label: 'Broker', value: '' },
+    { name: 'clientID', label: 'Client ID', value: '' },
+    { name: 'topic_prefix', label: 'Topic Prefix', value: '' },
+    { name: 'username', label: 'Username', value: '' },
+    { name: 'password', label: 'Password', value: '' },
+  ],
+  // formatting will be tricky bc of nesting w/ values
+  variables: [
+    {
+      name: 'blender',
+      label: 'Blender',
+      value: [
+        { name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
+        { name: 'value', label: 'Path', value: '' },
+      ],
+    },
+    {
+      name: 'blenderArgs',
+      label: 'Blender Args',
+      value: [
+        { name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
+        { name: 'value', label: 'Path', value: '' },
+      ],
+    },
+  ],
+};
+
 export default {
   name: 'YamlConfigView',
   components: {
@@ -47,51 +137,29 @@ export default {
     UpdateListener,
   },
   data: () => ({
-    core: [
-      { label: 'Name', value: '' },
-      { label: 'Database', value: '' },
-      { label: 'Database Check Period', value: '' },
-      { label: 'Listening IP and Port Number', value: '' },
-      { label: 'Auto Discoverable', value: false },
-    ],
-    storage: [
-      { label: 'Local Manager Storage Path', value: '' },
-      { label: 'Shared Storage Path', value: '' },
-      { label: 'Enable Shaman Storage', value: false },
-      {
-        label: 'Garbage Collect',
-        value: [
-          { label: 'Period', value: '' },
-          { label: 'Max Age', value: '' },
-        ],
-      },
-      { label: 'Auto Discoverable', value: false },
-    ],
-    timeoutFailures: [
-      { label: 'Task Timeout', value: '' },
-      { label: 'Worker Timeout', value: '' },
-      { label: 'Blocklist Threshold', value: '' },
-      { label: 'Task Fail after Soft Fail Count', value: '' },
-    ],
-    mqtt: [
-      { label: 'Broker', value: '' },
-      { label: 'Client ID', value: '' },
-      { label: 'Topic Prefix', value: '' },
-      { label: 'Username', value: '' },
-      { label: 'Password', value: '' },
-    ],
-    variables: [
-      {
-        label: 'Blender',
-        value: [{ platform: '', path: '' }],
-      },
-      {
-        label: 'Blender Args',
-        value: [{ platform: '', path: '' }],
-      },
-    ],
+    config,
   }),
+  watch: {
+    config: {
+      handler(newValue, oldValue) {
+        console.log('newVal', newValue);
+        console.log('oldVal', oldValue);
+        // console.log('this.core', this.core);
+        console.log(JSON.stringify(this.config, null, 2));
+      },
+      deep: true,
+    },
+  },
+  computed: {
+    isDirty() {
+      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
+      return false;
+    },
+  },
   methods: {
+    saveConfig() {
+      console.log(JSON.stringify(this.config, null, 2));
+    },
     // SocketIO connection event handlers:
     onSIOReconnected() {},
     onSIODisconnected(reason) {},
@@ -105,70 +173,95 @@ export default {
   scroll-margin-top: 75px;
 }
 .save-button {
-  background-color: var(--color-button-background);
-  padding: 4px 8px;
+  background-color: var(--color-accent-hue);
+  color: var(--color-accent);
+  padding: 4px 32px;
   border-radius: 2px;
   margin-left: auto;
+  border: 2px solid var(--color-accent-background);
 }
-.nav {
-  position: sticky;
-  width: 100vw;
-  top: 0;
-  background-color: var(--color-background-column);
+.save-button:hover {
+  color: var(--color-accent-text);
+  background-color: var(--color-accent-background);
 }
 .nav-container {
+  position: sticky;
+  top: 0;
+  height: 35px;
+  grid-area: header;
   gap: 25px;
-  align-items: center;
-  justify-content: center;
   display: flex;
   flex-direction: row;
-  padding: 10px 25px;
-}
-.global-yaml-config {
   align-items: center;
   justify-content: center;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+  background-color: var(--color-background-column);
+  padding: 0px 10px;
+}
+.yaml-view-container {
+  /* border: 1px solid yellow; */
   grid-column-end: col-3;
   grid-column-start: col-1;
+
+  display: grid;
+  grid-gap: var(--grid-gap);
+  grid-template-areas:
+    'header header'
+    'side main'
+    'footer footer';
+  grid-template-columns: minmax(250px, 400px) minmax(500px, 1fr);
+  grid-template-rows: 35px 1fr;
   /* min-height: calc(
     100vh - calc(var(--header-height) - var(--footer-height) - calc(var(--grid-gap) * -12))
-  ); */
+    ); */
   /* max-height: 100%; */
   /* max-width: 100vw; */
 }
 
+.side-container {
+  /* border: 1px solid pink; */
+  grid-area: side;
+}
+.dialog {
+  background-color: var(--color-background-column);
+  border-radius: var(--border-radius);
+  margin: 25px;
+  min-height: calc(100vh - 35px - var(--header-height) - var(--footer-height) - 100px);
+  position: sticky;
+  top: 60px;
+  padding: 30px;
+  flex: 1;
+}
 .form-container {
-  width: 45%;
+  /* border: 1px solid green; */
   display: flex;
   flex-direction: column;
   align-items: start;
+  grid-area: main;
+  margin: 25px 25px 25px 0px;
 
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
-  padding: 50px 75px;
+  padding: 25px 75px;
 }
 
-.form-section {
+.form-row {
+  /* border: 1px solid red; */
   display: flex;
-  align-items: start;
+  align-items: center;
   flex-direction: column;
   gap: 8px;
   margin-bottom: 25px;
   width: 100%;
+  max-width: 600px;
 }
 
 .input {
   flex: 1;
-  margin-right: 10px;
   height: 30px;
-  width: 75%;
 }
 
 .label {
-  margin-bottom: 0px;
+  width: 100%;
 }
 
 /* The switch - the box around the slider */
