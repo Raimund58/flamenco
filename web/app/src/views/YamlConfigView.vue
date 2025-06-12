@@ -11,14 +11,20 @@
           <h2>YAML Config Editor</h2>
           <p>
             {{
-              `This YAML Configuration Editor allows you to configure the
+              `This editor allows you to configure the
                settings for the Flamenco Server. These changes will directly 
-               edit the flamenco-manager.yaml file. For more information, see`
+               edit the`
             }}
-            <a href="https://flamenco.blender.org/usage/manager-configuration/"
-              >Manager Configuration</a
-            >
-            {{ `.` }}
+            <span class="file-name">
+              {{ `flamenco-manager.yaml` }}
+            </span>
+            {{ `file. For more information, see` }}
+            <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">{{
+              `Manager Configuration`
+            }}</a>
+            <span>
+              {{ `.` }}
+            </span>
           </p>
         </div>
       </div>
@@ -168,6 +174,12 @@ export default {
 </script>
 
 <style scoped>
+.file-name {
+  font-style: italic;
+}
+.link {
+  text-decoration: underline;
+}
 #core-settings,
 #storage {
   scroll-margin-top: 75px;
@@ -175,7 +187,7 @@ export default {
 .save-button {
   background-color: var(--color-accent-hue);
   color: var(--color-accent);
-  padding: 4px 32px;
+  padding: 5px 64px;
   border-radius: 2px;
   margin-left: auto;
   border: 2px solid var(--color-accent-background);
@@ -195,7 +207,7 @@ export default {
   align-items: center;
   justify-content: center;
   background-color: var(--color-background-column);
-  padding: 0px 10px;
+  padding: 2px 10px;
 }
 .yaml-view-container {
   /* border: 1px solid yellow; */
