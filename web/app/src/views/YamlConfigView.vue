@@ -3,7 +3,7 @@
     <nav class="nav-container">
       <a href="#core-settings">Core Settings</a>
       <a href="#storage">Storage</a>
-      <button form="config-form" class="save-button">Save</button>
+      <button form="config-form" class="save-button" :disabled="!canSave()">Save</button>
     </nav>
     <aside class="side-container">
       <div class="dialog">
@@ -143,14 +143,12 @@ export default {
     UpdateListener,
   },
   data: () => ({
-    config,
+    // Make a deep copy so it can be compared to the original for isDirty check to work
+    config: JSON.parse(JSON.stringify(config)),
   }),
   watch: {
     config: {
       handler(newValue, oldValue) {
-        console.log('newVal', newValue);
-        console.log('oldVal', oldValue);
-        // console.log('this.core', this.core);
         console.log(JSON.stringify(this.config, null, 2));
       },
       deep: true,
@@ -158,11 +156,16 @@ export default {
   },
   computed: {
     isDirty() {
-      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
+      // TODO: eventually replace with the config settings imported from the yaml file
+      if (JSON.stringify(config) !== JSON.stringify(this.config)) return true;
       return false;
     },
   },
   methods: {
+    canSave() {
+      // TODO: include checks for form validation
+      return this.isDirty;
+    },
     saveConfig() {
       console.log(JSON.stringify(this.config, null, 2));
     },
@@ -185,7 +188,7 @@ export default {
   scroll-margin-top: 75px;
 }
 .save-button {
-  background-color: var(--color-accent-hue);
+  background-color: var(--color-accent-background);
   color: var(--color-accent);
   padding: 5px 64px;
   border-radius: 2px;
@@ -194,7 +197,13 @@ export default {
 }
 .save-button:hover {
   color: var(--color-accent-text);
-  background-color: var(--color-accent-background);
+  /* background-color: var(--color-accent-hue); */
+  border: 2px solid var(--color-accent);
+}
+.save-button:active {
+  color: var(--color-accent-text);
+  background-color: var(--color-accent-hue);
+  border: 2px solid var(--color-accent);
 }
 .nav-container {
   position: sticky;
