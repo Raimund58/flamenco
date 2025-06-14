@@ -104,7 +104,7 @@ The path where the Manager stores its files (logs, last-rendered images, etc.).
 The path where files shared between Manager and Worker(s) live (*.blend* files of a render job).
 
 `shaman` map
-The configuration for enabling and garbage collecting [Shaman Storage System](https://flamenco.blender.org/usage/shared-storage/shaman/).
+The configuration for enabling and garbage collecting the [Shaman Storage System](https://flamenco.blender.org/usage/shared-storage/shaman/).
 
 `enabled` boolean
 Whether or not to use the Shaman Storage System.
