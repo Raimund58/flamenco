@@ -5,11 +5,15 @@ weight: 3
 
 Flamenco Manager reads its configuration from `flamenco-manager.yaml`, located
 next to the `flamenco-manager` executable. The previous chapters
-([Shared Storage][storage] and [Variables][variables]) also described parts of
+([Shared Storage][shared-storage] and [Variables][variables]) also described parts of
 that configuration file.
 
-[storage]: {{< ref "shared-storage" >}}
+[shared-storage]: {{< ref "shared-storage" >}}
 [variables]: {{< ref "usage/variables/multi-platform" >}}
+[shaman]: {{< ref "usage/shared-storage/shaman.md" >}}
+[garbage-collection]: {{< ref "usage/shared-storage/shaman.md#garbage-collection" >}}
+[mqtt]: {{< ref "usage/manager-configuration/mqtt.md" >}}
+[variables]: {{< ref "usage/variables" >}}
 
 ## Example Configuration
 
@@ -57,13 +61,12 @@ variables:
         value: -b -y
 
 # MQTT Configuration
-mqtt:  
+mqtt:
   client:
-    broker: "tcp://mqttserver.local:1883"
-    username: "username"
-    password: "your-password-here"
+    broker: 'tcp://mqttserver.local:1883'
+    username: 'username'
+    password: 'your-password-here'
     topic_prefix: flamenco
-
 ```
 
 The usual way to create a configuration file is simply by starting Flamenco
@@ -74,6 +77,7 @@ can use the above example to create `flamenco-manager.yaml` yourself.
 ## Configuration Definitions
 
 [YAML syntax](https://spacelift.io/blog/yaml#basic-yaml-syntax) uses one of the following:
+
 - Maps
 - Arrays
 - Literals (strings, numbers, booleans, etc.)
@@ -86,14 +90,13 @@ Each setting is defined below.
 The name of the Flamenco Manager.
 
 `database` string
-The database URL to connect to.
+The file path for the SQLite database.
 
-`listen` string 
-The IP or port to listen to for running Flamenco Manager application.
+`listen` string
+The IP and port (i.e. `:8080`, `192.168.0.1:8080`, or `[::]:8080`) to listen to for running Flamenco Manager application.
 
 `autodiscoverable` boolean
-Whether or not the manager is discoverable by other computers in the same network.
-
+Whether or not the manager is discoverable by other workers in the same network.
 
 ### Storage
 
@@ -101,16 +104,16 @@ Whether or not the manager is discoverable by other computers in the same networ
 The path where the Manager stores its files (logs, last-rendered images, etc.).
 
 `shared_storage_path` string
-The path where files shared between Manager and Worker(s) live (*.blend* files of a render job).
+The [Shared Storage][shared-storage] path where files shared between Manager and Worker(s) live (_.blend_ files of a render job).
 
 `shaman` map
-The configuration for enabling and garbage collecting the [Shaman Storage System](https://flamenco.blender.org/usage/shared-storage/shaman/).
+The configuration for enabling and garbage collecting the [Shaman Storage System][shaman].
 
 `enabled` boolean
 Whether or not to use the Shaman Storage System.
 
 `garbageCollect` map
-The configuration for garbage collecting files on Shaman Storage System.
+The configuration for [garbage collection][garbage-collection] on files in the Shaman Storage System.
 
 `period` string in format of 0h0m0s
 The period of time determining the frequency of garbage collection performed on file store.
@@ -122,12 +125,13 @@ The minimum lifespan of files required in order to be garbage collected.
 The paths to check for symlinks before garbage collecting files.
 
 The exact structure for `shaman` follows:
+
 ```yaml
 shaman:
   enabled: boolean
   garbageCollect:
-    period: ""
-    maxAge: ""
+    period: ''
+    maxAge: ''
     extraCheckoutPaths: []
 ```
 
@@ -136,14 +140,14 @@ shaman:
 `task_timeout` string in format of 0h0m0s
 The amount of time given to retry accessing a task before timing out.
 
-`worker_timeout` string in format of 0h0m0s 
+`worker_timeout` string in format of 0h0m0s
 The amount of time alotted to retry accessing a worker before timing out.
 
 `blocklist_threshold` number
-The amount of failures allowed on a task before banning a worker from that task type on that job.
+The number of failures allowed on a task before banning a worker from that task type on that job.
 
 `task_fail_after_softfail_count` number
-The amount of workers allowed to have failed a task before hard-failing the task.
+The number of workers allowed to have failed a task before hard-failing the task.
 
 ### Variables
 
@@ -163,13 +167,17 @@ The platform related to the variable value.
 The contents for the variable.
 
 The exact structure for `variables` follows:
+
 ```yaml
 variables:
-  <variable-name>: 
+  <variable-name>:
     values:
       - platform: 'linux' | 'windows' | 'darwin' | 'all'
         value: ""
 ```
+
+For more information, see
+[Variables][variables].
 
 ### MQTT Configuration
 
@@ -194,16 +202,15 @@ The password of the broker/client.
 The word to prefix each topic (i.e. `flamenco`).
 
 The exact structure for `mqtt` follows:
+
 ```yaml
-mqtt:  
+mqtt:
   client:
-    broker: ""
-    username: ""
-    password: ""
-    topic_prefix: ""
+    broker: ''
+    username: ''
+    password: ''
+    topic_prefix: ''
 ```
 
 For more information about the built-in MQTT client, see
 [Manager Configuration: MQTT][mqtt].
-
-[mqtt]: {{< ref "usage/manager-configuration/mqtt.md" >}}
