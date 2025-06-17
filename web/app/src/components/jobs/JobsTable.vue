@@ -299,7 +299,7 @@ export default {
       this.handleMultiSelect(event, row, this.tabulator);
 
       // Update the app route, Pinia store, and component state
-      if (this.tabulator.getSelectedRows().includes(row)) {
+      if (row.isSelected()) {
         // The row was toggled -> selected
         const rowData = row.getData();
         this._routeToJob(rowData.id);
