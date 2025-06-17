@@ -167,7 +167,7 @@ export default {
      */
     onSioTaskUpdate(taskUpdate) {
       if (this.$refs.tasksTable) this.$refs.tasksTable.processTaskUpdate(taskUpdate);
-
+ 
       this.notifs.addTaskUpdate(taskUpdate);
     },
 
