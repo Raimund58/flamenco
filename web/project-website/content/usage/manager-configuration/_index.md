@@ -102,7 +102,7 @@ The file path for the SQLite database.
 
 `listen` string
 
-The IP and port (i.e. `:8080`, `192.168.0.1:8080`, or `[::]:8080`) to listen to for running Flamenco Manager application.
+The IP and port (e.g., `:8080`, `192.168.0.1:8080`, or `[::]:8080`) to listen to for running Flamenco Manager application.
 
 ---
 
@@ -116,13 +116,13 @@ Whether or not the manager is discoverable by other workers in the same network.
 
 `local_manager_storage_path` string
 
-The path where the Manager stores its files (logs, last-rendered images, etc.).
+The path where the Manager stores its files (e.g., logs, last-rendered images, etc.).
 
 ---
 
 `shared_storage_path` string
 
-The [Shared Storage][shared-storage] path where files shared between Manager and Worker(s) live (_.blend_ files of a render job).
+The [Shared Storage][shared-storage] path where files shared between Manager and Worker(s) live (e.g., rendered output files, or the _.blend_ files of render jobs).
 
 ---
 
@@ -183,7 +183,7 @@ The Manager will consider a Worker to be "problematic" if it hasn't heard anythi
 
 `worker_timeout` string in format of 0h0m0s
 
-The amount of time since the worker's last sign of life (i.e. asking for a task to perform, checking if it's allowed to perform its current task) before getting marked "timed out" and sent to `error` status.
+The amount of time since the worker's last sign of life (e.g., asking for a task to perform, or checking if it's allowed to perform its current task) before getting marked "timed out" and sent to `error` status.
 
 ---
 
@@ -221,7 +221,7 @@ variables:
 
 `<variable-name>` map
 
-The variable (i.e. `blender`, `blenderArgs`, `my_storage`) to be defined.
+The variable (e.g., `blender`, `blenderArgs`, or `my_storage`) to be defined.
 
 ---
 
@@ -297,7 +297,7 @@ The password of the broker/client.
 
 `topic_prefix` string
 
-The word to prefix each topic (i.e. `flamenco`).
+The word to prefix each topic (e.g., `flamenco`).
 
 ---
 
