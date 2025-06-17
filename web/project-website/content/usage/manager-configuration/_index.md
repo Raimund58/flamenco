@@ -74,7 +74,7 @@ Manager. If there is no config file yet, it will start the setup assistant to
 create one. If for any reasons the setup assistant is not usable for you, you
 can use the above example to create `flamenco-manager.yaml` yourself.
 
-## Configuration Definitions
+## Definitions
 
 [YAML syntax](https://spacelift.io/blog/yaml#basic-yaml-syntax) uses one of the following:
 
@@ -82,47 +82,53 @@ can use the above example to create `flamenco-manager.yaml` yourself.
 - Arrays
 - Literals (strings, numbers, booleans, etc.)
 
-Each setting is defined below.
+Each attribute is defined below.
 
 ### Core Settings
 
+---
+
 `manager_name` string
+
 The name of the Flamenco Manager.
 
+---
+
 `database` string
+
 The file path for the SQLite database.
 
+---
+
 `listen` string
+
 The IP and port (i.e. `:8080`, `192.168.0.1:8080`, or `[::]:8080`) to listen to for running Flamenco Manager application.
 
+---
+
 `autodiscoverable` boolean
+
 Whether or not the manager is discoverable by other workers in the same network.
 
 ### Storage
 
+---
+
 `local_manager_storage_path` string
+
 The path where the Manager stores its files (logs, last-rendered images, etc.).
 
+---
+
 `shared_storage_path` string
+
 The [Shared Storage][shared-storage] path where files shared between Manager and Worker(s) live (_.blend_ files of a render job).
 
+---
+
 `shaman` map
+
 The configuration for enabling and garbage collecting the [Shaman Storage System][shaman].
-
-`enabled` boolean
-Whether or not to use the Shaman Storage System.
-
-`garbageCollect` map
-The configuration for [garbage collection][garbage-collection] on files in the Shaman Storage System.
-
-`period` string in format of 0h0m0s
-The period of time determining the frequency of garbage collection performed on file store.
-
-`maxAge` string in format of 0h0m0s
-The minimum lifespan of files required in order to be garbage collected.
-
-`extraCheckoutPaths` array of string
-The paths to check for symlinks before garbage collecting files.
 
 The exact structure for `shaman` follows:
 
@@ -135,36 +141,71 @@ shaman:
     extraCheckoutPaths: []
 ```
 
+---
+
+`enabled` boolean
+
+Whether or not to use the Shaman Storage System.
+
+---
+
+`garbageCollect` map
+
+The configuration for [garbage collection][garbage-collection] on files in the Shaman Storage System.
+
+---
+
+`period` string in format of 0h0m0s
+
+The period of time determining the frequency of garbage collection performed on file store.
+
+---
+
+`maxAge` string in format of 0h0m0s
+
+The minimum lifespan of files required in order to be garbage collected.
+
+---
+
+`extraCheckoutPaths` array of string
+
+The paths to check for symlinks before garbage collecting files.
+
 ### Timeout & Failures
 
+---
+
 `task_timeout` string in format of 0h0m0s
-The amount of time given to retry accessing a task before timing out.
+
+The Manager will consider a Worker to be "problematic" if it hasn't heard anything from that Worker for this amount of time. When that happens, the Worker will be shown on the Manager in `error` status.
+
+---
 
 `worker_timeout` string in format of 0h0m0s
-The amount of time alotted to retry accessing a worker before timing out.
+
+The amount of time since the worker's last sign of life (i.e. asking for a task to perform, checking if it's allowed to perform its current task) before getting marked "timed out" and sent to `error` status.
+
+---
 
 `blocklist_threshold` number
-The number of failures allowed on a task before banning a worker from that task type on that job.
+
+The number of failures allowed on a type of task per job before banning a worker from that task type on that job.
+
+For example, when a worker fails multiple blender tasks on one job, it's concluded that the job is too heavy for its hardware, and thus it gets blocked from doing more of those. It is then still allowed to do file management, video encoding tasks, or blender tasks on another job.
+
+---
 
 `task_fail_after_softfail_count` number
+
 The number of workers allowed to have failed a task before hard-failing the task.
 
 ### Variables
 
-`variables` map of map
+---
+
+`variables` map
+
 The two-way variables to be used for specific operating systems.
-
-`<variable-name>` map
-The variable (i.e. `blender` or `blenderArgs`) to be defined.
-
-`values` array of map
-The list of variable values with their respective platform to be used.
-
-`platform` 'linux' | 'windows' | 'darwin' | 'all'
-The platform related to the variable value.
-
-`value` string
-The contents for the variable.
 
 The exact structure for `variables` follows:
 
@@ -172,9 +213,37 @@ The exact structure for `variables` follows:
 variables:
   <variable-name>:
     values:
-      - platform: 'linux' | 'windows' | 'darwin' | 'all'
-        value: ""
+      - platform: ''
+        value: ''
 ```
+
+---
+
+`<variable-name>` map
+
+The variable (i.e. `blender`, `blenderArgs`, `my_storage`) to be defined.
+
+---
+
+`values` array
+
+The list of variable values with their respective platform to be used.
+
+---
+
+`platform` enum
+
+The platform related to the variable value.
+
+Possible enum values: `linux`, `windows`, `darwin`, or `all`
+
+---
+
+`value` string
+
+The contents for the variable.
+
+---
 
 For more information, see
 [Variables][variables].
@@ -183,23 +252,11 @@ For more information, see
 
 This section is completely optional. If you do not know what it's for, just leave it out.
 
+---
+
 `mqtt` map
+
 The configuration for MQTT broker and client.
-
-`client` map
-The configuration for the broker and client.
-
-`broker` string
-The URL for the MQTT server.
-
-`username` string
-The username of the broker/client.
-
-`password` string
-The password of the broker/client.
-
-`topic_prefix` string
-The word to prefix each topic (i.e. `flamenco`).
 
 The exact structure for `mqtt` follows:
 
@@ -211,6 +268,38 @@ mqtt:
     password: ''
     topic_prefix: ''
 ```
+
+---
+
+`client` map
+
+The configuration for the broker and client.
+
+---
+
+`broker` string
+
+The URL for the MQTT server.
+
+---
+
+`username` string
+
+The username of the broker/client.
+
+---
+
+`password` string
+
+The password of the broker/client.
+
+---
+
+`topic_prefix` string
+
+The word to prefix each topic (i.e. `flamenco`).
+
+---
 
 For more information about the built-in MQTT client, see
 [Manager Configuration: MQTT][mqtt].
