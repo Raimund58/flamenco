@@ -4,7 +4,7 @@
       <p v-if="shamanEnv">
         Delete {{ jobs.selectedJobs.length }} job(s), including Shaman checkout?
       </p>
-      <p v-else>Delete {{ jobs.selectedJobs.length }} job(s)? The job file(s) will be kept.</p>
+      <p v-else>Delete {{ jobs.selectedJobs.length }} job(s)?</p>
       <div class="inner-btn-bar">
         <button class="btn cancel" v-on:click="_hideDeleteJobPopup">Cancel</button>
         <button class="btn delete dangerous" v-on:click="onButtonDeleteConfirmed">Delete</button>
