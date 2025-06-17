@@ -200,12 +200,12 @@ export default {
     },
     enableSorting(event) {
       if (event.key === 'Shift') {
-        if (!this.sortable) this.sortable = true;
+        this.sortable = true;
       }
     },
     disableSorting(event) {
       if (event.key === 'Shift') {
-        if (this.sortable) this.sortable = false;
+        this.sortable = false;
       }
     },
     processTaskUpdate(taskUpdate) {
