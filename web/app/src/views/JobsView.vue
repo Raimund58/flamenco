@@ -132,7 +132,7 @@ export default {
       if (this.$refs.jobsTable) {
         this.$refs.jobsTable.processJobUpdate(jobUpdate);
       }
-      if (this.jobID !== jobUpdate.id || jobUpdate.was_deleted) {
+      if (this.jobID != jobUpdate.id || jobUpdate.was_deleted) {
         return;
       }
 
