@@ -5,7 +5,7 @@ weight: 3
 
 Flamenco Manager reads its configuration from `flamenco-manager.yaml`, located
 next to the `flamenco-manager` executable. The previous chapters
-([Shared Storage][shared-storage] and [Variables][variables]) also described parts of
+([Shared Storage][shared-storage] and [Variables][variables]) also describe parts of
 that configuration file.
 
 [shared-storage]: {{< ref "shared-storage" >}}
@@ -15,11 +15,11 @@ that configuration file.
 [mqtt]: {{< ref "usage/manager-configuration/mqtt.md" >}}
 [variables]: {{< ref "usage/variables" >}}
 
-## Example Configuration
-
-This is an example `flamenco-manager.yaml` file:
+## Example
 
 ```yaml
+# flamenco-manager.yaml
+
 _meta:
   version: 3
 
