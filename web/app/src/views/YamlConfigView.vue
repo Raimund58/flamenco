@@ -31,7 +31,7 @@
     </aside>
     <!-- <div class="form-container">hi2</div> -->
     <form id="config-form" class="form-container" @submit.prevent="saveConfig">
-      <h1 id="core-settings">Flamenco Manager Setup</h1>
+      <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <h2 id="core-settings">Core Settings</h2>
       <div class="form-row" v-for="(setting, index) in config.core" :key="index">
         <label class="label" :for="'item-' + index">{{ setting.label }}</label>
@@ -69,6 +69,26 @@ import UpdateListener from '@/components/UpdateListener.vue';
 // - name is copied verbatim from flamenco-manager.yaml
 // - label is what's displayed on the user interface
 // - value is the initial setting value from flamenco-manager.yaml or the updated user input
+const dropdownOptions = {
+  // DB check period, task/worker timeout
+  shortTime: [
+    { label: '1 Minute', value: '0h1m0s' }, // worker timeout
+    { label: '5 Minutes', value: '0h5m0s' },
+    { label: '10 Minutes', value: '0h10m0s' }, // task timeout, DB check period
+  ],
+  // GC maxAge & period
+  longTime: [
+    { label: '1 Day', value: '24h0m0s' }, // GC period
+    { label: '1 Week', value: '168h0m0s' },
+    { label: '1 Month', value: '744h0m0s' }, // GC maxAge
+  ],
+  number: [
+    { label: '1', value: 1 },
+    { label: '2', value: 2 },
+    { label: '3', value: 3 },
+  ],
+};
+
 const config = {
   core: [
     { name: 'manager_name', label: 'Name', value: '' },
@@ -184,8 +204,18 @@ export default {
   text-decoration: underline;
 }
 #core-settings,
-#storage {
+#storage,
+#timeout-failures,
+#mqtt,
+#variables {
   scroll-margin-top: 75px;
+}
+#core-settings:target,
+#storage:target,
+#timeoutFailures:target,
+#mqtt:target,
+#variables:target {
+  color: var(--color-accent-text);
 }
 .save-button {
   background-color: var(--color-accent-background);
