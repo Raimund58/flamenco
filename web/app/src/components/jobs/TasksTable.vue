@@ -77,6 +77,12 @@ export default {
             return datetime.relativeTime(cellValue);
           },
         },
+        {
+          title: 'Worker',
+          field: 'worker.name',
+          sorter: 'string',
+          widthGrow: 1,
+        },
       ],
       rowFormatter(row) {
         const data = row.getData();
@@ -179,8 +185,16 @@ export default {
       const jobsApi = new API.JobsApi(getAPIClient()); // init the API
 
       jobsApi.fetchJobTasks(this.jobID).then(
-        (data) => {
-          this.tabulator.setData(data.tasks);
+        async (data) => {
+          // Fetch full task information for each task to obtain additional data, like workers
+          const fullTasks = await Promise.all(
+            data.tasks.map(async (taskSummary) => {
+              const fullTask = await jobsApi.fetchTask(taskSummary.id);
+              return fullTask;
+            })
+          );
+
+          this.tabulator.setData(fullTasks);
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
 
