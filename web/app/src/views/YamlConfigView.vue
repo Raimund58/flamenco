@@ -1,8 +1,9 @@
 <template>
   <main class="yaml-view-container">
     <nav class="nav-container">
-      <a href="#core-settings">Core Settings</a>
-      <a href="#storage">Storage</a>
+      <div v-for="(category, index) in categories" :key="index">
+        <a :href="category.link">{{ category.label }}</a>
+      </div>
       <button form="config-form" class="save-button" :disabled="!canSave()">Save</button>
     </nav>
     <aside class="side-container">
@@ -29,23 +30,40 @@
         </div>
       </div>
     </aside>
-    <!-- <div class="form-container">hi2</div> -->
     <form id="config-form" class="form-container" @submit.prevent="saveConfig">
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
+      <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
-      <div class="form-row" v-for="(setting, index) in config.core" :key="index">
-        <label class="label" :for="'item-' + index">{{ setting.label }}</label>
-        <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+      <div class="form-section" v-for="(setting, index) in config.core" :key="index">
+        <div v-if="setting.type === inputTypes.string" class="form-row">
+          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
+          <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+        </div>
+        <div v-if="setting.type === inputTypes.boolean" class="form-row">
+          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
+          <label class="switch">
+            <input v-model="setting.value" type="checkbox" />
+            <span class="slider round"></span>
+          </label>
+        </div>
+        <div v-if="setting.type === inputTypes.time" class="form-row">
+          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
+          <select class="time" v-model="setting.value">
+            <option :value="setting.value" selected>{{ setting.value }}</option>
+            <template :key="option" v-for="option in timeOptions">
+              <option :value="option">{{ option }}</option>
+            </template>
+          </select>
+        </div>
       </div>
+      <!-- Storage -->
       <h2 id="storage">Storage</h2>
-      <div class="form-row" v-for="(setting, index) in config.storage" :key="index">
-        <label class="label" :for="'item-' + index">{{ setting.label }}</label>
-        <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+      <div class="form-section" v-for="(setting, index) in config.storage" :key="index">
+        <div class="form-row">
+          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
+          <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+        </div>
       </div>
-      <label class="switch">
-        <input type="checkbox" />
-        <span class="slider round"></span>
-      </label>
     </form>
   </main>
 
@@ -64,6 +82,24 @@
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 
+const categories = [
+  { link: '#core-settings', label: 'Core Settings' },
+  { link: '#storage', label: 'Storage' },
+  { link: '#timeout-failures', label: 'Timeout & Failures' },
+  { link: '#mqtt', label: 'MQTT' },
+  { link: '#variables', label: 'Variables' },
+];
+
+const timeOptions = ['30 mins', '1 hour'];
+
+const inputTypes = {
+  string: 'string',
+  time: 'time', // 0h0m0s
+  boolean: 'boolean',
+  number: 'number',
+  array: 'array',
+  OS: 'operating-system', // linux | darwin | windows | all
+};
 // the config object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
 // For each of the sections: core, storage, timeoutFailures, mqtt, and variables:
 // - name is copied verbatim from flamenco-manager.yaml
@@ -89,28 +125,50 @@ const dropdownOptions = {
   ],
 };
 
-const config = {
+const initialFormValues = {
   core: [
-    { name: 'manager_name', label: 'Name', value: '' },
-    { name: 'database', label: 'Database', value: '' },
-    { name: 'database_check_period', label: 'Database Check Period', value: '' },
-    { name: 'listen', label: 'Listening IP and Port Number', value: '' },
-    { name: 'autodiscoverable', label: 'Auto Discoverable', value: false },
+    { type: inputTypes.string, name: 'manager_name', label: 'Name', value: '' },
+    { type: inputTypes.string, name: 'database', label: 'Database', value: '' },
+    {
+      type: inputTypes.time,
+      name: 'database_check_period',
+      label: 'Database Check Period',
+      value: '30mins',
+    },
+    { type: inputTypes.string, name: 'listen', label: 'Listening IP and Port Number', value: '' },
+    {
+      type: inputTypes.boolean,
+      name: 'autodiscoverable',
+      label: 'Auto Discoverable',
+      value: true,
+    },
   ],
   storage: [
-    { name: 'local_manager_storage_path', label: 'Local Manager Storage Path', value: '' },
-    { name: 'shared_storage_path', label: 'Shared Storage Path', value: '' },
     {
+      type: inputTypes.string,
+      name: 'local_manager_storage_path',
+      label: 'Local Manager Storage Path',
+      value: '',
+    },
+    {
+      type: inputTypes.string,
+      name: 'shared_storage_path',
+      label: 'Shared Storage Path',
+      value: '',
+    },
+    {
+      type: 'array',
       name: 'shaman',
       value: [
-        { name: 'enabled', label: 'Enable Shaman Storage', value: false },
+        { type: inputTypes.boolean, name: 'enabled', label: 'Enable Shaman Storage', value: false },
         {
+          type: inputTypes.array,
           name: 'garbageCollect',
           label: 'Garbage Collect',
           value: [
-            { name: 'period', label: 'Period', value: '' },
-            { name: 'maxAge', label: 'Max Age', value: '' },
-            { name: 'extraCheckoutPaths', label: 'Extra Checkout Paths', value: [] },
+            { type: 'string', name: 'period', label: 'Period', value: '' },
+            { type: 'string', name: 'maxAge', label: 'Max Age', value: '' },
+            { type: 'array', name: 'extraCheckoutPaths', label: 'Extra Checkout Paths', value: [] },
           ],
         },
       ],
@@ -138,19 +196,21 @@ const config = {
   // formatting will be tricky bc of nesting w/ values
   variables: [
     {
+      type: 'array',
       name: 'blender',
       label: 'Blender',
       value: [
-        { name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
-        { name: 'value', label: 'Path', value: '' },
+        { type: inputTypes.OS, name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
+        { type: inputTypes.string, name: 'value', label: 'Path', value: '' },
       ],
     },
     {
+      type: 'array',
       name: 'blenderArgs',
       label: 'Blender Args',
       value: [
-        { name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
-        { name: 'value', label: 'Path', value: '' },
+        { type: inputTypes.OS, name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
+        { type: inputTypes.string, name: 'value', label: 'Path', value: '' },
       ],
     },
   ],
@@ -164,7 +224,10 @@ export default {
   },
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
-    config: JSON.parse(JSON.stringify(config)),
+    config: JSON.parse(JSON.stringify(initialFormValues)),
+    timeOptions,
+    inputTypes,
+    categories,
   }),
   watch: {
     config: {
@@ -177,7 +240,7 @@ export default {
   computed: {
     isDirty() {
       // TODO: eventually replace with the config settings imported from the yaml file
-      if (JSON.stringify(config) !== JSON.stringify(this.config)) return true;
+      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
       return false;
     },
   },
@@ -295,15 +358,20 @@ export default {
   padding: 25px 75px;
 }
 
+.form-section {
+  display: flex;
+  width: 100%;
+  max-width: 600px;
+}
+
 .form-row {
   /* border: 1px solid red; */
   display: flex;
-  align-items: center;
+  align-items: start;
   flex-direction: column;
   gap: 8px;
   margin-bottom: 25px;
   width: 100%;
-  max-width: 600px;
 }
 
 .input {
@@ -315,12 +383,15 @@ export default {
   width: 100%;
 }
 
+select.time {
+}
+
 /* The switch - the box around the slider */
 .switch {
   position: relative;
   display: inline-block;
-  width: 60px;
-  height: 34px;
+  width: 52px;
+  height: 30px;
 }
 
 /* Hide default HTML checkbox */
@@ -338,7 +409,8 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #ccc;
+  background-color: var(--color-background);
+  border: var(--border-width) solid var(--border-color);
   -webkit-transition: 0.4s;
   transition: 0.4s;
 }
@@ -346,27 +418,27 @@ export default {
 .slider:before {
   position: absolute;
   content: '';
-  height: 26px;
-  width: 26px;
+  height: 20px;
+  width: 20px;
   left: 4px;
-  bottom: 4px;
+  bottom: 3px;
   background-color: white;
   -webkit-transition: 0.4s;
   transition: 0.4s;
 }
 
 input:checked + .slider {
-  background-color: #2196f3;
+  background-color: var(--color-accent);
 }
 
 input:focus + .slider {
-  box-shadow: 0 0 1px #2196f3;
+  box-shadow: 0 0 1px var(--color-accent-background);
 }
 
 input:checked + .slider:before {
-  -webkit-transform: translateX(26px);
-  -ms-transform: translateX(26px);
-  transform: translateX(26px);
+  -webkit-transform: translateX(20px);
+  -ms-transform: translateX(20px);
+  transform: translateX(20px);
 }
 
 /* Rounded sliders */
