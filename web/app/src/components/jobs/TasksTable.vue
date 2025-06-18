@@ -218,12 +218,16 @@ export default {
       // updateData() will only overwrite properties that are actually set on
       // taskUpdate, and leave the rest as-is.
       if (this.tabulator.initialized) {
-        this.tabulator
-          .updateData([taskUpdate])
-          .then(this.sortData)
-          .then(() => {
-            this.tabulator.redraw();
-          }); // Resize columns based on new data.
+        const jobsApi = new API.JobsApi(getAPIClient());
+
+        jobsApi.fetchTask(taskUpdate.id).then((fullTask) => {
+          this.tabulator
+            .updateData([fullTask])
+            .then(this.sortData)
+            .then(() => {
+              this.tabulator.redraw();
+            }); // Resize columns based on new data.
+        });
       }
       this.tasks.setSelectedTasks(this.getSelectedTasks()); // Update Pinia stores
       this._refreshAvailableStatuses();
