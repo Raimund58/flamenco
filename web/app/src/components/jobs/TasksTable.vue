@@ -81,6 +81,13 @@ export default {
           title: 'Worker',
           field: 'worker.name',
           sorter: 'string',
+          sorterParams: { alignEmptyValues: 'bottom' },
+          formatter: (cell) => {
+            const worker = cell.getData().worker;
+            if (!worker) return '';
+            return `<a href="/app/workers/${worker.id}">${worker.name}</a>`;
+          },
+          minWidth: 100,
           widthGrow: 1,
         },
       ],
