@@ -34,24 +34,30 @@
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
-      <div class="form-section" v-for="(setting, index) in config.core" :key="index">
+      <div class="form-section" v-for="setting in config.core" :key="setting.name">
         <div v-if="setting.type === inputTypes.string" class="form-row">
-          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
-          <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+          <label class="label" :for="setting.name">{{ setting.label }}</label>
+          <input class="input" type="text" :id="setting.name" v-model="setting.value" />
         </div>
         <div v-if="setting.type === inputTypes.boolean" class="form-row">
-          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
-          <label class="switch">
-            <input v-model="setting.value" type="checkbox" />
+          <label class="label">{{ setting.label }}</label>
+          <label class="switch" :for="setting.name">
+            <input :id="setting.name" v-model="setting.value" type="checkbox" />
             <span class="slider round"></span>
           </label>
         </div>
         <div v-if="setting.type === inputTypes.time" class="form-row">
-          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
-          <select class="time" v-model="setting.value">
-            <option :value="setting.value" selected>{{ setting.value }}</option>
-            <template :key="option" v-for="option in timeOptions">
-              <option :value="option">{{ option }}</option>
+          <label class="label" :for="setting.name">{{ setting.label }}</label>
+          <select class="time" :id="setting.name" v-model="setting.value">
+            <option
+              v-if="!Object.keys(timeOptions).includes(setting.value)"
+              :value="setting.value"
+              selected>
+              <!-- need to convert any times that don't exist in timeOptions -->
+              {{ setting.value }}
+            </option>
+            <template :key="time" v-for="time in Object.keys(timeOptions)">
+              <option :value="time">{{ timeOptions[time] }}</option>
             </template>
           </select>
         </div>
@@ -59,9 +65,57 @@
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
       <div class="form-section" v-for="(setting, index) in config.storage" :key="index">
-        <div class="form-row">
+        <div v-if="setting.type === inputTypes.string" class="form-row">
           <label class="label" :for="'item-' + index">{{ setting.label }}</label>
           <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+        </div>
+        <div v-if="setting.type === inputTypes.shaman" class="form-row">
+          <div v-for="(shamanSetting, index) in setting.value" :key="index">
+            <div v-if="shamanSetting.type === inputTypes.boolean">
+              <label class="label" for="enableShaman">{{ shamanSetting.label }}</label>
+              <label class="switch">
+                <input v-model="shamanSetting.value" type="checkbox" />
+                <span class="slider round"></span>
+              </label>
+            </div>
+            <div v-else>
+              <div
+                class="form-section"
+                v-for="(garbageCollectSetting, index) in shamanSetting.value"
+                :key="index">
+                <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
+                  <label class="label" :for="garbageCollectSetting.name">{{
+                    garbageCollectSetting.label
+                  }}</label>
+                  <input
+                    class="input"
+                    type="text"
+                    :id="garbageCollectSetting.name"
+                    v-model="garbageCollectSetting.value" />
+                </div>
+                <div v-if="garbageCollectSetting.type === inputTypes.time" class="form-row">
+                  <label class="label" :for="garbageCollectSetting.name">{{
+                    garbageCollectSetting.label
+                  }}</label>
+                  <select
+                    :id="garbageCollectSetting.name"
+                    class="time"
+                    v-model="garbageCollectSetting.value">
+                    <option
+                      v-if="!Object.keys(timeOptions).includes(garbageCollectSetting.value)"
+                      :value="garbageCollectSetting.value"
+                      selected>
+                      <!-- need to convert any times that don't exist in the timeOptions -->
+                      {{ garbageCollectSetting.value }}
+                    </option>
+                    <template :key="time" v-for="time in Object.keys(timeOptions)">
+                      <option :value="time">{{ timeOptions[time] }}</option>
+                    </template>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </form>
@@ -90,7 +144,16 @@ const categories = [
   { link: '#variables', label: 'Variables' },
 ];
 
-const timeOptions = ['30 mins', '1 hour'];
+const timeOptions = {
+  '0h1m0s': '1 Minute', // worker timeout
+  '0h5m0s': '5 Minutes',
+  '0h10m0s': '10 Minutes', // task timeout, DB check period
+  '0h30m0s': '30 Minutes',
+  '1h0m0s': '1 Hour',
+  '24h0m0s': '1 Day', // GC period
+  '168h0m0s': '1 Week',
+  '744h0m0s': '1 Month', // GC maxAge
+};
 
 const inputTypes = {
   string: 'string',
@@ -98,6 +161,9 @@ const inputTypes = {
   boolean: 'boolean',
   number: 'number',
   array: 'array',
+  shaman: 'shaman', // custom obj
+  mqtt: 'mqtt', // custom obj
+  variables: 'variables', // custom obj
   OS: 'operating-system', // linux | darwin | windows | all
 };
 // the config object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
@@ -133,7 +199,7 @@ const initialFormValues = {
       type: inputTypes.time,
       name: 'database_check_period',
       label: 'Database Check Period',
-      value: '30mins',
+      value: '0h30m0s',
     },
     { type: inputTypes.string, name: 'listen', label: 'Listening IP and Port Number', value: '' },
     {
@@ -157,18 +223,24 @@ const initialFormValues = {
       value: '',
     },
     {
-      type: 'array',
+      type: inputTypes.shaman,
       name: 'shaman',
       value: [
-        { type: inputTypes.boolean, name: 'enabled', label: 'Enable Shaman Storage', value: false },
+        { type: inputTypes.boolean, name: 'enabled', label: 'Enable Shaman Storage', value: true }, // shamanSetting
         {
-          type: inputTypes.array,
+          type: inputTypes.garbageCollect,
           name: 'garbageCollect',
           label: 'Garbage Collect',
           value: [
-            { type: 'string', name: 'period', label: 'Period', value: '' },
-            { type: 'string', name: 'maxAge', label: 'Max Age', value: '' },
-            { type: 'array', name: 'extraCheckoutPaths', label: 'Extra Checkout Paths', value: [] },
+            { type: inputTypes.time, name: 'period', label: 'Period', value: '24h0m0s' },
+            { type: inputTypes.time, name: 'maxAge', label: 'Max Age', value: '24h0m0s' },
+            {
+              // TODO: confirm if input should be values separated by commas, or have a UI that makes a row for each item
+              type: inputTypes.string,
+              name: 'extraCheckoutPaths',
+              label: 'Extra Checkout Paths',
+              value: [],
+            },
           ],
         },
       ],
@@ -232,7 +304,7 @@ export default {
   watch: {
     config: {
       handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config, null, 2));
+        console.log(JSON.stringify(this.config.storage, null, 2));
       },
       deep: true,
     },
@@ -432,7 +504,8 @@ input:checked + .slider {
 }
 
 input:focus + .slider {
-  box-shadow: 0 0 1px var(--color-accent-background);
+  box-shadow: 0 0 1px var(--color-accent);
+  border: var(--border-width) solid white;
 }
 
 input:checked + .slider:before {
