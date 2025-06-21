@@ -40,10 +40,12 @@
           <input class="input" type="text" :id="setting.name" v-model="setting.value" />
         </div>
         <div v-if="setting.type === inputTypes.boolean" class="form-row">
-          <label class="label">{{ setting.label }}</label>
-          <label class="switch" :for="setting.name">
-            <input :id="setting.name" v-model="setting.value" type="checkbox" />
-            <span class="slider round"></span>
+          <label class="label">
+            {{ setting.label }}
+            <span class="switch">
+              <input v-model="setting.value" type="checkbox" />
+              <span class="slider round"></span>
+            </span>
           </label>
         </div>
         <div v-if="setting.type === inputTypes.time" class="form-row">
@@ -72,10 +74,12 @@
         <div v-if="setting.type === inputTypes.shaman" class="form-row">
           <div v-for="(shamanSetting, index) in setting.value" :key="index">
             <div v-if="shamanSetting.type === inputTypes.boolean">
-              <label class="label" for="enableShaman">{{ shamanSetting.label }}</label>
-              <label class="switch">
-                <input v-model="shamanSetting.value" type="checkbox" />
-                <span class="slider round"></span>
+              <label class="label">
+                {{ shamanSetting.label }}
+                <span class="switch">
+                  <input v-model="shamanSetting.value" type="checkbox" />
+                  <span class="slider round"></span>
+                </span>
               </label>
             </div>
             <div v-else>
@@ -118,6 +122,57 @@
           </div>
         </div>
       </div>
+      <!-- Timeout & Failures -->
+      <h2 id="storage">Timeout & Failures</h2>
+      <div class="form-section" v-for="(setting, index) in config.timeoutFailures" :key="index">
+        <div v-if="setting.type === inputTypes.time" class="form-row">
+          <label class="label" :for="setting.name">{{ setting.label }}</label>
+          <select class="time" :id="setting.name" v-model="setting.value">
+            <option
+              v-if="!Object.keys(timeOptions).includes(setting.value)"
+              :value="setting.value"
+              selected>
+              <!-- need to convert any times that don't exist in timeOptions -->
+              {{ setting.value }}
+            </option>
+            <template :key="time" v-for="time in Object.keys(timeOptions)">
+              <option :value="time">{{ timeOptions[time] }}</option>
+            </template>
+          </select>
+        </div>
+        <div v-if="setting.type === inputTypes.number" class="form-row">
+          <label class="label" :for="setting.name">{{ setting.label }}</label>
+          <select class="time" :id="setting.name" v-model="setting.value">
+            <option
+              v-if="!Object.keys(numberOptions).includes(setting.value.toString())"
+              :value="setting.value"
+              selected>
+              <!-- converts num to string -->
+              {{ setting.value.toString() }}
+            </option>
+            <template :key="num" v-for="num in Object.keys(numberOptions)">
+              <option :value="num">{{ numberOptions[num] }}</option>
+            </template>
+          </select>
+        </div>
+      </div>
+      <!-- MQTT -->
+      <h2 id="storage">Timeout & Failures</h2>
+      <div class="form-section" v-for="(setting, index) in config.mqtt" :key="index">
+        <div v-if="setting.type === inputTypes.string" class="form-row">
+          <label class="label" :for="setting.name">{{ setting.label }}</label>
+          <input class="input" type="text" :id="setting.name" v-model="setting.value" />
+        </div>
+        <div v-if="setting.type === inputTypes.boolean" class="form-row">
+          <label class="label">
+            {{ setting.label }}
+            <span class="switch">
+              <input v-model="setting.value" type="checkbox" />
+              <span class="slider round"></span>
+            </span>
+          </label>
+        </div>
+      </div>
     </form>
   </main>
 
@@ -153,6 +208,12 @@ const timeOptions = {
   '24h0m0s': '1 Day', // GC period
   '168h0m0s': '1 Week',
   '744h0m0s': '1 Month', // GC maxAge
+};
+
+const numberOptions = {
+  1: '1',
+  2: '2',
+  3: '3',
 };
 
 const inputTypes = {
@@ -247,23 +308,29 @@ const initialFormValues = {
     },
   ],
   timeoutFailures: [
-    { name: 'task_timeout', label: 'Task Timeout', value: '' },
-    { name: 'worker_timeout', label: 'Worker Timeout', value: '' },
-    { name: 'blocklist_threshold', label: 'Blocklist Threshold', value: '' },
+    { type: inputTypes.time, name: 'task_timeout', label: 'Task Timeout', value: '' },
+    { type: inputTypes.time, name: 'worker_timeout', label: 'Worker Timeout', value: '' },
     {
+      type: inputTypes.number,
+      name: 'blocklist_threshold',
+      label: 'Blocklist Threshold',
+      value: 3,
+    },
+    {
+      type: inputTypes.number,
       name: 'task_fail_after_softfail_count',
       label: 'Task Fail after Soft Fail Count',
-      value: '',
+      value: 3,
     },
   ],
   // formatting back to .yaml will be a bit tricky for MQTT just bc of the nesting with mqtt and client
   mqtt: [
-    { name: 'client', label: 'Enable MQTT Client', value: false }, // if broker || username || password
-    { name: 'broker', label: 'Broker', value: '' },
-    { name: 'clientID', label: 'Client ID', value: '' },
-    { name: 'topic_prefix', label: 'Topic Prefix', value: '' },
-    { name: 'username', label: 'Username', value: '' },
-    { name: 'password', label: 'Password', value: '' },
+    { type: inputTypes.boolean, name: 'client', label: 'Enable MQTT Client', value: false }, // if broker || username || password
+    { type: inputTypes.string, name: 'broker', label: 'Broker', value: '' },
+    { type: inputTypes.string, name: 'clientID', label: 'Client ID', value: '' },
+    { type: inputTypes.string, name: 'topic_prefix', label: 'Topic Prefix', value: '' },
+    { type: inputTypes.string, name: 'username', label: 'Username', value: '' },
+    { type: inputTypes.string, name: 'password', label: 'Password', value: '' },
   ],
   // formatting will be tricky bc of nesting w/ values
   variables: [
@@ -300,6 +367,7 @@ export default {
     timeOptions,
     inputTypes,
     categories,
+    numberOptions,
   }),
   watch: {
     config: {
@@ -481,7 +549,7 @@ select.time {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--color-background);
+  background-color: var(--color-text-muted);
   border: var(--border-width) solid var(--border-color);
   -webkit-transition: 0.4s;
   transition: 0.4s;
