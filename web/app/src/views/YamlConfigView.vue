@@ -49,19 +49,10 @@
           </label>
         </div>
         <div v-if="setting.type === inputTypes.time" class="form-row">
-          <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <select class="time" :id="setting.name" v-model="setting.value">
-            <option
-              v-if="!Object.keys(timeOptions).includes(setting.value)"
-              :value="setting.value"
-              selected>
-              <!-- need to convert any times that don't exist in timeOptions -->
-              {{ setting.value }}
-            </option>
-            <template :key="time" v-for="time in Object.keys(timeOptions)">
-              <option :value="time">{{ timeOptions[time] }}</option>
-            </template>
-          </select>
+          <label class="label" :for="setting.name">
+            {{ setting.label }}
+          </label>
+          <dropdown-select :options="timeOptions" v-model="setting.value" :id="setting.name" />
         </div>
       </div>
       <!-- Storage -->
@@ -101,21 +92,10 @@
                   <label class="label" :for="garbageCollectSetting.name">{{
                     garbageCollectSetting.label
                   }}</label>
-                  <select
-                    :id="garbageCollectSetting.name"
-                    class="time"
-                    v-model="garbageCollectSetting.value">
-                    <option
-                      v-if="!Object.keys(timeOptions).includes(garbageCollectSetting.value)"
-                      :value="garbageCollectSetting.value"
-                      selected>
-                      <!-- need to convert any times that don't exist in the timeOptions -->
-                      {{ garbageCollectSetting.value }}
-                    </option>
-                    <template :key="time" v-for="time in Object.keys(timeOptions)">
-                      <option :value="time">{{ timeOptions[time] }}</option>
-                    </template>
-                  </select>
+                  <dropdown-select
+                    :options="timeOptions"
+                    v-model="garbageCollectSetting.value"
+                    :id="garbageCollectSetting.name" />
                 </div>
               </div>
             </div>
@@ -127,33 +107,11 @@
       <div class="form-section" v-for="(setting, index) in config.timeoutFailures" :key="index">
         <div v-if="setting.type === inputTypes.time" class="form-row">
           <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <select class="time" :id="setting.name" v-model="setting.value">
-            <option
-              v-if="!Object.keys(timeOptions).includes(setting.value)"
-              :value="setting.value"
-              selected>
-              <!-- need to convert any times that don't exist in timeOptions -->
-              {{ setting.value }}
-            </option>
-            <template :key="time" v-for="time in Object.keys(timeOptions)">
-              <option :value="time">{{ timeOptions[time] }}</option>
-            </template>
-          </select>
+          <dropdown-select :options="timeOptions" v-model="setting.value" :id="setting.name" />
         </div>
         <div v-if="setting.type === inputTypes.number" class="form-row">
           <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <select class="time" :id="setting.name" v-model="setting.value">
-            <option
-              v-if="!Object.keys(numberOptions).includes(setting.value.toString())"
-              :value="setting.value"
-              selected>
-              <!-- converts num to string -->
-              {{ setting.value.toString() }}
-            </option>
-            <template :key="num" v-for="num in Object.keys(numberOptions)">
-              <option :value="num">{{ numberOptions[num] }}</option>
-            </template>
-          </select>
+          <dropdown-select :options="numberOptions" v-model="setting.value" :id="setting.name" />
         </div>
       </div>
       <!-- MQTT -->
@@ -190,6 +148,7 @@
 <script>
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
+import DropdownSelect from '@/components/DropdownSelect.vue';
 
 const categories = [
   { link: '#core-settings', label: 'Core Settings' },
@@ -360,6 +319,7 @@ export default {
   components: {
     NotificationBar,
     UpdateListener,
+    DropdownSelect,
   },
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
@@ -372,7 +332,7 @@ export default {
   watch: {
     config: {
       handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config.storage, null, 2));
+        console.log(JSON.stringify(this.config.core, null, 2));
       },
       deep: true,
     },
@@ -521,9 +481,6 @@ export default {
 
 .label {
   width: 100%;
-}
-
-select.time {
 }
 
 /* The switch - the box around the slider */
