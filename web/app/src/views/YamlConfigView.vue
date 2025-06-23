@@ -4,6 +4,7 @@
       <div v-for="(category, index) in categories" :key="index">
         <a :href="category.link">{{ category.label }}</a>
       </div>
+      <!-- TODO: Add a "Reset to Defaults button" -->
       <button form="config-form" class="save-button" :disabled="!canSave()">Save</button>
     </nav>
     <aside class="side-container">
@@ -186,42 +187,33 @@ const inputTypes = {
   variables: 'variables', // custom obj
   OS: 'operating-system', // linux | darwin | windows | all
 };
-// the config object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
+
+// the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
 // For each of the sections: core, storage, timeoutFailures, mqtt, and variables:
 // - name is copied verbatim from flamenco-manager.yaml
 // - label is what's displayed on the user interface
 // - value is the initial setting value from flamenco-manager.yaml or the updated user input
-const dropdownOptions = {
-  // DB check period, task/worker timeout
-  shortTime: [
-    { label: '1 Minute', value: '0h1m0s' }, // worker timeout
-    { label: '5 Minutes', value: '0h5m0s' },
-    { label: '10 Minutes', value: '0h10m0s' }, // task timeout, DB check period
-  ],
-  // GC maxAge & period
-  longTime: [
-    { label: '1 Day', value: '24h0m0s' }, // GC period
-    { label: '1 Week', value: '168h0m0s' },
-    { label: '1 Month', value: '744h0m0s' }, // GC maxAge
-  ],
-  number: [
-    { label: '1', value: 1 },
-    { label: '2', value: 2 },
-    { label: '3', value: 3 },
-  ],
-};
-
 const initialFormValues = {
   core: [
-    { type: inputTypes.string, name: 'manager_name', label: 'Name', value: '' },
-    { type: inputTypes.string, name: 'database', label: 'Database', value: '' },
+    { type: inputTypes.string, name: 'manager_name', label: 'Name', value: 'Flamenco' },
+    {
+      type: inputTypes.string,
+      name: 'database',
+      label: 'Database',
+      value: 'flamenco-manager.sqlite',
+    },
     {
       type: inputTypes.time,
       name: 'database_check_period',
       label: 'Database Check Period',
-      value: '0h30m0s',
+      value: '0h10m0s',
     },
-    { type: inputTypes.string, name: 'listen', label: 'Listening IP and Port Number', value: '' },
+    {
+      type: inputTypes.string,
+      name: 'listen',
+      label: 'Listening IP and Port Number',
+      value: ':8080',
+    },
     {
       type: inputTypes.boolean,
       name: 'autodiscoverable',
@@ -234,7 +226,7 @@ const initialFormValues = {
       type: inputTypes.string,
       name: 'local_manager_storage_path',
       label: 'Local Manager Storage Path',
-      value: '',
+      value: '.',
     },
     {
       type: inputTypes.string,
@@ -253,7 +245,7 @@ const initialFormValues = {
           label: 'Garbage Collect',
           value: [
             { type: inputTypes.time, name: 'period', label: 'Period', value: '24h0m0s' },
-            { type: inputTypes.time, name: 'maxAge', label: 'Max Age', value: '24h0m0s' },
+            { type: inputTypes.time, name: 'maxAge', label: 'Max Age', value: '744h0m0s' },
             {
               // TODO: confirm if input should be values separated by commas, or have a UI that makes a row for each item
               type: inputTypes.string,
@@ -267,8 +259,8 @@ const initialFormValues = {
     },
   ],
   timeoutFailures: [
-    { type: inputTypes.time, name: 'task_timeout', label: 'Task Timeout', value: '' },
-    { type: inputTypes.time, name: 'worker_timeout', label: 'Worker Timeout', value: '' },
+    { type: inputTypes.time, name: 'task_timeout', label: 'Task Timeout', value: '0h10m0s' },
+    { type: inputTypes.time, name: 'worker_timeout', label: 'Worker Timeout', value: '0h1m0s' },
     {
       type: inputTypes.number,
       name: 'blocklist_threshold',
@@ -286,8 +278,8 @@ const initialFormValues = {
   mqtt: [
     { type: inputTypes.boolean, name: 'client', label: 'Enable MQTT Client', value: false }, // if broker || username || password
     { type: inputTypes.string, name: 'broker', label: 'Broker', value: '' },
-    { type: inputTypes.string, name: 'clientID', label: 'Client ID', value: '' },
-    { type: inputTypes.string, name: 'topic_prefix', label: 'Topic Prefix', value: '' },
+    { type: inputTypes.string, name: 'clientID', label: 'Client ID', value: 'flamenco' },
+    { type: inputTypes.string, name: 'topic_prefix', label: 'Topic Prefix', value: 'flamenco' },
     { type: inputTypes.string, name: 'username', label: 'Username', value: '' },
     { type: inputTypes.string, name: 'password', label: 'Password', value: '' },
   ],
