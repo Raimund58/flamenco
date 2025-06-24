@@ -49,6 +49,11 @@
                 <span class="slider round"></span>
               </span>
             </label>
+            <p>
+              {{
+                `This enables the autodiscovery. The manager uses UPnP/SSDP to broadcast its location on the network so it can be discovered by workers. Enabled by default.`
+              }}
+            </p>
           </div>
           <div v-if="setting.type === inputTypes.time" class="form-row">
             <label :for="key">
@@ -68,6 +73,7 @@
           </div>
           <!-- Shaman -->
           <template v-else>
+            <h3>Shaman Storage</h3>
             <template v-for="(shamanSetting, key) in setting" :key="key">
               <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
                 <label class="form-switch-row">
@@ -150,7 +156,7 @@
               {{
                 `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.
 
-For more information about the built-in MQTT client, see`
+                For more information about the built-in MQTT client, see`
               }}
               <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/mqtt/"
                 >{{ `Manager Configuration: MQTT` }}
@@ -533,6 +539,7 @@ button {
   justify-content: center;
   background-color: var(--color-background-column);
   padding: 2px 10px;
+  z-index: 100;
 }
 .yaml-view-container {
   /* border: 1px solid yellow; */
@@ -575,6 +582,7 @@ button {
   align-items: start;
   grid-area: main;
   margin: 25px 25px 25px 0px;
+  max-width: 600px;
 
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
@@ -583,6 +591,10 @@ button {
 
 h2 {
   margin: 75px 0 25px 0;
+}
+
+h3 {
+  margin: 25px 0 0 0;
 }
 
 .form-section {
@@ -605,6 +617,7 @@ h2 {
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 600px;
   margin-bottom: 25px;
 }
 
@@ -623,7 +636,11 @@ h2 {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin-top: 25px;
+  margin: 25px 0 5px 0;
+}
+
+.form-variable-header h3 {
+  margin: 0;
 }
 
 .form-switch-row {

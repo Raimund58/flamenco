@@ -37,3 +37,9 @@ defineEmits(['update:modelValue']);
 // No argument needed if using default 'modelValue' prop
 const modelValue = defineModel();
 </script>
+
+<style scoped>
+select {
+  height: 35px;
+}
+</style>
