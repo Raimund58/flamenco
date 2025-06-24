@@ -35,107 +35,148 @@
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
-      <div class="form-section" v-for="(setting, key) in config.core" :key="key">
-        <div v-if="setting.type === inputTypes.string" class="form-row">
-          <label class="label" :for="key">{{ setting.label }}</label>
-          <input type="text" :id="key" v-model="setting.value" />
-        </div>
-        <div v-if="setting.type === inputTypes.boolean" class="form-row">
-          <label class="label">
-            {{ setting.label }}
-            <span class="switch">
-              <input v-model="setting.value" type="checkbox" />
-              <span class="slider round"></span>
-            </span>
-          </label>
-        </div>
-        <div v-if="setting.type === inputTypes.time" class="form-row">
-          <label class="label" :for="key">
-            {{ setting.label }}
-          </label>
-          <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
-        </div>
+      <div class="form-section">
+        <template v-for="(setting, key) in config.core" :key="key">
+          <div v-if="setting.type === inputTypes.string" class="form-row">
+            <label class="label" :for="key">{{ setting.label }}</label>
+            <input type="text" :id="key" v-model="setting.value" />
+          </div>
+          <div v-if="setting.type === inputTypes.boolean" class="form-row">
+            <label class="label">
+              {{ setting.label }}
+              <span class="switch">
+                <input v-model="setting.value" type="checkbox" />
+                <span class="slider round"></span>
+              </span>
+            </label>
+          </div>
+          <div v-if="setting.type === inputTypes.time" class="form-row">
+            <label class="label" :for="key">
+              {{ setting.label }}
+            </label>
+            <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
+          </div>
+        </template>
       </div>
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
-      <div class="form-section" v-for="(setting, key) in config.storage" :key="key">
-        <div v-if="setting.type === inputTypes.string" class="form-row">
-          <label class="label" :for="key">{{ setting.label }}</label>
-          <input type="text" :id="key" v-model="setting.value" />
-        </div>
-        <!-- Shaman -->
-        <div v-else class="form-section">
-          <div v-for="(shamanSetting, key) in setting" :key="key">
-            <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
-              <label class="label">
-                {{ shamanSetting.label }}
-                <span class="switch">
-                  <input v-model="shamanSetting.value" type="checkbox" />
-                  <span class="slider round"></span>
-                </span>
-              </label>
-            </div>
-            <!-- Shaman Garbage Collect -->
-            <div v-else>
-              <div
-                class="form-section"
-                v-for="(garbageCollectSetting, key) in shamanSetting"
-                :key="key">
-                <div v-if="garbageCollectSetting.type === inputTypes.time" class="form-row">
-                  <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
-                  <dropdown-select
-                    :disabled="!config.storage.shaman.enabled.value"
-                    :options="timeOptions"
-                    v-model="garbageCollectSetting.value"
-                    :id="key" />
-                </div>
-                <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
-                  <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
-                  <input
-                    :disabled="!config.storage.shaman.enabled.value"
-                    type="text"
-                    :id="key"
-                    v-model="garbageCollectSetting.value" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Timeout & Failures -->
-      <h2 id="storage">Timeout & Failures</h2>
-      <div class="form-section" v-for="(setting, key) in config.timeoutFailures" :key="key">
-        <div v-if="setting.type === inputTypes.time" class="form-row">
-          <label class="label" :for="key">{{ setting.label }}</label>
-          <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
-        </div>
-        <div v-if="setting.type === inputTypes.number" class="form-row">
-          <label class="label" :for="key">{{ setting.label }}</label>
-          <dropdown-select :options="numberOptions" v-model="setting.value" :id="key" />
-        </div>
-      </div>
-      <!-- MQTT -->
-      <h2 id="storage">MQTT</h2>
-      <div class="form-section" v-for="(setting, key) in config.mqtt" :key="key">
-        <div v-if="setting.type === inputTypes.boolean" class="form-row">
-          <label class="label">
-            {{ setting.label }}
-            <span class="switch">
-              <input v-model="setting.value" type="checkbox" />
-              <span class="slider round"></span>
-            </span>
-          </label>
-        </div>
-        <div v-else v-for="(setting, key) in setting" :key="key" class="form-section">
+      <div class="form-section">
+        <template v-for="(setting, key) in config.storage" :key="key">
           <div v-if="setting.type === inputTypes.string" class="form-row">
             <label class="label" :for="key">{{ setting.label }}</label>
-            <input
-              :disabled="!config.mqtt.enabled.value"
-              type="text"
-              :id="key"
-              v-model="setting.value" />
+            <input type="text" :id="key" v-model="setting.value" />
+          </div>
+          <!-- Shaman -->
+          <template v-else>
+            <template v-for="(shamanSetting, key) in setting" :key="key">
+              <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
+                <label class="label">
+                  {{ shamanSetting.label }}
+                  <span class="switch">
+                    <input v-model="shamanSetting.value" type="checkbox" />
+                    <span class="slider round"></span>
+                  </span>
+                </label>
+              </div>
+              <!-- Shaman Garbage Collect -->
+              <!-- TODO: hide inputs in a drawer if disabled -->
+              <template v-else>
+                <template v-for="(garbageCollectSetting, key) in shamanSetting" :key="key">
+                  <div v-if="garbageCollectSetting.type === inputTypes.time" class="form-row">
+                    <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
+                    <dropdown-select
+                      :disabled="!config.storage.shaman.enabled.value"
+                      :options="timeOptions"
+                      v-model="garbageCollectSetting.value"
+                      :id="key" />
+                  </div>
+                  <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
+                    <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
+                    <input
+                      :disabled="!config.storage.shaman.enabled.value"
+                      type="text"
+                      :id="key"
+                      v-model="garbageCollectSetting.value" />
+                  </div>
+                </template>
+              </template>
+            </template>
+          </template>
+        </template>
+      </div>
+      <!-- Timeout & Failures -->
+      <h2 id="timeout-failures">Timeout & Failures</h2>
+      <div class="form-section">
+        <template v-for="(setting, key) in config.timeoutFailures" :key="key">
+          <div v-if="setting.type === inputTypes.time" class="form-row">
+            <label class="label" :for="key">{{ setting.label }}</label>
+            <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
+          </div>
+          <div v-if="setting.type === inputTypes.number" class="form-row">
+            <label class="label" :for="key">{{ setting.label }}</label>
+            <dropdown-select :options="numberOptions" v-model="setting.value" :id="key" />
+          </div>
+        </template>
+      </div>
+      <!-- MQTT -->
+      <h2 id="mqtt">MQTT</h2>
+      <div class="form-section">
+        <template v-for="(setting, key) in config.mqtt" :key="key">
+          <div v-if="setting.type === inputTypes.boolean" class="form-row">
+            <label class="label">
+              {{ setting.label }}
+              <span class="switch">
+                <input v-model="setting.value" type="checkbox" />
+                <span class="slider round"></span>
+              </span>
+            </label>
+          </div>
+          <!-- TODO: hide inputs in a drawer if disabled -->
+          <div v-else v-for="(setting, key) in setting" :key="key" class="form-section">
+            <div v-if="setting.type === inputTypes.string" class="form-row">
+              <label class="label" :for="key">{{ setting.label }}</label>
+              <input
+                :disabled="!config.mqtt.enabled.value"
+                type="text"
+                :id="key"
+                v-model="setting.value" />
+            </div>
+          </div>
+        </template>
+      </div>
+      <!-- Variables -->
+      <h2 id="variables">Variables</h2>
+      <div class="form-section">
+        <div class="form-row">
+          <div class="form-variable-row">
+            <input type="text" :id="newVariable" v-model="newVariable" />
+            <button @click="handleAddVariable">Add Variable</button>
           </div>
         </div>
+      </div>
+      <div
+        class="form-variable-section"
+        v-for="(variable, variableName) in config.variables"
+        :key="variableName">
+        <div class="form-variable-header">
+          <h3>{{ variableName }}</h3>
+          <button @click="handleDeleteVariable(variableName)">Delete</button>
+        </div>
+        <div class="form-variable-row" v-for="(config, index) in variable.values" :key="index">
+          <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
+          <div class="form-row">
+            <label class="label" :for="variableName">{{ config.value.label }}</label>
+            <input type="text" :id="variableName" v-model="config.value.value" />
+          </div>
+          <div class="form-row-secondary">
+            <label class="label" :for="variableName">{{ config.platform.label }}</label>
+            <dropdown-select
+              :options="osOptions"
+              v-model="config.platform.value"
+              :id="variableName + index" />
+          </div>
+        </div>
+        <button @click="handleAddVariableConfig(variableName)">Add</button>
       </div>
     </form>
   </main>
@@ -175,6 +216,13 @@ const timeOptions = {
   '744h0m0s': '1 Month', // GC maxAge
 };
 
+const osOptions = {
+  darwin: 'Darwin (MacOS)',
+  windows: 'Windows',
+  linux: 'Linux',
+  all: 'All Operating Systems',
+};
+
 const numberOptions = {
   1: '1',
   2: '2',
@@ -192,10 +240,10 @@ const inputTypes = {
 };
 
 // the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
-// For each of the sections: core, storage, timeoutFailures, mqtt, and variables:
-// - name is copied verbatim from flamenco-manager.yaml
+// For each of the sections: core, storage, timeout-failures, mqtt, and variables:
+// - type is the expected input type that determines which input component to render
 // - label is what's displayed on the user interface
-// - value is the initial setting value from flamenco-manager.yaml or the updated user input
+// - value is the setting value (from flamenco-manager.yaml or user input)
 const initialFormValues = {
   core: {
     manager_name: {
@@ -290,27 +338,24 @@ const initialFormValues = {
       password: { type: inputTypes.string, label: 'Password', value: '' },
     },
   },
-  // formatting will be tricky bc of nesting w/ values
-  variables: [
-    {
-      type: 'array',
-      name: 'blender',
-      label: 'Blender',
-      value: [
-        { type: inputTypes.OS, name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
-        { type: inputTypes.string, name: 'value', label: 'Path', value: '' },
+  variables: {
+    blender: {
+      values: [
+        {
+          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' }, // 'linux' | 'windows' | 'darwin' | 'all'
+          value: { type: inputTypes.string, name: 'value', label: 'Value', value: '' },
+        },
       ],
     },
-    {
-      type: 'array',
-      name: 'blenderArgs',
-      label: 'Blender Args',
-      value: [
-        { type: inputTypes.OS, name: 'platform', label: 'Platform', value: '' }, // 'linux' | 'windows' | 'darwin' | 'all'
-        { type: inputTypes.string, name: 'value', label: 'Path', value: '' },
+    blenderArgs: {
+      values: [
+        {
+          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' }, // 'linux' | 'windows' | 'darwin' | 'all'
+          value: { type: inputTypes.string, label: 'Value', value: '' },
+        },
       ],
     },
-  ],
+  },
 };
 
 export default {
@@ -327,11 +372,13 @@ export default {
     inputTypes,
     categories,
     numberOptions,
+    osOptions,
+    newVariable: '',
   }),
   watch: {
     config: {
       handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config.core, null, 2));
+        console.log(JSON.stringify(this.config.variables, null, 2));
       },
       deep: true,
     },
@@ -344,6 +391,43 @@ export default {
     },
   },
   methods: {
+    handleAddVariable() {
+      // add a new variable with a blank config
+      if (!this.newVariable) return;
+
+      this.config.variables = {
+        ...this.config.variables,
+        [this.newVariable]: {
+          values: [
+            {
+              platform: { type: inputTypes.OS, label: 'Platform', value: '' },
+              value: { type: inputTypes.string, label: 'Value', value: '' },
+            },
+          ],
+        },
+      };
+
+      this.newVariable = '';
+    },
+    handleDeleteVariable(variableName) {
+      // remove the variable and its configs entirely
+      delete this.config.variables[variableName];
+    },
+    handleAddVariableConfig(variableName) {
+      // add a blank config for a variable
+      this.config.variables[variableName].values.push({
+        platform: { type: inputTypes.OS, label: 'Platform', value: '' },
+        value: { type: inputTypes.string, label: 'Value', value: '' },
+      });
+    },
+    handleDeleteVariableConfig(variableName, index) {
+      this.config.variables[variableName].values.splice(index, 1); // remove the config
+
+      // if there are no configs left for that variable, delete the variable entry
+      if (!this.config.variables[variableName].values.length) {
+        this.handleDeleteVariable(variableName);
+      }
+    },
     canSave() {
       // TODO: include checks for form validation
       return this.isDirty;
@@ -374,7 +458,7 @@ export default {
 }
 #core-settings:target,
 #storage:target,
-#timeoutFailures:target,
+#timeout-failures:target,
 #mqtt:target,
 #variables:target {
   color: var(--color-accent-text);
@@ -396,6 +480,10 @@ export default {
   color: var(--color-accent-text);
   background-color: var(--color-accent-hue);
   border: 2px solid var(--color-accent);
+}
+
+button {
+  height: 35px;
 }
 .nav-container {
   position: sticky;
@@ -457,26 +545,60 @@ export default {
   padding: 25px 75px;
 }
 
+h2 {
+  margin: 75px 0 25px 0;
+}
+
 .form-section {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 600px;
+  gap: 25px;
 }
 
 .form-row {
-  /* border: 1px solid red; */
   display: flex;
   align-items: start;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 25px;
   width: 100%;
+}
+
+.form-variable-section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 25px;
+}
+
+.form-variable-row {
+  display: flex;
+  flex-direction: row;
+  align-items: end;
+  margin-bottom: 15px;
+  gap: 25px;
+  width: 100%;
+}
+
+.form-variable-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 25px;
+}
+
+.form-row-secondary {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  gap: 8px;
 }
 
 input {
   flex: 1;
-  height: 30px;
 }
 
 input:disabled {
