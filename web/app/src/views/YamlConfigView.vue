@@ -10,7 +10,7 @@
     <aside class="side-container">
       <div class="dialog">
         <div class="dialog-content">
-          <h2>YAML Config Editor</h2>
+          <h2>Configuration Settings</h2>
           <p>
             {{
               `This editor allows you to configure the
@@ -29,6 +29,7 @@
             </span>
           </p>
         </div>
+        <!-- TODO: add attribute descriptions when onFocus -->
       </div>
     </aside>
     <form id="config-form" class="form-container" @submit.prevent="saveConfig">
@@ -100,25 +101,23 @@
                 </p>
               </div>
               <!-- Shaman Garbage Collect -->
-              <!-- TODO: hide inputs in a drawer if disabled -->
               <template v-else>
-                <span>Garbage Collection Settings</span>
+                <span :class="{ hidden: !config.storage.shaman.enabled.value }"
+                  >Garbage Collection Settings</span
+                >
                 <template v-for="(garbageCollectSetting, key) in shamanSetting" :key="key">
-                  <div v-if="garbageCollectSetting.type === inputTypes.time" class="form-row">
+                  <div
+                    :class="{
+                      hidden: !config.storage.shaman.enabled.value,
+                      'form-row': config.storage.shaman.enabled.value,
+                    }"
+                    v-if="garbageCollectSetting.type === inputTypes.time">
                     <label :for="key">{{ garbageCollectSetting.label }}</label>
                     <dropdown-select
                       :disabled="!config.storage.shaman.enabled.value"
                       :options="timeOptions"
                       v-model="garbageCollectSetting.value"
                       :id="key" />
-                  </div>
-                  <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
-                    <label :for="key">{{ garbageCollectSetting.label }}</label>
-                    <input
-                      :disabled="!config.storage.shaman.enabled.value"
-                      type="text"
-                      :id="key"
-                      v-model="garbageCollectSetting.value" />
                   </div>
                 </template>
               </template>
@@ -167,8 +166,13 @@
             </p>
           </div>
           <!-- TODO: hide inputs in a drawer if disabled -->
-          <div v-else v-for="(setting, key) in setting" :key="key" class="form-section">
-            <div v-if="setting.type === inputTypes.string" class="form-row">
+          <template v-else v-for="(setting, key) in setting" :key="key">
+            <div
+              v-if="setting.type === inputTypes.string"
+              :class="{
+                hidden: !config.mqtt.enabled.value,
+                'form-row': config.mqtt.enabled.value,
+              }">
               <label :for="key">{{ setting.label }}</label>
               <input
                 :disabled="!config.mqtt.enabled.value"
@@ -176,17 +180,15 @@
                 :id="key"
                 v-model="setting.value" />
             </div>
-          </div>
+          </template>
         </template>
       </div>
       <!-- Variables -->
       <h2 id="variables">Variables</h2>
-      <div class="form-section">
-        <div class="form-row">
-          <div class="form-variable-row">
-            <input type="text" :id="newVariable" v-model="newVariable" />
-            <button @click="handleAddVariable">Add Variable</button>
-          </div>
+      <div class="form-row">
+        <div class="form-variable-row">
+          <input placeholder="variableName" type="text" :id="newVariable" v-model="newVariable" />
+          <button @click="handleAddVariable">Add Variable</button>
         </div>
       </div>
       <div
@@ -328,7 +330,7 @@ const initialFormValues = {
         period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
         maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
         extraCheckoutPaths: {
-          // TODO: confirm if input should be values separated by commas, or have a UI that makes a row for each item
+          // On track to be phased out
           type: inputTypes.string,
           label: 'Extra Checkout Paths',
           value: [],
@@ -478,6 +480,9 @@ export default {
 </script>
 
 <style scoped>
+.hidden {
+  display: none;
+}
 .file-name {
   font-style: italic;
 }
@@ -590,7 +595,7 @@ button {
 }
 
 h2 {
-  margin: 75px 0 25px 0;
+  margin: 25px 0 25px 0;
 }
 
 h3 {
@@ -603,6 +608,7 @@ h3 {
   width: 100%;
   max-width: 600px;
   gap: 25px;
+  margin-bottom: 50px;
 }
 
 .form-row {
