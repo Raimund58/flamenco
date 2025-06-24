@@ -38,12 +38,12 @@
       <div class="form-section">
         <template v-for="(setting, key) in config.core" :key="key">
           <div v-if="setting.type === inputTypes.string" class="form-row">
-            <label class="label" :for="key">{{ setting.label }}</label>
+            <label :for="key">{{ setting.label }}</label>
             <input type="text" :id="key" v-model="setting.value" />
           </div>
           <div v-if="setting.type === inputTypes.boolean" class="form-row">
-            <label class="label">
-              {{ setting.label }}
+            <label class="form-switch-row">
+              <span>{{ setting.label }}</span>
               <span class="switch">
                 <input v-model="setting.value" type="checkbox" />
                 <span class="slider round"></span>
@@ -51,7 +51,7 @@
             </label>
           </div>
           <div v-if="setting.type === inputTypes.time" class="form-row">
-            <label class="label" :for="key">
+            <label :for="key">
               {{ setting.label }}
             </label>
             <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
@@ -63,27 +63,43 @@
       <div class="form-section">
         <template v-for="(setting, key) in config.storage" :key="key">
           <div v-if="setting.type === inputTypes.string" class="form-row">
-            <label class="label" :for="key">{{ setting.label }}</label>
+            <label :for="key">{{ setting.label }}</label>
             <input type="text" :id="key" v-model="setting.value" />
           </div>
           <!-- Shaman -->
           <template v-else>
             <template v-for="(shamanSetting, key) in setting" :key="key">
               <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
-                <label class="label">
-                  {{ shamanSetting.label }}
+                <label class="form-switch-row">
+                  <span>{{ shamanSetting.label }}</span>
                   <span class="switch">
                     <input v-model="shamanSetting.value" type="checkbox" />
                     <span class="slider round"></span>
                   </span>
                 </label>
+                <p>
+                  {{
+                    `Shaman is a file storage server built into Flamenco Manager. It accepts uploaded files via HTTP, and stores them based on their SHA256-checksum and their file length. It can recreate directory structures by symlinking those files. Effectively, it ensures that when you create a new render job, you only have to upload files that are new or have changed.
+                  
+                    Note that Shaman uses symlinking, and thus is incompatible with platforms or storage systems that do not support symbolic links.
+                    
+                    For more information, see`
+                  }}
+                  <a class="link" href="https://flamenco.blender.org/usage/shared-storage/shaman/"
+                    >{{ `Shaman Storage System` }}
+                  </a>
+                  <span>
+                    {{ `.` }}
+                  </span>
+                </p>
               </div>
               <!-- Shaman Garbage Collect -->
               <!-- TODO: hide inputs in a drawer if disabled -->
               <template v-else>
+                <span>Garbage Collection Settings</span>
                 <template v-for="(garbageCollectSetting, key) in shamanSetting" :key="key">
                   <div v-if="garbageCollectSetting.type === inputTypes.time" class="form-row">
-                    <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
+                    <label :for="key">{{ garbageCollectSetting.label }}</label>
                     <dropdown-select
                       :disabled="!config.storage.shaman.enabled.value"
                       :options="timeOptions"
@@ -91,7 +107,7 @@
                       :id="key" />
                   </div>
                   <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
-                    <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
+                    <label :for="key">{{ garbageCollectSetting.label }}</label>
                     <input
                       :disabled="!config.storage.shaman.enabled.value"
                       type="text"
@@ -109,11 +125,11 @@
       <div class="form-section">
         <template v-for="(setting, key) in config.timeoutFailures" :key="key">
           <div v-if="setting.type === inputTypes.time" class="form-row">
-            <label class="label" :for="key">{{ setting.label }}</label>
+            <label :for="key">{{ setting.label }}</label>
             <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
           </div>
           <div v-if="setting.type === inputTypes.number" class="form-row">
-            <label class="label" :for="key">{{ setting.label }}</label>
+            <label :for="key">{{ setting.label }}</label>
             <dropdown-select :options="numberOptions" v-model="setting.value" :id="key" />
           </div>
         </template>
@@ -123,18 +139,31 @@
       <div class="form-section">
         <template v-for="(setting, key) in config.mqtt" :key="key">
           <div v-if="setting.type === inputTypes.boolean" class="form-row">
-            <label class="label">
+            <label class="form-switch-row">
               {{ setting.label }}
               <span class="switch">
                 <input v-model="setting.value" type="checkbox" />
                 <span class="slider round"></span>
               </span>
             </label>
+            <p>
+              {{
+                `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.
+
+For more information about the built-in MQTT client, see`
+              }}
+              <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/mqtt/"
+                >{{ `Manager Configuration: MQTT` }}
+              </a>
+              <span>
+                {{ `.` }}
+              </span>
+            </p>
           </div>
           <!-- TODO: hide inputs in a drawer if disabled -->
           <div v-else v-for="(setting, key) in setting" :key="key" class="form-section">
             <div v-if="setting.type === inputTypes.string" class="form-row">
-              <label class="label" :for="key">{{ setting.label }}</label>
+              <label :for="key">{{ setting.label }}</label>
               <input
                 :disabled="!config.mqtt.enabled.value"
                 type="text"
@@ -165,11 +194,11 @@
         <div class="form-variable-row" v-for="(config, index) in variable.values" :key="index">
           <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
           <div class="form-row">
-            <label class="label" :for="variableName">{{ config.value.label }}</label>
+            <label :for="variableName">{{ config.value.label }}</label>
             <input type="text" :id="variableName" v-model="config.value.value" />
           </div>
           <div class="form-row-secondary">
-            <label class="label" :for="variableName">{{ config.platform.label }}</label>
+            <label :for="variableName">{{ config.platform.label }}</label>
             <dropdown-select
               :options="osOptions"
               v-model="config.platform.value"
@@ -482,6 +511,13 @@ export default {
   border: 2px solid var(--color-accent);
 }
 
+p {
+  line-height: 1.5;
+  color: var(--color-text-hint);
+  margin: 0;
+  white-space: pre-line;
+}
+
 button {
   height: 35px;
 }
@@ -590,6 +626,14 @@ h2 {
   margin-top: 25px;
 }
 
+.form-switch-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
 .form-row-secondary {
   display: flex;
   align-items: start;
@@ -605,7 +649,7 @@ input:disabled {
   background-color: var(--color-background-column);
 }
 
-.label {
+label {
   width: 100%;
 }
 
