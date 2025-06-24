@@ -1,7 +1,7 @@
 <template>
   <main class="yaml-view-container">
     <nav class="nav-container">
-      <div v-for="(category, index) in categories" :key="index">
+      <div v-for="category in categories" :key="category">
         <a :href="category.link">{{ category.label }}</a>
       </div>
       <!-- TODO: Add a "Reset to Defaults button" -->
@@ -35,10 +35,10 @@
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
-      <div class="form-section" v-for="setting in config.core" :key="setting.name">
+      <div class="form-section" v-for="(setting, key) in config.core" :key="key">
         <div v-if="setting.type === inputTypes.string" class="form-row">
-          <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <input class="input" type="text" :id="setting.name" v-model="setting.value" />
+          <label class="label" :for="key">{{ setting.label }}</label>
+          <input type="text" :id="key" v-model="setting.value" />
         </div>
         <div v-if="setting.type === inputTypes.boolean" class="form-row">
           <label class="label">
@@ -50,22 +50,23 @@
           </label>
         </div>
         <div v-if="setting.type === inputTypes.time" class="form-row">
-          <label class="label" :for="setting.name">
+          <label class="label" :for="key">
             {{ setting.label }}
           </label>
-          <dropdown-select :options="timeOptions" v-model="setting.value" :id="setting.name" />
+          <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
         </div>
       </div>
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
-      <div class="form-section" v-for="(setting, index) in config.storage" :key="index">
+      <div class="form-section" v-for="(setting, key) in config.storage" :key="key">
         <div v-if="setting.type === inputTypes.string" class="form-row">
-          <label class="label" :for="'item-' + index">{{ setting.label }}</label>
-          <input class="input" type="text" :id="'item-' + index" v-model="setting.value" />
+          <label class="label" :for="key">{{ setting.label }}</label>
+          <input type="text" :id="key" v-model="setting.value" />
         </div>
-        <div v-if="setting.type === inputTypes.shaman" class="form-row">
-          <div v-for="(shamanSetting, index) in setting.value" :key="index">
-            <div v-if="shamanSetting.type === inputTypes.boolean">
+        <!-- Shaman -->
+        <div v-else class="form-section">
+          <div v-for="(shamanSetting, key) in setting" :key="key">
+            <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
               <label class="label">
                 {{ shamanSetting.label }}
                 <span class="switch">
@@ -74,29 +75,27 @@
                 </span>
               </label>
             </div>
+            <!-- Shaman Garbage Collect -->
             <div v-else>
               <div
                 class="form-section"
-                v-for="(garbageCollectSetting, index) in shamanSetting.value"
-                :key="index">
-                <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
-                  <label class="label" :for="garbageCollectSetting.name">{{
-                    garbageCollectSetting.label
-                  }}</label>
-                  <input
-                    class="input"
-                    type="text"
-                    :id="garbageCollectSetting.name"
-                    v-model="garbageCollectSetting.value" />
-                </div>
+                v-for="(garbageCollectSetting, key) in shamanSetting"
+                :key="key">
                 <div v-if="garbageCollectSetting.type === inputTypes.time" class="form-row">
-                  <label class="label" :for="garbageCollectSetting.name">{{
-                    garbageCollectSetting.label
-                  }}</label>
+                  <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
                   <dropdown-select
+                    :disabled="!config.storage.shaman.enabled.value"
                     :options="timeOptions"
                     v-model="garbageCollectSetting.value"
-                    :id="garbageCollectSetting.name" />
+                    :id="key" />
+                </div>
+                <div v-if="garbageCollectSetting.type === inputTypes.string" class="form-row">
+                  <label class="label" :for="key">{{ garbageCollectSetting.label }}</label>
+                  <input
+                    :disabled="!config.storage.shaman.enabled.value"
+                    type="text"
+                    :id="key"
+                    v-model="garbageCollectSetting.value" />
                 </div>
               </div>
             </div>
@@ -105,23 +104,19 @@
       </div>
       <!-- Timeout & Failures -->
       <h2 id="storage">Timeout & Failures</h2>
-      <div class="form-section" v-for="(setting, index) in config.timeoutFailures" :key="index">
+      <div class="form-section" v-for="(setting, key) in config.timeoutFailures" :key="key">
         <div v-if="setting.type === inputTypes.time" class="form-row">
-          <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <dropdown-select :options="timeOptions" v-model="setting.value" :id="setting.name" />
+          <label class="label" :for="key">{{ setting.label }}</label>
+          <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
         </div>
         <div v-if="setting.type === inputTypes.number" class="form-row">
-          <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <dropdown-select :options="numberOptions" v-model="setting.value" :id="setting.name" />
+          <label class="label" :for="key">{{ setting.label }}</label>
+          <dropdown-select :options="numberOptions" v-model="setting.value" :id="key" />
         </div>
       </div>
       <!-- MQTT -->
-      <h2 id="storage">Timeout & Failures</h2>
-      <div class="form-section" v-for="(setting, index) in config.mqtt" :key="index">
-        <div v-if="setting.type === inputTypes.string" class="form-row">
-          <label class="label" :for="setting.name">{{ setting.label }}</label>
-          <input class="input" type="text" :id="setting.name" v-model="setting.value" />
-        </div>
+      <h2 id="storage">MQTT</h2>
+      <div class="form-section" v-for="(setting, key) in config.mqtt" :key="key">
         <div v-if="setting.type === inputTypes.boolean" class="form-row">
           <label class="label">
             {{ setting.label }}
@@ -130,6 +125,16 @@
               <span class="slider round"></span>
             </span>
           </label>
+        </div>
+        <div v-else v-for="(setting, key) in setting" :key="key" class="form-section">
+          <div v-if="setting.type === inputTypes.string" class="form-row">
+            <label class="label" :for="key">{{ setting.label }}</label>
+            <input
+              :disabled="!config.mqtt.enabled.value"
+              type="text"
+              :id="key"
+              v-model="setting.value" />
+          </div>
         </div>
       </div>
     </form>
@@ -182,8 +187,6 @@ const inputTypes = {
   boolean: 'boolean',
   number: 'number',
   array: 'array',
-  shaman: 'shaman', // custom obj
-  mqtt: 'mqtt', // custom obj
   variables: 'variables', // custom obj
   OS: 'operating-system', // linux | darwin | windows | all
 };
@@ -194,95 +197,99 @@ const inputTypes = {
 // - label is what's displayed on the user interface
 // - value is the initial setting value from flamenco-manager.yaml or the updated user input
 const initialFormValues = {
-  core: [
-    { type: inputTypes.string, name: 'manager_name', label: 'Name', value: 'Flamenco' },
-    {
+  core: {
+    manager_name: {
       type: inputTypes.string,
-      name: 'database',
+      label: 'Name',
+      value: 'Flamenco',
+    },
+    database: {
+      type: inputTypes.string,
       label: 'Database',
       value: 'flamenco-manager.sqlite',
     },
-    {
+    database_check_period: {
       type: inputTypes.time,
-      name: 'database_check_period',
       label: 'Database Check Period',
       value: '0h10m0s',
     },
-    {
+    listen: {
       type: inputTypes.string,
-      name: 'listen',
       label: 'Listening IP and Port Number',
       value: ':8080',
     },
-    {
+    autodiscoverable: {
       type: inputTypes.boolean,
-      name: 'autodiscoverable',
       label: 'Auto Discoverable',
       value: true,
     },
-  ],
-  storage: [
-    {
+  },
+  storage: {
+    local_manager_storage_path: {
       type: inputTypes.string,
-      name: 'local_manager_storage_path',
       label: 'Local Manager Storage Path',
       value: '.',
     },
-    {
+    shared_storage_path: {
       type: inputTypes.string,
-      name: 'shared_storage_path',
       label: 'Shared Storage Path',
       value: '',
     },
-    {
-      type: inputTypes.shaman,
-      name: 'shaman',
-      value: [
-        { type: inputTypes.boolean, name: 'enabled', label: 'Enable Shaman Storage', value: true }, // shamanSetting
-        {
-          type: inputTypes.garbageCollect,
-          name: 'garbageCollect',
-          label: 'Garbage Collect',
-          value: [
-            { type: inputTypes.time, name: 'period', label: 'Period', value: '24h0m0s' },
-            { type: inputTypes.time, name: 'maxAge', label: 'Max Age', value: '744h0m0s' },
-            {
-              // TODO: confirm if input should be values separated by commas, or have a UI that makes a row for each item
-              type: inputTypes.string,
-              name: 'extraCheckoutPaths',
-              label: 'Extra Checkout Paths',
-              value: [],
-            },
-          ],
+    shaman: {
+      enabled: {
+        type: inputTypes.boolean,
+        label: 'Enable Shaman Storage',
+        value: true,
+      }, // shamanSetting
+      garbageCollect: {
+        period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
+        maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
+        extraCheckoutPaths: {
+          // TODO: confirm if input should be values separated by commas, or have a UI that makes a row for each item
+          type: inputTypes.string,
+          label: 'Extra Checkout Paths',
+          value: [],
         },
-      ],
+      },
     },
-  ],
-  timeoutFailures: [
-    { type: inputTypes.time, name: 'task_timeout', label: 'Task Timeout', value: '0h10m0s' },
-    { type: inputTypes.time, name: 'worker_timeout', label: 'Worker Timeout', value: '0h1m0s' },
-    {
+  },
+  timeoutFailures: {
+    task_timeout: {
+      type: inputTypes.time,
+      label: 'Task Timeout',
+      value: '0h10m0s',
+    },
+    worker_timeout: {
+      type: inputTypes.time,
+      label: 'Worker Timeout',
+      value: '0h1m0s',
+    },
+    blocklist_threshold: {
       type: inputTypes.number,
-      name: 'blocklist_threshold',
       label: 'Blocklist Threshold',
       value: 3,
     },
-    {
+    task_fail_after_softfail_count: {
       type: inputTypes.number,
-      name: 'task_fail_after_softfail_count',
       label: 'Task Fail after Soft Fail Count',
       value: 3,
     },
-  ],
-  // formatting back to .yaml will be a bit tricky for MQTT just bc of the nesting with mqtt and client
-  mqtt: [
-    { type: inputTypes.boolean, name: 'client', label: 'Enable MQTT Client', value: false }, // if broker || username || password
-    { type: inputTypes.string, name: 'broker', label: 'Broker', value: '' },
-    { type: inputTypes.string, name: 'clientID', label: 'Client ID', value: 'flamenco' },
-    { type: inputTypes.string, name: 'topic_prefix', label: 'Topic Prefix', value: 'flamenco' },
-    { type: inputTypes.string, name: 'username', label: 'Username', value: '' },
-    { type: inputTypes.string, name: 'password', label: 'Password', value: '' },
-  ],
+  },
+  // Don't include 'enabled' when formatting to .yaml
+  mqtt: {
+    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false }, // if broker && username && password && clientID && topic_prefix
+    client: {
+      broker: { type: inputTypes.string, label: 'Broker', value: '' },
+      clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
+      topic_prefix: {
+        type: inputTypes.string,
+        label: 'Topic Prefix',
+        value: 'flamenco',
+      },
+      username: { type: inputTypes.string, label: 'Username', value: '' },
+      password: { type: inputTypes.string, label: 'Password', value: '' },
+    },
+  },
   // formatting will be tricky bc of nesting w/ values
   variables: [
     {
@@ -452,6 +459,7 @@ export default {
 
 .form-section {
   display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 600px;
 }
@@ -466,9 +474,13 @@ export default {
   width: 100%;
 }
 
-.input {
+input {
   flex: 1;
   height: 30px;
+}
+
+input:disabled {
+  background-color: var(--color-background-column);
 }
 
 .label {
