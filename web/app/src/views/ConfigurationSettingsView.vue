@@ -135,7 +135,7 @@
           </div>
           <div v-if="setting.type === inputTypes.number" class="form-row">
             <label :for="key">{{ setting.label }}</label>
-            <dropdown-select :options="numberOptions" v-model="setting.value" :id="key" />
+            <input type="number" min="0" max="999" v-model="setting.value" :id="key" />
           </div>
         </template>
       </div>
@@ -258,12 +258,6 @@ const osOptions = {
   windows: 'Windows',
   linux: 'Linux',
   all: 'All Operating Systems',
-};
-
-const numberOptions = {
-  1: '1',
-  2: '2',
-  3: '3',
 };
 
 const inputTypes = {
@@ -405,12 +399,13 @@ export default {
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
     config: JSON.parse(JSON.stringify(initialFormValues)),
-    timeOptions,
-    inputTypes,
-    categories,
-    numberOptions,
-    osOptions,
     newVariable: '',
+
+    // Static data
+    inputTypes,
+    timeOptions,
+    osOptions,
+    categories,
   }),
   watch: {
     config: {
@@ -666,6 +661,10 @@ h3 {
 
 input {
   flex: 1;
+}
+
+input[type='number'] {
+  max-width: 75px;
 }
 
 input:disabled {
