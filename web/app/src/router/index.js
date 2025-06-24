@@ -32,9 +32,9 @@ const router = createRouter({
       component: () => import('../views/LastRenderedView.vue'),
     },
     {
-      path: '/yaml-config',
-      name: 'yaml-config',
-      component: () => import('../views/YamlConfigView.vue'),
+      path: '/configuration-settings',
+      name: 'configuration-settings',
+      component: () => import('../views/ConfigurationSettingsView.vue'),
     },
   ],
 });
