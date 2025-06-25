@@ -1,3 +1,248 @@
+<script>
+import NotificationBar from '@/components/footer/NotificationBar.vue';
+import UpdateListener from '@/components/UpdateListener.vue';
+import DropdownSelect from '@/components/DropdownSelect.vue';
+
+const categories = [
+  { link: '#core-settings', label: 'Core Settings' },
+  { link: '#storage', label: 'Storage' },
+  { link: '#timeout-failures', label: 'Timeout & Failures' },
+  { link: '#mqtt', label: 'MQTT' },
+  { link: '#variables', label: 'Variables' },
+];
+
+const timeOptions = {
+  '0h1m0s': '1 Minute', // worker timeout
+  '0h5m0s': '5 Minutes',
+  '0h10m0s': '10 Minutes', // task timeout, DB check period
+  '0h30m0s': '30 Minutes',
+  '1h0m0s': '1 Hour',
+  '24h0m0s': '1 Day', // GC period
+  '168h0m0s': '1 Week',
+  '744h0m0s': '1 Month', // GC maxAge
+};
+
+const osOptions = {
+  darwin: 'Darwin (MacOS)',
+  windows: 'Windows',
+  linux: 'Linux',
+  all: 'All Operating Systems',
+};
+
+const inputTypes = {
+  string: 'string', // input type=string
+  time: 'time', // dropdown
+  boolean: 'boolean', // switch checkbox
+  number: 'number', // input type=number
+  OS: 'operating-system', // dropdown
+};
+
+// the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
+// For each of the sections: core, storage, timeout-failures, mqtt, and variables:
+// - type is the expected input type that determines which input component to render
+// - label is what's displayed on the user interface
+// - value is the setting value (from flamenco-manager.yaml or user input)
+const initialFormValues = {
+  core: {
+    manager_name: {
+      type: inputTypes.string,
+      label: 'Name',
+      value: 'Flamenco',
+    },
+    database: {
+      type: inputTypes.string,
+      label: 'Database',
+      value: 'flamenco-manager.sqlite',
+    },
+    database_check_period: {
+      type: inputTypes.time,
+      label: 'Database Check Period',
+      value: '0h10m0s',
+    },
+    listen: {
+      type: inputTypes.string,
+      label: 'Listening IP and Port Number',
+      value: ':8080',
+    },
+    autodiscoverable: {
+      type: inputTypes.boolean,
+      label: 'Auto Discoverable',
+      value: true,
+    },
+  },
+  storage: {
+    local_manager_storage_path: {
+      type: inputTypes.string,
+      label: 'Local Manager Storage Path',
+      value: '.',
+    },
+    shared_storage_path: {
+      type: inputTypes.string,
+      label: 'Shared Storage Path',
+      value: '',
+    },
+    shaman: {
+      enabled: {
+        type: inputTypes.boolean,
+        label: 'Enable Shaman Storage',
+        value: true,
+      },
+      garbageCollect: {
+        period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
+        maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
+        extraCheckoutPaths: {
+          // On track to being phased out, see Issue #104403
+          type: inputTypes.string,
+          label: 'Extra Checkout Paths',
+          value: [],
+        },
+      },
+    },
+  },
+  timeoutFailures: {
+    task_timeout: {
+      type: inputTypes.time,
+      label: 'Task Timeout',
+      value: '0h10m0s',
+    },
+    worker_timeout: {
+      type: inputTypes.time,
+      label: 'Worker Timeout',
+      value: '0h1m0s',
+    },
+    blocklist_threshold: {
+      type: inputTypes.number,
+      label: 'Blocklist Threshold',
+      value: 3,
+    },
+    task_fail_after_softfail_count: {
+      type: inputTypes.number,
+      label: 'Task Fail after Soft Fail Count',
+      value: 3,
+    },
+  },
+  // Don't include 'enabled' when formatting to .yaml
+  mqtt: {
+    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false },
+    client: {
+      broker: { type: inputTypes.string, label: 'Broker', value: '' },
+      clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
+      topic_prefix: {
+        type: inputTypes.string,
+        label: 'Topic Prefix',
+        value: 'flamenco',
+      },
+      username: { type: inputTypes.string, label: 'Username', value: '' },
+      password: { type: inputTypes.string, label: 'Password', value: '' },
+    },
+  },
+  variables: {
+    blender: {
+      values: [
+        {
+          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
+          value: { type: inputTypes.string, name: 'value', label: 'Value', value: '' },
+        },
+      ],
+    },
+    blenderArgs: {
+      values: [
+        {
+          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
+          value: { type: inputTypes.string, label: 'Value', value: '' },
+        },
+      ],
+    },
+  },
+};
+
+export default {
+  name: 'ConfigurationSettingsView',
+  components: {
+    NotificationBar,
+    UpdateListener,
+    DropdownSelect,
+  },
+  data: () => ({
+    // Make a deep copy so it can be compared to the original for isDirty check to work
+    config: JSON.parse(JSON.stringify(initialFormValues)),
+    newVariable: '',
+
+    // Static data
+    inputTypes,
+    timeOptions,
+    osOptions,
+    categories,
+  }),
+  watch: {
+    config: {
+      handler(newValue, oldValue) {
+        console.log(JSON.stringify(this.config.variables, null, 2));
+      },
+      deep: true, // required to see if nested changes occur within the object
+    },
+  },
+  computed: {
+    isDirty() {
+      // TODO: eventually replace with the config settings imported from the yaml file
+      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
+      return false;
+    },
+  },
+  methods: {
+    handleAddVariable() {
+      // add a new variable with a blank config
+      if (!this.newVariable) return;
+
+      this.config.variables = {
+        ...this.config.variables,
+        [this.newVariable]: {
+          values: [
+            {
+              platform: { type: inputTypes.OS, label: 'Platform', value: '' },
+              value: { type: inputTypes.string, label: 'Value', value: '' },
+            },
+          ],
+        },
+      };
+
+      this.newVariable = '';
+    },
+    handleDeleteVariable(variableName) {
+      // remove the variable and its configs entirely
+      delete this.config.variables[variableName];
+    },
+    handleAddVariableConfig(variableName) {
+      // add a blank config for the specified variable
+      this.config.variables[variableName].values.push({
+        platform: { type: inputTypes.OS, label: 'Platform', value: '' },
+        value: { type: inputTypes.string, label: 'Value', value: '' },
+      });
+    },
+    handleDeleteVariableConfig(variableName, index) {
+      // remove the config for the specified variable
+      this.config.variables[variableName].values.splice(index, 1);
+
+      // if there are no configs left for that variable, delete the whole variable entry
+      if (!this.config.variables[variableName].values.length) {
+        this.handleDeleteVariable(variableName);
+      }
+    },
+    canSave() {
+      // TODO: include checks for form validation
+      return this.isDirty;
+    },
+    saveConfig() {
+      // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
+      console.log(JSON.stringify(this.config, null, 2));
+    },
+    // SocketIO connection event handlers:
+    onSIOReconnected() {},
+    onSIODisconnected(reason) {},
+  },
+};
+</script>
+
 <template>
   <main class="yaml-view-container">
     <nav class="nav-container">
@@ -13,9 +258,7 @@
           <h2>Configuration Settings</h2>
           <p>
             {{
-              `This editor allows you to configure the
-               settings for the Flamenco Server. These changes will directly 
-               edit the`
+              `This editor allows you to configure the settings for the Flamenco Server. These changes will directly edit the`
             }}
             <span class="file-name">
               {{ `flamenco-manager.yaml` }}
@@ -229,251 +472,6 @@
   </footer>
 </template>
 
-<script>
-import NotificationBar from '@/components/footer/NotificationBar.vue';
-import UpdateListener from '@/components/UpdateListener.vue';
-import DropdownSelect from '@/components/DropdownSelect.vue';
-
-const categories = [
-  { link: '#core-settings', label: 'Core Settings' },
-  { link: '#storage', label: 'Storage' },
-  { link: '#timeout-failures', label: 'Timeout & Failures' },
-  { link: '#mqtt', label: 'MQTT' },
-  { link: '#variables', label: 'Variables' },
-];
-
-const timeOptions = {
-  '0h1m0s': '1 Minute', // worker timeout
-  '0h5m0s': '5 Minutes',
-  '0h10m0s': '10 Minutes', // task timeout, DB check period
-  '0h30m0s': '30 Minutes',
-  '1h0m0s': '1 Hour',
-  '24h0m0s': '1 Day', // GC period
-  '168h0m0s': '1 Week',
-  '744h0m0s': '1 Month', // GC maxAge
-};
-
-const osOptions = {
-  darwin: 'Darwin (MacOS)',
-  windows: 'Windows',
-  linux: 'Linux',
-  all: 'All Operating Systems',
-};
-
-const inputTypes = {
-  string: 'string',
-  time: 'time', // 0h0m0s
-  boolean: 'boolean',
-  number: 'number',
-  array: 'array',
-  variables: 'variables', // custom obj
-  OS: 'operating-system', // linux | darwin | windows | all
-};
-
-// the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
-// For each of the sections: core, storage, timeout-failures, mqtt, and variables:
-// - type is the expected input type that determines which input component to render
-// - label is what's displayed on the user interface
-// - value is the setting value (from flamenco-manager.yaml or user input)
-const initialFormValues = {
-  core: {
-    manager_name: {
-      type: inputTypes.string,
-      label: 'Name',
-      value: 'Flamenco',
-    },
-    database: {
-      type: inputTypes.string,
-      label: 'Database',
-      value: 'flamenco-manager.sqlite',
-    },
-    database_check_period: {
-      type: inputTypes.time,
-      label: 'Database Check Period',
-      value: '0h10m0s',
-    },
-    listen: {
-      type: inputTypes.string,
-      label: 'Listening IP and Port Number',
-      value: ':8080',
-    },
-    autodiscoverable: {
-      type: inputTypes.boolean,
-      label: 'Auto Discoverable',
-      value: true,
-    },
-  },
-  storage: {
-    local_manager_storage_path: {
-      type: inputTypes.string,
-      label: 'Local Manager Storage Path',
-      value: '.',
-    },
-    shared_storage_path: {
-      type: inputTypes.string,
-      label: 'Shared Storage Path',
-      value: '',
-    },
-    shaman: {
-      enabled: {
-        type: inputTypes.boolean,
-        label: 'Enable Shaman Storage',
-        value: true,
-      }, // shamanSetting
-      garbageCollect: {
-        period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
-        maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
-        extraCheckoutPaths: {
-          // On track to be phased out
-          type: inputTypes.string,
-          label: 'Extra Checkout Paths',
-          value: [],
-        },
-      },
-    },
-  },
-  timeoutFailures: {
-    task_timeout: {
-      type: inputTypes.time,
-      label: 'Task Timeout',
-      value: '0h10m0s',
-    },
-    worker_timeout: {
-      type: inputTypes.time,
-      label: 'Worker Timeout',
-      value: '0h1m0s',
-    },
-    blocklist_threshold: {
-      type: inputTypes.number,
-      label: 'Blocklist Threshold',
-      value: 3,
-    },
-    task_fail_after_softfail_count: {
-      type: inputTypes.number,
-      label: 'Task Fail after Soft Fail Count',
-      value: 3,
-    },
-  },
-  // Don't include 'enabled' when formatting to .yaml
-  mqtt: {
-    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false }, // if broker && username && password && clientID && topic_prefix
-    client: {
-      broker: { type: inputTypes.string, label: 'Broker', value: '' },
-      clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
-      topic_prefix: {
-        type: inputTypes.string,
-        label: 'Topic Prefix',
-        value: 'flamenco',
-      },
-      username: { type: inputTypes.string, label: 'Username', value: '' },
-      password: { type: inputTypes.string, label: 'Password', value: '' },
-    },
-  },
-  variables: {
-    blender: {
-      values: [
-        {
-          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' }, // 'linux' | 'windows' | 'darwin' | 'all'
-          value: { type: inputTypes.string, name: 'value', label: 'Value', value: '' },
-        },
-      ],
-    },
-    blenderArgs: {
-      values: [
-        {
-          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' }, // 'linux' | 'windows' | 'darwin' | 'all'
-          value: { type: inputTypes.string, label: 'Value', value: '' },
-        },
-      ],
-    },
-  },
-};
-
-export default {
-  name: 'YamlConfigView',
-  components: {
-    NotificationBar,
-    UpdateListener,
-    DropdownSelect,
-  },
-  data: () => ({
-    // Make a deep copy so it can be compared to the original for isDirty check to work
-    config: JSON.parse(JSON.stringify(initialFormValues)),
-    newVariable: '',
-
-    // Static data
-    inputTypes,
-    timeOptions,
-    osOptions,
-    categories,
-  }),
-  watch: {
-    config: {
-      handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config.variables, null, 2));
-      },
-      deep: true,
-    },
-  },
-  computed: {
-    isDirty() {
-      // TODO: eventually replace with the config settings imported from the yaml file
-      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
-      return false;
-    },
-  },
-  methods: {
-    handleAddVariable() {
-      // add a new variable with a blank config
-      if (!this.newVariable) return;
-
-      this.config.variables = {
-        ...this.config.variables,
-        [this.newVariable]: {
-          values: [
-            {
-              platform: { type: inputTypes.OS, label: 'Platform', value: '' },
-              value: { type: inputTypes.string, label: 'Value', value: '' },
-            },
-          ],
-        },
-      };
-
-      this.newVariable = '';
-    },
-    handleDeleteVariable(variableName) {
-      // remove the variable and its configs entirely
-      delete this.config.variables[variableName];
-    },
-    handleAddVariableConfig(variableName) {
-      // add a blank config for a variable
-      this.config.variables[variableName].values.push({
-        platform: { type: inputTypes.OS, label: 'Platform', value: '' },
-        value: { type: inputTypes.string, label: 'Value', value: '' },
-      });
-    },
-    handleDeleteVariableConfig(variableName, index) {
-      this.config.variables[variableName].values.splice(index, 1); // remove the config
-
-      // if there are no configs left for that variable, delete the variable entry
-      if (!this.config.variables[variableName].values.length) {
-        this.handleDeleteVariable(variableName);
-      }
-    },
-    canSave() {
-      // TODO: include checks for form validation
-      return this.isDirty;
-    },
-    saveConfig() {
-      console.log(JSON.stringify(this.config, null, 2));
-    },
-    // SocketIO connection event handlers:
-    onSIOReconnected() {},
-    onSIODisconnected(reason) {},
-  },
-};
-</script>
-
 <style scoped>
 .hidden {
   display: none;
@@ -542,7 +540,6 @@ button {
   z-index: 100;
 }
 .yaml-view-container {
-  /* border: 1px solid yellow; */
   grid-column-end: col-3;
   grid-column-start: col-1;
 
@@ -554,15 +551,9 @@ button {
     'footer footer';
   grid-template-columns: minmax(250px, 400px) minmax(500px, 1fr);
   grid-template-rows: 35px 1fr;
-  /* min-height: calc(
-    100vh - calc(var(--header-height) - var(--footer-height) - calc(var(--grid-gap) * -12))
-    ); */
-  /* max-height: 100%; */
-  /* max-width: 100vw; */
 }
 
 .side-container {
-  /* border: 1px solid pink; */
   grid-area: side;
 }
 .dialog {
@@ -576,7 +567,6 @@ button {
   flex: 1;
 }
 .form-container {
-  /* border: 1px solid green; */
   display: flex;
   flex-direction: column;
   align-items: start;
