@@ -198,16 +198,8 @@ export default {
       const jobsApi = new API.JobsApi(getAPIClient()); // init the API
 
       jobsApi.fetchJobTasks(this.jobID).then(
-        async (data) => {
-          // Fetch full task information for each task to obtain additional data, like workers
-          const fullTasks = await Promise.all(
-            data.tasks.map(async (taskSummary) => {
-              const fullTask = await jobsApi.fetchTask(taskSummary.id);
-              return fullTask;
-            })
-          );
-
-          this.tabulator.setData(fullTasks);
+        (data) => {
+          this.tabulator.setData(data.tasks);
           this._refreshAvailableStatuses();
           this.recalcTableHeight();
 
@@ -234,16 +226,12 @@ export default {
       // updateData() will only overwrite properties that are actually set on
       // taskUpdate, and leave the rest as-is.
       if (this.tabulator.initialized) {
-        const jobsApi = new API.JobsApi(getAPIClient());
-
-        jobsApi.fetchTask(taskUpdate.id).then((fullTask) => {
-          this.tabulator
-            .updateData([fullTask])
-            .then(this.sortData)
-            .then(() => {
-              this.tabulator.redraw();
-            }); // Resize columns based on new data.
-        });
+        this.tabulator
+          .updateData([taskUpdate])
+          .then(this.sortData)
+          .then(() => {
+            this.tabulator.redraw();
+          }); // Resize columns based on new data.
       }
       this.tasks.setSelectedTasks(this.getSelectedTasks()); // Update Pinia stores
       this._refreshAvailableStatuses();
