@@ -179,10 +179,11 @@ func taskSummaryDBtoAPI(task persistence.TaskSummary) api.TaskSummary {
 		Status:     task.Status,
 		TaskType:   task.Type,
 		Updated:    task.UpdatedAt.Time,
+		Worker:     &api.TaskWorker{Id: task.WorkerUUID.String},
 	}
 }
 
-func taskDBtoSummaryAPI(task persistence.Task) api.TaskSummary {
+func taskDBtoSummaryAPI(task persistence.Task, worker *persistence.Worker) api.TaskSummary {
 	return api.TaskSummary{
 		Id:         task.UUID,
 		Name:       task.Name,
@@ -191,5 +192,6 @@ func taskDBtoSummaryAPI(task persistence.Task) api.TaskSummary {
 		Status:     task.Status,
 		TaskType:   task.Type,
 		Updated:    task.UpdatedAt.Time,
+		Worker:     workerToTaskWorker(worker),
 	}
 }
