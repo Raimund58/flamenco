@@ -4,6 +4,7 @@ package api_impl
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -51,6 +52,31 @@ func (f *Flamenco) GetConfiguration(e echo.Context) error {
 		StorageLocation: f.config.EffectiveStoragePath(),
 		IsFirstRun:      isFirstRun,
 	})
+}
+
+
+func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
+	logger := requestLogger(e)
+	logger.Info().Msg("testing saveConfigurationFile()")
+	
+	var configFromWeb api.ConfigFromWebJSONBody
+	if err := e.Bind(&configFromWeb); err != nil {
+		logger.Warn().Err(err).Msg("bad request received")
+		return sendAPIError(e, http.StatusBadRequest, "invalid format")
+	}
+	
+	logger.Info().Str("configFromWeb", configFromWeb)
+
+	// var c Config
+	c := f.config.Get()
+
+	if err:= json.Unmarshal(configFromWeb, c); err != nil {
+		logger.Error().AnErr("cause", err).Msg("could not parse the config settings from the web editor as JSON")
+	}
+
+	c.Overwrite()
+	// return e.JSON(http.StatusOK, config)
+	return e.NoContent(http.StatusNoContent)
 }
 
 func (f *Flamenco) GetConfigurationFile(e echo.Context) error {
