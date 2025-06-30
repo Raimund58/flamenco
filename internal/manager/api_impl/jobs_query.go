@@ -108,6 +108,20 @@ func (f *Flamenco) FetchJobTasks(e echo.Context, jobID string) error {
 	apiSummaries := make([]api.TaskSummary, len(dbSummaries))
 	for i, dbSummary := range dbSummaries {
 		apiSummaries[i] = taskSummaryDBtoAPI(dbSummary)
+
+		// We only have the Worker UUID at this point, fetch the full worker information
+		worker, err := f.persist.FetchWorker(ctx, apiSummaries[i].Worker.Id)
+
+		switch {
+		case errors.Is(err, persistence.ErrWorkerNotFound):
+			// This is fine, workers can be soft-deleted from the database, and then
+			// the above FetchWorker call will not return it.
+		case err != nil:
+			logger.Warn().Err(err).Str("worker", apiSummaries[i].Worker.Id).Msg("error fetching task worker")
+			return sendAPIError(e, http.StatusInternalServerError, "error fetching task worker")
+		default:
+			apiSummaries[i].Worker = workerToTaskWorker(worker)
+		}
 	}
 	result := api.JobTasksSummary{
 		Tasks: &apiSummaries,
