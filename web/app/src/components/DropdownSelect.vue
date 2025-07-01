@@ -1,3 +1,16 @@
+<style scoped>
+select {
+  height: 35px;
+}
+</style>
+
+<script>
+export default {
+  props: ['modelValue', 'id', 'disabled', 'options'],
+  emits: ['update:modelValue'],
+};
+</script>
+
 <template>
   <select
     class="time"
@@ -22,24 +35,3 @@
     </template>
   </select>
 </template>
-
-<script setup>
-import { defineModel } from 'vue';
-
-/**
- * options should be an object with key, value pairs where:
- * key is the literal input to be stored
- * value is the user-friendly label to be shown
- * e.g. { '0h5m0s': '5 Minutes' }
- */
-defineProps(['options', 'id', 'disabled']);
-defineEmits(['update:modelValue']);
-// No argument needed if using default 'modelValue' prop
-const modelValue = defineModel();
-</script>
-
-<style scoped>
-select {
-  height: 35px;
-}
-</style>
