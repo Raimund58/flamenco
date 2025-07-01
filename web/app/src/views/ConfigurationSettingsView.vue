@@ -3,14 +3,6 @@ import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
 
-const categories = [
-  { link: '#core-settings', label: 'Core Settings' },
-  { link: '#storage', label: 'Storage' },
-  { link: '#timeout-failures', label: 'Timeout & Failures' },
-  { link: '#mqtt', label: 'MQTT' },
-  { link: '#variables', label: 'Variables' },
-];
-
 const timeOptions = {
   '1m0s': '1 Minute', // worker timeout
   '5m0s': '5 Minutes',
@@ -44,91 +36,108 @@ const inputTypes = {
   audience: 'audience', // dropdown
 };
 
+const inputsByCategory = {
+  core: ['manager_name', 'database', 'database_check_period', 'listen', 'autodiscoverable'],
+  storage: ['local_manager_storage_path', 'shared_storage_path', 'shaman'],
+  timeoutFailures: [
+    'task_timeout',
+    'worker_timeout',
+    'blocklist_threshold',
+    'task_fail_after_softfail_count',
+  ],
+  // mqtt, variables, and storage.shaman have nesting that needs special handling
+};
+
+const categories = [
+  { link: '#core-settings', label: 'Core Settings' },
+  { link: '#storage', label: 'Storage' },
+  { link: '#timeout-failures', label: 'Timeout & Failures' },
+  { link: '#mqtt', label: 'MQTT' },
+  { link: '#variables', label: 'Variables' },
+];
+
 // the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
 // For each of the sections: core, storage, timeout-failures, mqtt, and variables:
 // - type is the expected input type that determines which input component to render
 // - label is what's displayed on the user interface
 // - value is the setting value (from flamenco-manager.yaml or user input)
 const initialFormValues = {
-  core: {
-    manager_name: {
-      type: inputTypes.string,
-      label: 'Name',
-      value: 'Flamenco',
-    },
-    database: {
-      type: inputTypes.string,
-      label: 'Database',
-      value: 'flamenco-manager.sqlite',
-    },
-    database_check_period: {
-      type: inputTypes.time,
-      label: 'Database Check Period',
-      value: '0h10m0s',
-    },
-    listen: {
-      type: inputTypes.string,
-      label: 'Listening IP and Port Number',
-      value: ':8080',
-    },
-    autodiscoverable: {
+  _meta: {
+    version: null,
+  },
+  // Core
+  manager_name: {
+    type: inputTypes.string,
+    label: 'Name',
+    value: 'Flamenco',
+  },
+  database: {
+    type: inputTypes.string,
+    label: 'Database',
+    value: 'flamenco-manager.sqlite',
+  },
+  database_check_period: {
+    type: inputTypes.time,
+    label: 'Database Check Period',
+    value: '0h10m0s',
+  },
+  listen: {
+    type: inputTypes.string,
+    label: 'Listening IP and Port Number',
+    value: ':8080',
+  },
+  autodiscoverable: {
+    type: inputTypes.boolean,
+    label: 'Auto Discoverable',
+    value: true,
+  },
+
+  // Storage
+  local_manager_storage_path: {
+    type: inputTypes.string,
+    label: 'Local Manager Storage Path',
+    value: '.',
+  },
+  shared_storage_path: {
+    type: inputTypes.string,
+    label: 'Shared Storage Path',
+    value: '',
+  },
+  shaman: {
+    enabled: {
       type: inputTypes.boolean,
-      label: 'Auto Discoverable',
+      label: 'Enable Shaman Storage',
       value: true,
     },
-  },
-  storage: {
-    local_manager_storage_path: {
-      type: inputTypes.string,
-      label: 'Local Manager Storage Path',
-      value: '.',
-    },
-    shared_storage_path: {
-      type: inputTypes.string,
-      label: 'Shared Storage Path',
-      value: '',
-    },
-    shaman: {
-      enabled: {
-        type: inputTypes.boolean,
-        label: 'Enable Shaman Storage',
-        value: true,
-      },
-      garbageCollect: {
-        period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
-        maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
-        extraCheckoutPaths: {
-          // On track to being phased out, see Issue #104403
-          type: inputTypes.string,
-          label: 'Extra Checkout Paths',
-          value: [],
-        },
-      },
+    garbageCollect: {
+      period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
+      maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
     },
   },
-  timeoutFailures: {
-    task_timeout: {
-      type: inputTypes.time,
-      label: 'Task Timeout',
-      value: '0h10m0s',
-    },
-    worker_timeout: {
-      type: inputTypes.time,
-      label: 'Worker Timeout',
-      value: '0h1m0s',
-    },
-    blocklist_threshold: {
-      type: inputTypes.number,
-      label: 'Blocklist Threshold',
-      value: 3,
-    },
-    task_fail_after_softfail_count: {
-      type: inputTypes.number,
-      label: 'Task Fail after Soft Fail Count',
-      value: 3,
-    },
+
+  // Timeout Failures
+  task_timeout: {
+    type: inputTypes.time,
+    label: 'Task Timeout',
+    value: '0h10m0s',
   },
-  // Don't include 'enabled' when formatting to .yaml
+  worker_timeout: {
+    type: inputTypes.time,
+    label: 'Worker Timeout',
+    value: '0h1m0s',
+  },
+  blocklist_threshold: {
+    type: inputTypes.number,
+    label: 'Blocklist Threshold',
+    value: 3,
+  },
+  task_fail_after_softfail_count: {
+    type: inputTypes.number,
+    label: 'Task Fail after Soft Fail Count',
+    value: 3,
+  },
+
+  // MQTT
   mqtt: {
     enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false },
     client: {
@@ -143,6 +152,8 @@ const initialFormValues = {
       password: { type: inputTypes.string, label: 'Password', value: '' },
     },
   },
+
+  // Variables
   variables: {
     blender: {
       values: [
@@ -175,6 +186,7 @@ export default {
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
     config: JSON.parse(JSON.stringify(initialFormValues)),
+    originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
     newVariable: '',
 
     // Static data
@@ -183,6 +195,7 @@ export default {
     osOptions,
     audienceOptions,
     categories,
+    inputsByCategory,
   }),
   watch: {
     config: {
@@ -194,8 +207,7 @@ export default {
   },
   computed: {
     isDirty() {
-      // TODO: eventually replace with the config settings imported from the yaml file
-      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
+      if (JSON.stringify(this.originalConfig) !== JSON.stringify(this.config)) return true;
       return false;
     },
   },
@@ -292,16 +304,16 @@ export default {
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
       <div class="form-section">
-        <template v-for="(setting, key) in config.core" :key="key">
-          <div v-if="setting.type === inputTypes.string" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <input type="text" :id="key" v-model="setting.value" />
+        <template v-for="setting in inputsByCategory.core" :key="'core' + setting">
+          <div v-if="config[setting].type === inputTypes.string" class="form-row">
+            <label :for="'core' + setting">{{ config[setting].label }}</label>
+            <input type="text" :id="'core' + setting" v-model="config[setting].value" />
           </div>
-          <div v-if="setting.type === inputTypes.boolean" class="form-row">
+          <div v-if="config[setting].type === inputTypes.boolean" class="form-row">
             <label class="form-switch-row">
-              <span>{{ setting.label }}</span>
+              <span>{{ config[setting].label }}</span>
               <span class="switch">
-                <input v-model="setting.value" type="checkbox" />
+                <input v-model="config[setting].value" type="checkbox" />
                 <span class="slider round"></span>
               </span>
             </label>
@@ -311,26 +323,29 @@ export default {
               }}
             </p>
           </div>
-          <div v-if="setting.type === inputTypes.time" class="form-row">
-            <label :for="key">
-              {{ setting.label }}
+          <div v-if="config[setting].type === inputTypes.time" class="form-row">
+            <label :for="'core' + setting">
+              {{ config[setting].label }}
             </label>
-            <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
+            <dropdown-select
+              :options="timeOptions"
+              v-model="config[setting].value"
+              :id="'core' + setting" />
           </div>
         </template>
       </div>
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
       <div class="form-section">
-        <template v-for="(setting, key) in config.storage" :key="key">
-          <div v-if="setting.type === inputTypes.string" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <input type="text" :id="key" v-model="setting.value" />
+        <template v-for="setting in inputsByCategory.storage" :key="'storage' + setting">
+          <div v-if="config[setting].type === inputTypes.string" class="form-row">
+            <label :for="'storage' + setting">{{ config[setting].label }}</label>
+            <input type="text" :id="'storage' + setting" v-model="config[setting].value" />
           </div>
           <!-- Shaman -->
           <template v-else>
             <h3>Shaman Storage</h3>
-            <template v-for="(shamanSetting, key) in setting" :key="key">
+            <template v-for="(shamanSetting, key) in config.shaman" :key="key">
               <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
                 <label class="form-switch-row">
                   <span>{{ shamanSetting.label }}</span>
@@ -357,22 +372,24 @@ export default {
               </div>
               <!-- Shaman Garbage Collect -->
               <template v-else>
-                <span :class="{ hidden: !config.storage.shaman.enabled.value }"
+                <span :class="{ hidden: !config.shaman.enabled.value }"
                   >Garbage Collection Settings</span
                 >
-                <template v-for="(garbageCollectSetting, key) in shamanSetting" :key="key">
+                <template
+                  v-for="(garbageCollectSetting, key) in shamanSetting"
+                  :key="'garbageCollect' + key">
                   <div
                     :class="{
-                      hidden: !config.storage.shaman.enabled.value,
-                      'form-row': config.storage.shaman.enabled.value,
+                      hidden: !config.shaman.enabled.value,
+                      'form-row': config.shaman.enabled.value,
                     }"
                     v-if="garbageCollectSetting.type === inputTypes.time">
-                    <label :for="key">{{ garbageCollectSetting.label }}</label>
+                    <label :for="'garbageCollect' + key">{{ garbageCollectSetting.label }}</label>
                     <dropdown-select
-                      :disabled="!config.storage.shaman.enabled.value"
+                      :disabled="!config.shaman.enabled.value"
                       :options="timeOptions"
                       v-model="garbageCollectSetting.value"
-                      :id="key" />
+                      :id="'garbageCollect' + key" />
                   </div>
                 </template>
               </template>
@@ -383,14 +400,24 @@ export default {
       <!-- Timeout & Failures -->
       <h2 id="timeout-failures">Timeout & Failures</h2>
       <div class="form-section">
-        <template v-for="(setting, key) in config.timeoutFailures" :key="key">
-          <div v-if="setting.type === inputTypes.time" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
+        <template
+          v-for="setting in inputsByCategory.timeoutFailures"
+          :key="'timeoutFailures' + setting">
+          <div v-if="config[setting].type === inputTypes.time" class="form-row">
+            <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
+            <dropdown-select
+              :options="timeOptions"
+              v-model="config[setting].value"
+              :id="'timeoutFailures' + setting" />
           </div>
-          <div v-if="setting.type === inputTypes.number" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <input type="number" min="0" max="999" v-model="setting.value" :id="key" />
+          <div v-if="config[setting].type === inputTypes.number" class="form-row">
+            <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
+            <input
+              type="number"
+              min="0"
+              max="999"
+              v-model="config[setting].value"
+              :id="'timeoutFailures' + setting" />
           </div>
         </template>
       </div>
@@ -421,20 +448,22 @@ export default {
             </p>
           </div>
           <!-- TODO: hide inputs in a drawer if disabled -->
-          <template v-else v-for="(setting, key) in setting" :key="key">
-            <div
-              v-if="setting.type === inputTypes.string"
-              :class="{
-                hidden: !config.mqtt.enabled.value,
-                'form-row': config.mqtt.enabled.value,
-              }">
-              <label :for="key">{{ setting.label }}</label>
-              <input
-                :disabled="!config.mqtt.enabled.value"
-                type="text"
-                :id="key"
-                v-model="setting.value" />
-            </div>
+          <template v-else-if="key === 'client'">
+            <template v-for="(clientSetting, key) in setting" :key="key">
+              <div
+                v-if="clientSetting.type === inputTypes.string"
+                :class="{
+                  hidden: !config.mqtt.enabled.value,
+                  'form-row': config.mqtt.enabled.value,
+                }">
+                <label :for="key">{{ clientSetting.label }}</label>
+                <input
+                  :disabled="!config.mqtt.enabled.value"
+                  type="text"
+                  :id="key"
+                  v-model="clientSetting.value" />
+              </div>
+            </template>
           </template>
         </template>
       </div>
