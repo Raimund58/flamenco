@@ -12,10 +12,10 @@ const categories = [
 ];
 
 const timeOptions = {
-  '0h1m0s': '1 Minute', // worker timeout
-  '0h5m0s': '5 Minutes',
-  '0h10m0s': '10 Minutes', // task timeout, DB check period
-  '0h30m0s': '30 Minutes',
+  '1m0s': '1 Minute', // worker timeout
+  '5m0s': '5 Minutes',
+  '10m0s': '10 Minutes', // task timeout, DB check period
+  '30m0s': '30 Minutes',
   '1h0m0s': '1 Hour',
   '24h0m0s': '1 Day', // GC period
   '168h0m0s': '1 Week',
@@ -29,12 +29,19 @@ const osOptions = {
   all: 'All Operating Systems',
 };
 
+const audienceOptions = {
+  all: 'All',
+  users: 'Users',
+  workers: 'Workers',
+};
+
 const inputTypes = {
   string: 'string', // input type=string
   time: 'time', // dropdown
   boolean: 'boolean', // switch checkbox
   number: 'number', // input type=number
   OS: 'operating-system', // dropdown
+  audience: 'audience', // dropdown
 };
 
 // the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
@@ -141,13 +148,15 @@ const initialFormValues = {
       values: [
         {
           platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
-          value: { type: inputTypes.string, name: 'value', label: 'Value', value: '' },
+          audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
+          value: { type: inputTypes.string, label: 'Value', value: '' },
         },
       ],
     },
     blenderArgs: {
       values: [
         {
+          audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
           platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
           value: { type: inputTypes.string, label: 'Value', value: '' },
         },
@@ -172,6 +181,7 @@ export default {
     inputTypes,
     timeOptions,
     osOptions,
+    audienceOptions,
     categories,
   }),
   watch: {
@@ -200,6 +210,7 @@ export default {
           values: [
             {
               platform: { type: inputTypes.OS, label: 'Platform', value: '' },
+              audience: { type: inputTypes.OS, label: 'Audience', value: '' },
               value: { type: inputTypes.string, label: 'Value', value: '' },
             },
           ],
@@ -216,6 +227,7 @@ export default {
       // add a blank config for the specified variable
       this.config.variables[variableName].values.push({
         platform: { type: inputTypes.OS, label: 'Platform', value: '' },
+        audience: { type: inputTypes.OS, label: 'Audience', value: '' },
         value: { type: inputTypes.string, label: 'Value', value: '' },
       });
     },
@@ -275,7 +287,7 @@ export default {
         <!-- TODO: add attribute descriptions when onFocus -->
       </div>
     </aside>
-    <form id="config-form" class="form-container" @submit.prevent="saveConfig">
+    <form id="config-form" class="form-container" @submit.prevent="">
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
@@ -444,17 +456,24 @@ export default {
           </h3>
           <button @click="handleDeleteVariable(variableName)">Delete</button>
         </div>
-        <div class="form-variable-row" v-for="(config, index) in variable.values" :key="index">
+        <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
           <div class="form-row">
-            <label :for="variableName">{{ config.value.label }}</label>
-            <input type="text" :id="variableName" v-model="config.value.value" />
+            <label :for="variableName + index + 'value'">{{ entry.value.label }}</label>
+            <input type="text" :id="variableName + index + 'value'" v-model="entry.value.value" />
           </div>
           <div class="form-row-secondary">
-            <label :for="variableName">{{ config.platform.label }}</label>
+            <label :for="variableName + index + 'platform'">{{ entry.platform.label }}</label>
             <dropdown-select
               :options="osOptions"
-              v-model="config.platform.value"
-              :id="variableName + index" />
+              v-model="entry.platform.value"
+              :id="variableName + index + 'platform'" />
+          </div>
+          <div class="form-row-secondary">
+            <label :for="variableName + index + 'audience'">{{ entry.audience.label }}</label>
+            <dropdown-select
+              :options="audienceOptions"
+              v-model="entry.audience.value"
+              :id="variableName + index + 'audience'" />
           </div>
           <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
         </div>
