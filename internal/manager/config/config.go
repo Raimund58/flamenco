@@ -76,7 +76,7 @@ type Base struct {
 	ManagerName string `json:"manager_name" yaml:"manager_name"`
 
 	DatabaseDSN      string        `json:"database" yaml:"database"`
-	DBIntegrityCheck time.Duration `json:"database_check_period" yaml:"database_check_period"`
+	DBIntegrityCheck Duration `json:"database_check_period" yaml:"database_check_period"`
 
 	Listen string `json:"listen" yaml:"listen"`
 
@@ -92,8 +92,8 @@ type Base struct {
 
 	Shaman shaman_config.Config `json:"shaman" yaml:"shaman"`
 
-	TaskTimeout   time.Duration `json:"task_timeout" yaml:"task_timeout"`
-	WorkerTimeout time.Duration `json:"worker_timeout" yaml:"worker_timeout"`
+	TaskTimeout   Duration `json:"task_timeout" yaml:"task_timeout"`
+	WorkerTimeout Duration `json:"worker_timeout" yaml:"worker_timeout"`
 
 	/* This many failures (on a given job+task type combination) will ban a worker
 	 * from that task type on that job. */
@@ -109,9 +109,9 @@ type Base struct {
 // GarbageCollect contains the config options for the GC.
 type ShamanGarbageCollect struct {
 	// How frequently garbage collection is performed on the file store:
-	Period time.Duration `json:"period" yaml:"period"`
+	Period Duration `json:"period" yaml:"period"`
 	// How old files must be before they are GC'd:
-	MaxAge time.Duration `json:"maxAge" yaml:"maxAge"`
+	MaxAge Duration `json:"maxAge" yaml:"maxAge"`
 	// Paths to check for symlinks before GC'ing files.
 	ExtraCheckoutDirs []string `json:"extraCheckoutPaths" yaml:"extraCheckoutPaths"`
 

@@ -10,7 +10,11 @@
     </div>
   </div>
   <div>
-    <div class="task-list with-clickable-row" id="flamenco_task_list"></div>
+    <div
+      @keydown="disableSorting"
+      @keyup="enableSorting"
+      class="task-list with-clickable-row"
+      id="flamenco_task_list"></div>
   </div>
 </template>
 
@@ -40,6 +44,7 @@ export default {
       shownStatuses: [],
       availableStatuses: [], // Will be filled after data is loaded from the backend.
       lastSelectedTaskPosition: null,
+      sortable: true,
     };
   },
   mounted() {
@@ -76,6 +81,19 @@ export default {
             // seconds ago" for days.
             return datetime.relativeTime(cellValue);
           },
+        },
+        {
+          title: 'Worker',
+          field: 'worker.name',
+          sorter: 'string',
+          sorterParams: { alignEmptyValues: 'bottom' },
+          formatter: (cell) => {
+            const worker = cell.getData().worker;
+            if (!worker) return '';
+            return `<a href="/app/workers/${worker.id}">${worker.name}</a>`;
+          },
+          minWidth: 100,
+          widthGrow: 1,
         },
       ],
       rowFormatter(row) {
@@ -131,6 +149,7 @@ export default {
       this.$router.push(route);
     },
     sortData() {
+      if (!this.sortable) return;
       const tab = this.tabulator;
       tab.setSort(tab.getSorters()); // This triggers re-sorting.
     },
@@ -191,6 +210,16 @@ export default {
           console.error(error);
         }
       );
+    },
+    enableSorting(event) {
+      if (event.key === 'Shift') {
+        this.sortable = true;
+      }
+    },
+    disableSorting(event) {
+      if (event.key === 'Shift') {
+        this.sortable = false;
+      }
     },
     processTaskUpdate(taskUpdate) {
       // Any updates to tasks i.e. status changes will need to reflect its changes to the rows on Tabulator here.

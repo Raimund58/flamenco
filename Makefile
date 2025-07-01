@@ -56,6 +56,9 @@ with-deps: buildtool
 vet: buildtool
 	"${BUILDTOOL_PATH}" vet
 
+check: buildtool
+	"${BUILDTOOL_PATH}" check
+
 application: flamenco-manager flamenco-worker
 
 flamenco-manager: buildtool
@@ -89,6 +92,9 @@ db-migrate-down:
 
 webapp-static: buildtool
 	"${BUILDTOOL_PATH}" webappStatic
+
+install-generators: buildtool
+	"${BUILDTOOL_PATH}" installGenerators
 
 generate: buildtool
 	"${BUILDTOOL_PATH}" generate
