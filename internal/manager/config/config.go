@@ -73,7 +73,7 @@ type ConfMeta struct {
 type Base struct {
 	Meta ConfMeta `json:"_meta" yaml:"_meta"`
 
-	ManagerName string `json:"manager-name" yaml:"manager_name"`
+	ManagerName string `json:"manager_name" yaml:"manager_name"`
 
 	DatabaseDSN      string        `json:"database" yaml:"database"`
 	DBIntegrityCheck time.Duration `json:"database_check_period" yaml:"database_check_period"`
