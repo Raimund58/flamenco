@@ -439,11 +439,12 @@ export default {
         v-for="(variable, variableName) in config.variables"
         :key="variableName">
         <div class="form-variable-header">
-          <h3>{{ variableName }}</h3>
+          <h3>
+            <pre>{{ variableName }}</pre>
+          </h3>
           <button @click="handleDeleteVariable(variableName)">Delete</button>
         </div>
         <div class="form-variable-row" v-for="(config, index) in variable.values" :key="index">
-          <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
           <div class="form-row">
             <label :for="variableName">{{ config.value.label }}</label>
             <input type="text" :id="variableName" v-model="config.value.value" />
@@ -455,6 +456,7 @@ export default {
               v-model="config.platform.value"
               :id="variableName + index" />
           </div>
+          <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
         </div>
         <button @click="handleAddVariableConfig(variableName)">Add</button>
       </div>
