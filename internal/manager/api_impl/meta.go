@@ -54,24 +54,25 @@ func (f *Flamenco) GetConfiguration(e echo.Context) error {
 	})
 }
 
-
 func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 	logger := requestLogger(e)
 	logger.Info().Msg("testing updateConfigurationFile()")
-	
+
 	var configFromWeb api.UpdateConfigurationFileJSONBody
 	if err := e.Bind(&configFromWeb); err != nil {
 		logger.Warn().Err(err).Msg("bad request received")
 		return sendAPIError(e, http.StatusBadRequest, "invalid format")
 	}
-	
+
 	logger.Info().Interface("configFromWeb", configFromWeb)
+
+	fmt.Println(configFromWeb)
 
 	// var c Config
 	// c := f.config.Get()
 
-	// if err:= json.Unmarshal(configFromWeb, c); err != nil {
-	// 	logger.Error().AnErr("cause", err).Msg("could not parse the config settings from the web editor as JSON")
+	// if err := json.Unmarshal(configFromWeb, c); err != nil {
+		// logger.Error().AnErr("cause", err).Msg("could not parse the config settings from the web editor as JSON")
 	// }
 
 	// c.Overwrite()
@@ -80,17 +81,10 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 }
 
 func (f *Flamenco) GetConfigurationFile(e echo.Context) error {
-	logger := requestLogger(e)
 	config := f.config.Get()
 
-	// convert it to JSON
-	jsonConfig, err := json.Marshal(config)
-	if (err != nil) {
-		logger.Warn().Err(err).Msg("error unmarshaling")
-	}
 
-	return e.JSONBlob(http.StatusOK,
-		jsonConfig)
+	return e.JSON(http.StatusOK, config)
 }
 
 func (f *Flamenco) GetVariables(e echo.Context, audience api.ManagerVariableAudience, platform string) error {
