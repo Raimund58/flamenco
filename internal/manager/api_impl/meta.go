@@ -57,7 +57,7 @@ func (f *Flamenco) GetConfiguration(e echo.Context) error {
 
 func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 	logger := requestLogger(e)
-	logger.Info().Msg("testing saveConfigurationFile()")
+	logger.Info().Msg("testing updateConfigurationFile()")
 	
 	var configFromWeb api.UpdateConfigurationFileJSONBody
 	if err := e.Bind(&configFromWeb); err != nil {
@@ -81,16 +81,16 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 
 func (f *Flamenco) GetConfigurationFile(e echo.Context) error {
 	logger := requestLogger(e)
-	logger.Info().Msg("testing getConfigurationFile()")
-
 	config := f.config.Get()
 
-	// convert it to yaml/json variables
-	data, err := json.Marshal(config)
+	// convert it to JSON
+	jsonConfig, err := json.Marshal(config)
 	if (err != nil) {
 		logger.Warn().Err(err).Msg("error unmarshaling")
 	}
-	return e.JSON(http.StatusOK, data)
+
+	return e.JSONBlob(http.StatusOK,
+		jsonConfig)
 }
 
 func (f *Flamenco) GetVariables(e echo.Context, audience api.ManagerVariableAudience, platform string) error {
