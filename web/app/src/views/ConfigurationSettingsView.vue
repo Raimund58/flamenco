@@ -2,14 +2,8 @@
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
-
-const categories = [
-  { link: '#core-settings', label: 'Core Settings' },
-  { link: '#storage', label: 'Storage' },
-  { link: '#timeout-failures', label: 'Timeout & Failures' },
-  { link: '#mqtt', label: 'MQTT' },
-  { link: '#variables', label: 'Variables' },
-];
+import { MetaApi } from '@/manager-api';
+import { getAPIClient } from '@/api-client';
 
 const timeOptions = {
   '0h1m0s': '1 Minute', // worker timeout
@@ -36,6 +30,16 @@ const inputTypes = {
   number: 'number', // input type=number
   OS: 'operating-system', // dropdown
 };
+
+// link and label are used for UI
+// id is used for parsing the YAML data
+const categories = [
+  { link: '#core-settings', label: 'Core Settings', id: 'core' },
+  { link: '#storage', label: 'Storage', id: 'storage' },
+  { link: '#timeout-failures', label: 'Timeout & Failures', id: 'timeoutFailures' },
+  { link: '#mqtt', label: 'MQTT', id: 'mqtt' },
+  { link: '#variables', label: 'Variables', id: 'variables' },
+];
 
 // the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
 // For each of the sections: core, storage, timeout-failures, mqtt, and variables:
@@ -121,19 +125,21 @@ const initialFormValues = {
       value: 3,
     },
   },
-  // Don't include 'enabled' when formatting to .yaml
   mqtt: {
+    // Don't include 'enabled' when formatting to .yaml
     enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false },
-    client: {
-      broker: { type: inputTypes.string, label: 'Broker', value: '' },
-      clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
-      topic_prefix: {
-        type: inputTypes.string,
-        label: 'Topic Prefix',
-        value: 'flamenco',
+    mqtt: {
+      client: {
+        broker: { type: inputTypes.string, label: 'Broker', value: '' },
+        clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
+        topic_prefix: {
+          type: inputTypes.string,
+          label: 'Topic Prefix',
+          value: 'flamenco',
+        },
+        username: { type: inputTypes.string, label: 'Username', value: '' },
+        password: { type: inputTypes.string, label: 'Password', value: '' },
       },
-      username: { type: inputTypes.string, label: 'Username', value: '' },
-      password: { type: inputTypes.string, label: 'Password', value: '' },
     },
   },
   variables: {
@@ -166,7 +172,9 @@ export default {
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
     config: JSON.parse(JSON.stringify(initialFormValues)),
+    originalConfig: null,
     newVariable: '',
+    metaAPI: new MetaApi(getAPIClient()),
 
     // Static data
     inputTypes,
@@ -174,10 +182,13 @@ export default {
     osOptions,
     categories,
   }),
+  mounted() {
+    this.importFromYaml();
+  },
   watch: {
     config: {
       handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config.variables, null, 2));
+        // console.log(JSON.stringify(this.config.variables, null, 2));
       },
       deep: true, // required to see if nested changes occur within the object
     },
@@ -185,7 +196,7 @@ export default {
   computed: {
     isDirty() {
       // TODO: eventually replace with the config settings imported from the yaml file
-      if (JSON.stringify(initialFormValues) !== JSON.stringify(this.config)) return true;
+      if (JSON.stringify(this.originalConfig) !== JSON.stringify(this.config)) return true;
       return false;
     },
   },
@@ -194,8 +205,8 @@ export default {
       // add a new variable with a blank config
       if (!this.newVariable) return;
 
-      this.config.variables = {
-        ...this.config.variables,
+      this.config.variables.variables = {
+        ...this.config.variables.variables,
         [this.newVariable]: {
           values: [
             {
@@ -233,8 +244,65 @@ export default {
       return this.isDirty;
     },
     saveConfig() {
-      // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
-      console.log(JSON.stringify(this.config, null, 2));
+      // console.log("--saveConfig()")
+      // // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
+      // console.log(JSON.stringify(this.config, null, 2));      // console.log(JSON.stringify(this.config, null, 2));
+      // this.metaAPI.updateConfigurationFile(this.config).then((data) => {
+      //   console.log("data", data)
+      // });
+    },
+    resetToDefault() {
+      this.config = JSON.parse(JSON.stringify(initialFormValues));
+      this.originalConfig = initialFormValues;
+    },
+    async importFromYaml() {
+      const existingConfig = await this.getConfig();
+      this.originalConfig = existingConfig;
+
+      // This merges the values from the flamenco-manager.yaml into the form values
+      categories.forEach((category) => {
+        const objKeys = Object.keys(this.config[category.id]);
+        // console.log(category.id, 'keys', objKeys);
+        objKeys.forEach((key) => {
+          // console.log(key, ':', existingConfig[key]);
+
+          // Set the nested values
+          if (key === 'mqtt') {
+            Object.keys(this.config[category.id][key].client).forEach(
+              (nestedKey) =>
+                (this.config[category.id][key].client[nestedKey].value =
+                  existingConfig[key].client[nestedKey])
+            );
+          } else if (key === 'shaman') {
+            this.config[category.id][key].enabled.value = existingConfig[key].enabled;
+
+            Object.keys(this.config[category.id][key].garbageCollect).forEach(
+              (nestedKey) =>
+                (this.config[category.id][key].garbageCollect[nestedKey].value =
+                  existingConfig[key].garbageCollect[nestedKey])
+            );
+          } else if (category.id === 'variables') {
+            // TODO: refine to not repeat
+            Object.keys(this.config[category.id]).forEach((variable) => {
+              this.config[category.id][variable].values.forEach((entry, index) => {
+                Object.keys(entry).forEach((entryKey) => {
+                  this.config[category.id][variable].values[index][entryKey].value =
+                    existingConfig.variables[variable].values[index][entryKey];
+                });
+              });
+            });
+            // Set the flat values
+          } else {
+            this.config[category.id][key].value = existingConfig[key];
+          }
+        });
+      });
+
+      console.log('FINAL', this.config);
+    },
+    async getConfig() {
+      const config = await this.metaAPI.getConfigurationFile();
+      return config;
     },
     // SocketIO connection event handlers:
     onSIOReconnected() {},
@@ -250,7 +318,9 @@ export default {
         <a :href="category.link">{{ category.label }}</a>
       </div>
       <!-- TODO: Add a "Reset to Defaults button" -->
-      <button form="config-form" class="save-button" :disabled="!canSave()">Save</button>
+      <button form="config-form" class="save-button" :disabled="!canSave()" @click="saveConfig()">
+        Save
+      </button>
     </nav>
     <aside class="side-container">
       <div class="dialog">
@@ -271,6 +341,12 @@ export default {
               {{ `.` }}
             </span>
           </p>
+          <button form="config-form" class="save-button" @click="resetToDefault()">
+            Reset To Default
+          </button>
+          <button form="config-form" class="save-button" @click="importFromYaml()">
+            Import From YAML
+          </button>
         </div>
         <!-- TODO: add attribute descriptions when onFocus -->
       </div>
@@ -409,20 +485,22 @@ export default {
             </p>
           </div>
           <!-- TODO: hide inputs in a drawer if disabled -->
-          <template v-else v-for="(setting, key) in setting" :key="key">
-            <div
-              v-if="setting.type === inputTypes.string"
-              :class="{
-                hidden: !config.mqtt.enabled.value,
-                'form-row': config.mqtt.enabled.value,
-              }">
-              <label :for="key">{{ setting.label }}</label>
-              <input
-                :disabled="!config.mqtt.enabled.value"
-                type="text"
-                :id="key"
-                v-model="setting.value" />
-            </div>
+          <template v-else>
+            <template v-for="(setting, key) in setting.client" :key="key">
+              <div
+                v-if="setting.type === inputTypes.string"
+                :class="{
+                  hidden: !config.mqtt.enabled.value,
+                  'form-row': config.mqtt.enabled.value,
+                }">
+                <label :for="key">{{ setting.label }}</label>
+                <input
+                  :disabled="!config.mqtt.enabled.value"
+                  type="text"
+                  :id="key"
+                  v-model="setting.value" />
+              </div>
+            </template>
           </template>
         </template>
       </div>
@@ -567,6 +645,13 @@ button {
   top: 60px;
   padding: 30px;
   flex: 1;
+}
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: start;
+  gap: 25px;
 }
 .form-container {
   display: flex;
