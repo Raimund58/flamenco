@@ -54,104 +54,104 @@ var (
 
 // BlenderRenderConfig represents the configuration required for a test render.
 type BlenderRenderConfig struct {
-	JobStorage   string `json,yaml:"job_storage"`
-	RenderOutput string `json,yaml:"render_output"`
+	JobStorage   string `yaml:"job_storage"`
+	RenderOutput string `yaml:"render_output"`
 }
 
 // TestTasks represents the 'test_tasks' key in the Manager's configuration file.
 type TestTasks struct {
-	BlenderRender BlenderRenderConfig `json,yaml:"test_blender_render"`
+	BlenderRender BlenderRenderConfig `yaml:"test_blender_render"`
 }
 
 // ConfMeta contains configuration file metadata.
 type ConfMeta struct {
 	// Version of the config file structure.
-	Version int `json,json,yaml:"version"`
+	Version int `json:"version" yaml:"version"`
 }
 
 // Base contains those settings that are shared by all configuration versions.
 type Base struct {
-	Meta ConfMeta `json,yaml:"_meta"`
+	Meta ConfMeta `json:"_meta" yaml:"_meta"`
 
-	ManagerName string `json,yaml:"manager_name"`
+	ManagerName string `json:"manager-name" yaml:"manager_name"`
 
-	DatabaseDSN      string        `json,yaml:"database"`
-	DBIntegrityCheck time.Duration `json,yaml:"database_check_period"`
+	DatabaseDSN      string        `json:"database" yaml:"database"`
+	DBIntegrityCheck time.Duration `json:"database_check_period" yaml:"database_check_period"`
 
-	Listen string `json,yaml:"listen"`
+	Listen string `json:"listen" yaml:"listen"`
 
-	SSDPDiscovery bool `json,yaml:"autodiscoverable"`
+	SSDPDiscovery bool `json:"autodiscoverable" yaml:"autodiscoverable"`
 
 	// LocalManagerStoragePath is where the Manager stores its files, like task
 	// logs, last-rendered images, etc.
-	LocalManagerStoragePath string `json,yaml:"local_manager_storage_path"`
+	LocalManagerStoragePath string `json:"local_manager_storage_path" yaml:"local_manager_storage_path"`
 
 	// SharedStoragePath is where files shared between Manager and Workers go,
 	// like the blend files of a render job.
-	SharedStoragePath string `json,yaml:"shared_storage_path"`
+	SharedStoragePath string `json:"shared_storage_path" yaml:"shared_storage_path"`
 
-	Shaman shaman_config.Config `json,yaml:"shaman"`
+	Shaman shaman_config.Config `json:"shaman" yaml:"shaman"`
 
-	TaskTimeout   time.Duration `json,yaml:"task_timeout"`
-	WorkerTimeout time.Duration `json,yaml:"worker_timeout"`
+	TaskTimeout   time.Duration `json:"task_timeout" yaml:"task_timeout"`
+	WorkerTimeout time.Duration `json:"worker_timeout" yaml:"worker_timeout"`
 
 	/* This many failures (on a given job+task type combination) will ban a worker
 	 * from that task type on that job. */
-	BlocklistThreshold int `json,yaml:"blocklist_threshold"`
+	BlocklistThreshold int `json:"blocklist_threshold" yaml:"blocklist_threshold"`
 
 	// When this many workers have tried the task and failed, it will be hard-failed
 	// (even when there are workers left that could technically retry the task).
-	TaskFailAfterSoftFailCount int `json,yaml:"task_fail_after_softfail_count"`
+	TaskFailAfterSoftFailCount int `json:"task_fail_after_softfail_count" yaml:"task_fail_after_softfail_count"`
 
-	MQTT MQTTConfig `json,yaml:"mqtt"`
+	MQTT MQTTConfig `json:"mqtt" yaml:"mqtt"`
 }
 
 // GarbageCollect contains the config options for the GC.
 type ShamanGarbageCollect struct {
 	// How frequently garbage collection is performed on the file store:
-	Period time.Duration `json,yaml:"period"`
+	Period time.Duration `json:"period" yaml:"period"`
 	// How old files must be before they are GC'd:
-	MaxAge time.Duration `json,yaml:"maxAge"`
+	MaxAge time.Duration `json:"maxAge" yaml:"maxAge"`
 	// Paths to check for symlinks before GC'ing files.
-	ExtraCheckoutDirs []string `json,yaml:"extraCheckoutPaths"`
+	ExtraCheckoutDirs []string `json:"extraCheckoutPaths" yaml:"extraCheckoutPaths"`
 
 	// Used by the -gc CLI arg to silently disable the garbage collector
 	// while we're performing a manual sweep.
-	SilentlyDisable bool `json,yaml:"-"`
+	SilentlyDisable bool `json:"-" yaml:"-"`
 }
 
 // MQTTConfig contains the configuration options for MQTT broker (idea for the future) and client.
 type MQTTConfig struct {
-	Client eventbus.MQTTClientConfig `json,yaml:"client"`
+	Client eventbus.MQTTClientConfig `json:"client" yaml:"client"`
 }
 
 // Conf is the latest version of the configuration.
 // Currently it is version 3.
 type Conf struct {
-	Base `json,yaml:",inline"`
+	Base `json:",inline" yaml:",inline"`
 
 	// Store GOOS in a variable so it can be modified by unit tests, making the
 	// test independent of the actual platform.
-	currentGOOS VariablePlatform `json,yaml:"-"`
+	currentGOOS VariablePlatform `json:"-" yaml:"-"`
 
 	// Variable name → Variable definition
-	Variables map[string]Variable `json,yaml:"variables"`
+	Variables map[string]Variable `json:"variables" yaml:"variables"`
 
 	// Implicit variables work as regular variables, but do not get written to the
 	// configuration file.
-	implicitVariables map[string]Variable `json,yaml:"-"`
+	implicitVariables map[string]Variable `json:"-" yaml:"-"`
 
 	// audience + platform + variable name → variable value.
 	// Used to look up variables for a given platform and audience.
 	// The 'audience' is never "all" or ""; only concrete audiences are stored here.
-	VariablesLookup map[VariableAudience]map[VariablePlatform]map[string]string `json,yaml:"-"`
+	VariablesLookup map[VariableAudience]map[VariablePlatform]map[string]string `json:"-" yaml:"-"`
 }
 
 // Variable defines a configuration variable.
 type Variable struct {
-	IsTwoWay bool `json,yaml:"is_twoway,omitempty" json:"is_twoway,omitempty"`
+	IsTwoWay bool `yaml:"is_twoway,omitempty" json:"is_twoway,omitempty"`
 	// Mapping from variable value to audience/platform definition.
-	Values VariableValues `json,yaml:"values" json:"values"`
+	Values VariableValues `yaml:"values" json:"values"`
 }
 
 // VariableValues is the list of values of a variable.
@@ -160,14 +160,14 @@ type VariableValues []VariableValue
 // VariableValue defines which audience and platform see which value.
 type VariableValue struct {
 	// Audience defines who will use this variable, either "all", "workers", or "users". Empty string is "all".
-	Audience VariableAudience `json,yaml:"audience,omitempty" json:"audience,omitempty"`
+	Audience VariableAudience `yaml:"audience,omitempty" json:"audience,omitempty"`
 
 	// Platforms that use this value. Only one of "Platform" and "Platforms" may be set.
-	Platform  VariablePlatform   `json,yaml:"platform,omitempty" json:"platform,omitempty"`
-	Platforms []VariablePlatform `json,yaml:"platforms,omitempty,flow" json:"platforms,omitempty"`
+	Platform  VariablePlatform   `yaml:"platform,omitempty" json:"platform,omitempty"`
+	Platforms []VariablePlatform `yaml:"platforms,omitempty,flow" json:"platforms,omitempty"`
 
 	// The actual value of the variable for this audience+platform.
-	Value string `json,yaml:"value" json:"value"`
+	Value string `yaml:"value" json:"value"`
 }
 
 // ResolvedVariable represents info about the variable, resolved for a specific platform & audience.
