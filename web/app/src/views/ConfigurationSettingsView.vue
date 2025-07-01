@@ -38,14 +38,24 @@ const inputTypes = {
   audience: 'audience', // dropdown
 };
 
-// link and label are used for UI
-// id is used for parsing the YAML data
+const inputsByCategory = {
+  core: ['manager_name', 'database', 'database_check_period', 'listen', 'autodiscoverable'],
+  storage: ['local_manager_storage_path', 'shared_storage_path', 'shaman'],
+  timeoutFailures: [
+    'task_timeout',
+    'worker_timeout',
+    'blocklist_threshold',
+    'task_fail_after_softfail_count',
+  ],
+  // mqtt, variables, and storage.shaman have nesting that needs special handling
+};
+
 const categories = [
-  { link: '#core-settings', label: 'Core Settings', id: 'core' },
-  { link: '#storage', label: 'Storage', id: 'storage' },
-  { link: '#timeout-failures', label: 'Timeout & Failures', id: 'timeoutFailures' },
-  { link: '#mqtt', label: 'MQTT', id: 'mqtt' },
-  { link: '#variables', label: 'Variables', id: 'variables' },
+  { link: '#core-settings', label: 'Core Settings' },
+  { link: '#storage', label: 'Storage' },
+  { link: '#timeout-failures', label: 'Timeout & Failures' },
+  { link: '#mqtt', label: 'MQTT' },
+  { link: '#variables', label: 'Variables' },
 ];
 
 // the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
@@ -54,101 +64,99 @@ const categories = [
 // - label is what's displayed on the user interface
 // - value is the setting value (from flamenco-manager.yaml or user input)
 const initialFormValues = {
-  core: {
-    manager_name: {
-      type: inputTypes.string,
-      label: 'Name',
-      value: 'Flamenco',
-    },
-    database: {
-      type: inputTypes.string,
-      label: 'Database',
-      value: 'flamenco-manager.sqlite',
-    },
-    database_check_period: {
-      type: inputTypes.time,
-      label: 'Database Check Period',
-      value: '0h10m0s',
-    },
-    listen: {
-      type: inputTypes.string,
-      label: 'Listening IP and Port Number',
-      value: ':8080',
-    },
-    autodiscoverable: {
+  _meta: {
+    version: null,
+  },
+  // Core
+  manager_name: {
+    type: inputTypes.string,
+    label: 'Name',
+    value: 'Flamenco',
+  },
+  database: {
+    type: inputTypes.string,
+    label: 'Database',
+    value: 'flamenco-manager.sqlite',
+  },
+  database_check_period: {
+    type: inputTypes.time,
+    label: 'Database Check Period',
+    value: '0h10m0s',
+  },
+  listen: {
+    type: inputTypes.string,
+    label: 'Listening IP and Port Number',
+    value: ':8080',
+  },
+  autodiscoverable: {
+    type: inputTypes.boolean,
+    label: 'Auto Discoverable',
+    value: true,
+  },
+
+  // Storage
+  local_manager_storage_path: {
+    type: inputTypes.string,
+    label: 'Local Manager Storage Path',
+    value: '.',
+  },
+  shared_storage_path: {
+    type: inputTypes.string,
+    label: 'Shared Storage Path',
+    value: '',
+  },
+  shaman: {
+    enabled: {
       type: inputTypes.boolean,
-      label: 'Auto Discoverable',
+      label: 'Enable Shaman Storage',
       value: true,
     },
-  },
-  storage: {
-    local_manager_storage_path: {
-      type: inputTypes.string,
-      label: 'Local Manager Storage Path',
-      value: '.',
-    },
-    shared_storage_path: {
-      type: inputTypes.string,
-      label: 'Shared Storage Path',
-      value: '',
-    },
-    shaman: {
-      enabled: {
-        type: inputTypes.boolean,
-        label: 'Enable Shaman Storage',
-        value: true,
-      },
-      garbageCollect: {
-        period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
-        maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
-        extraCheckoutPaths: {
-          // On track to being phased out, see Issue #104403
-          type: inputTypes.string,
-          label: 'Extra Checkout Paths',
-          value: [],
-        },
-      },
+    garbageCollect: {
+      period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
+      maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
     },
   },
-  timeoutFailures: {
-    task_timeout: {
-      type: inputTypes.time,
-      label: 'Task Timeout',
-      value: '0h10m0s',
-    },
-    worker_timeout: {
-      type: inputTypes.time,
-      label: 'Worker Timeout',
-      value: '0h1m0s',
-    },
-    blocklist_threshold: {
-      type: inputTypes.number,
-      label: 'Blocklist Threshold',
-      value: 3,
-    },
-    task_fail_after_softfail_count: {
-      type: inputTypes.number,
-      label: 'Task Fail after Soft Fail Count',
-      value: 3,
-    },
+
+  // Timeout Failures
+  task_timeout: {
+    type: inputTypes.time,
+    label: 'Task Timeout',
+    value: '0h10m0s',
   },
+  worker_timeout: {
+    type: inputTypes.time,
+    label: 'Worker Timeout',
+    value: '0h1m0s',
+  },
+  blocklist_threshold: {
+    type: inputTypes.number,
+    label: 'Blocklist Threshold',
+    value: 3,
+  },
+  task_fail_after_softfail_count: {
+    type: inputTypes.number,
+    label: 'Task Fail after Soft Fail Count',
+    value: 3,
+  },
+
+  // MQTT
   mqtt: {
     // Don't include 'enabled' when formatting to .yaml
     enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false },
-    mqtt: {
-      client: {
-        broker: { type: inputTypes.string, label: 'Broker', value: '' },
-        clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
-        topic_prefix: {
-          type: inputTypes.string,
-          label: 'Topic Prefix',
-          value: 'flamenco',
-        },
-        username: { type: inputTypes.string, label: 'Username', value: '' },
-        password: { type: inputTypes.string, label: 'Password', value: '' },
+    client: {
+      broker: { type: inputTypes.string, label: 'Broker', value: '' },
+      clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
+      topic_prefix: {
+        type: inputTypes.string,
+        label: 'Topic Prefix',
+        value: 'flamenco',
       },
+      username: { type: inputTypes.string, label: 'Username', value: '' },
+      password: { type: inputTypes.string, label: 'Password', value: '' },
     },
   },
+
+  // Variables
   variables: {
     blender: {
       values: [
@@ -181,7 +189,7 @@ export default {
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
     config: JSON.parse(JSON.stringify(initialFormValues)),
-    originalConfig: null,
+    originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
     newVariable: '',
     metaAPI: new MetaApi(getAPIClient()),
 
@@ -191,6 +199,7 @@ export default {
     osOptions,
     audienceOptions,
     categories,
+    inputsByCategory,
   }),
   mounted() {
     this.importFromYaml();
@@ -198,14 +207,13 @@ export default {
   watch: {
     config: {
       handler(newValue, oldValue) {
-        // console.log(JSON.stringify(this.config.variables, null, 2));
+        // console.log(JSON.stringify(this.config, null, 2));
       },
       deep: true, // required to see if nested changes occur within the object
     },
   },
   computed: {
     isDirty() {
-      // TODO: eventually replace with the config settings imported from the yaml file
       if (JSON.stringify(this.originalConfig) !== JSON.stringify(this.config)) return true;
       return false;
     },
@@ -215,8 +223,8 @@ export default {
       // add a new variable with a blank config
       if (!this.newVariable) return;
 
-      this.config.variables.variables = {
-        ...this.config.variables.variables,
+      this.config.variables = {
+        ...this.config.variables,
         [this.newVariable]: {
           values: [
             {
@@ -256,61 +264,58 @@ export default {
       return this.isDirty;
     },
     saveConfig() {
-      // console.log("--saveConfig()")
-      // // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
-      // console.log(JSON.stringify(this.config, null, 2));      // console.log(JSON.stringify(this.config, null, 2));
-      // this.metaAPI.updateConfigurationFile(this.config).then((data) => {
-      //   console.log("data", data)
-      // });
+      console.log('--saveConfig()');
+
+      // TODO: grab the current yaml version and set _meta.version
+
+      // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
+      const jsonConfig = JSON.stringify(this.config);
+      console.log(jsonConfig, null, 2); // console.log(JSON.stringify(this.config, null, 2));
+      // this.metaAPI.updateConfigurationFile(this.config);
+      this.metaAPI.updateConfigurationFile(jsonConfig);
     },
     resetToDefault() {
       this.config = JSON.parse(JSON.stringify(initialFormValues));
-      this.originalConfig = initialFormValues;
     },
     async importFromYaml() {
       const existingConfig = await this.getConfig();
-      this.originalConfig = existingConfig;
 
       // This merges the values from the flamenco-manager.yaml into the form values
-      categories.forEach((category) => {
-        const objKeys = Object.keys(this.config[category.id]);
-        // console.log(category.id, 'keys', objKeys);
-        objKeys.forEach((key) => {
-          // console.log(key, ':', existingConfig[key]);
+      const configKeys = Object.keys(existingConfig);
+      configKeys.forEach((key) => {
+        // Set the nested values
+        if (key === 'mqtt') {
+          Object.keys(this.config[key].client).forEach(
+            (nestedKey) =>
+              (this.config[key].client[nestedKey].value = existingConfig[key].client[nestedKey])
+          );
+        } else if (key === 'shaman') {
+          this.config[key].enabled.value = existingConfig[key].enabled;
 
-          // Set the nested values
-          if (key === 'mqtt') {
-            Object.keys(this.config[category.id][key].client).forEach(
-              (nestedKey) =>
-                (this.config[category.id][key].client[nestedKey].value =
-                  existingConfig[key].client[nestedKey])
-            );
-          } else if (key === 'shaman') {
-            this.config[category.id][key].enabled.value = existingConfig[key].enabled;
-
-            Object.keys(this.config[category.id][key].garbageCollect).forEach(
-              (nestedKey) =>
-                (this.config[category.id][key].garbageCollect[nestedKey].value =
-                  existingConfig[key].garbageCollect[nestedKey])
-            );
-          } else if (category.id === 'variables') {
-            // TODO: refine to not repeat
-            Object.keys(this.config[category.id]).forEach((variable) => {
-              this.config[category.id][variable].values.forEach((entry, index) => {
-                Object.keys(entry).forEach((entryKey) => {
-                  this.config[category.id][variable].values[index][entryKey].value =
-                    existingConfig.variables[variable].values[index][entryKey];
-                });
+          Object.keys(this.config[key].garbageCollect).forEach(
+            (nestedKey) =>
+              (this.config[key].garbageCollect[nestedKey].value =
+                existingConfig[key].garbageCollect[nestedKey])
+          );
+        } else if (key === 'variables') {
+          Object.keys(this.config[key]).forEach((variable) => {
+            this.config[key][variable].values.forEach((entry, index) => {
+              Object.keys(entry).forEach((entryKey) => {
+                this.config[key][variable].values[index][entryKey].value =
+                  existingConfig.variables[variable].values[index][entryKey];
               });
             });
-            // Set the flat values
-          } else {
-            this.config[category.id][key].value = existingConfig[key];
-          }
-        });
+          });
+        } else if (key === '_meta') {
+          this.config[key] = existingConfig[key];
+        } else {
+          // Set the flat values
+          this.config[key].value = existingConfig[key];
+        }
       });
 
-      console.log('FINAL', this.config);
+      // make a copy to use for isDirty check
+      this.originalConfig = JSON.parse(JSON.stringify(this.config));
     },
     async getConfig() {
       const config = await this.metaAPI.getConfigurationFile();
@@ -368,16 +373,16 @@ export default {
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
       <div class="form-section">
-        <template v-for="(setting, key) in config.core" :key="key">
-          <div v-if="setting.type === inputTypes.string" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <input type="text" :id="key" v-model="setting.value" />
+        <template v-for="setting in inputsByCategory.core" :key="'core' + setting">
+          <div v-if="config[setting].type === inputTypes.string" class="form-row">
+            <label :for="'core' + setting">{{ config[setting].label }}</label>
+            <input type="text" :id="'core' + setting" v-model="config[setting].value" />
           </div>
-          <div v-if="setting.type === inputTypes.boolean" class="form-row">
+          <div v-if="config[setting].type === inputTypes.boolean" class="form-row">
             <label class="form-switch-row">
-              <span>{{ setting.label }}</span>
+              <span>{{ config[setting].label }}</span>
               <span class="switch">
-                <input v-model="setting.value" type="checkbox" />
+                <input v-model="config[setting].value" type="checkbox" />
                 <span class="slider round"></span>
               </span>
             </label>
@@ -387,26 +392,29 @@ export default {
               }}
             </p>
           </div>
-          <div v-if="setting.type === inputTypes.time" class="form-row">
-            <label :for="key">
-              {{ setting.label }}
+          <div v-if="config[setting].type === inputTypes.time" class="form-row">
+            <label :for="'core' + setting">
+              {{ config[setting].label }}
             </label>
-            <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
+            <dropdown-select
+              :options="timeOptions"
+              v-model="config[setting].value"
+              :id="'core' + setting" />
           </div>
         </template>
       </div>
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
       <div class="form-section">
-        <template v-for="(setting, key) in config.storage" :key="key">
-          <div v-if="setting.type === inputTypes.string" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <input type="text" :id="key" v-model="setting.value" />
+        <template v-for="setting in inputsByCategory.storage" :key="'storage' + setting">
+          <div v-if="config[setting].type === inputTypes.string" class="form-row">
+            <label :for="'storage' + setting">{{ config[setting].label }}</label>
+            <input type="text" :id="'storage' + setting" v-model="config[setting].value" />
           </div>
           <!-- Shaman -->
           <template v-else>
             <h3>Shaman Storage</h3>
-            <template v-for="(shamanSetting, key) in setting" :key="key">
+            <template v-for="(shamanSetting, key) in config.shaman" :key="key">
               <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
                 <label class="form-switch-row">
                   <span>{{ shamanSetting.label }}</span>
@@ -433,22 +441,24 @@ export default {
               </div>
               <!-- Shaman Garbage Collect -->
               <template v-else>
-                <span :class="{ hidden: !config.storage.shaman.enabled.value }"
+                <span :class="{ hidden: !config.shaman.enabled.value }"
                   >Garbage Collection Settings</span
                 >
-                <template v-for="(garbageCollectSetting, key) in shamanSetting" :key="key">
+                <template
+                  v-for="(garbageCollectSetting, key) in shamanSetting"
+                  :key="'garbageCollect' + key">
                   <div
                     :class="{
-                      hidden: !config.storage.shaman.enabled.value,
-                      'form-row': config.storage.shaman.enabled.value,
+                      hidden: !config.shaman.enabled.value,
+                      'form-row': config.shaman.enabled.value,
                     }"
                     v-if="garbageCollectSetting.type === inputTypes.time">
-                    <label :for="key">{{ garbageCollectSetting.label }}</label>
+                    <label :for="'garbageCollect' + key">{{ garbageCollectSetting.label }}</label>
                     <dropdown-select
-                      :disabled="!config.storage.shaman.enabled.value"
+                      :disabled="!config.shaman.enabled.value"
                       :options="timeOptions"
                       v-model="garbageCollectSetting.value"
-                      :id="key" />
+                      :id="'garbageCollect' + key" />
                   </div>
                 </template>
               </template>
@@ -459,14 +469,24 @@ export default {
       <!-- Timeout & Failures -->
       <h2 id="timeout-failures">Timeout & Failures</h2>
       <div class="form-section">
-        <template v-for="(setting, key) in config.timeoutFailures" :key="key">
-          <div v-if="setting.type === inputTypes.time" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <dropdown-select :options="timeOptions" v-model="setting.value" :id="key" />
+        <template
+          v-for="setting in inputsByCategory.timeoutFailures"
+          :key="'timeoutFailures' + setting">
+          <div v-if="config[setting].type === inputTypes.time" class="form-row">
+            <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
+            <dropdown-select
+              :options="timeOptions"
+              v-model="config[setting].value"
+              :id="'timeoutFailures' + setting" />
           </div>
-          <div v-if="setting.type === inputTypes.number" class="form-row">
-            <label :for="key">{{ setting.label }}</label>
-            <input type="number" min="0" max="999" v-model="setting.value" :id="key" />
+          <div v-if="config[setting].type === inputTypes.number" class="form-row">
+            <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
+            <input
+              type="number"
+              min="0"
+              max="999"
+              v-model="config[setting].value"
+              :id="'timeoutFailures' + setting" />
           </div>
         </template>
       </div>
@@ -497,20 +517,20 @@ export default {
             </p>
           </div>
           <!-- TODO: hide inputs in a drawer if disabled -->
-          <template v-else>
-            <template v-for="(setting, key) in setting.client" :key="key">
+          <template v-else-if="key === 'client'">
+            <template v-for="(clientSetting, key) in setting" :key="key">
               <div
-                v-if="setting.type === inputTypes.string"
+                v-if="clientSetting.type === inputTypes.string"
                 :class="{
                   hidden: !config.mqtt.enabled.value,
                   'form-row': config.mqtt.enabled.value,
                 }">
-                <label :for="key">{{ setting.label }}</label>
+                <label :for="key">{{ clientSetting.label }}</label>
                 <input
                   :disabled="!config.mqtt.enabled.value"
                   type="text"
                   :id="key"
-                  v-model="setting.value" />
+                  v-model="clientSetting.value" />
               </div>
             </template>
           </template>
