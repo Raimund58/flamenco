@@ -201,7 +201,7 @@ export default {
     categories,
     inputsByCategory,
   }),
-  mounted() {
+  created() {
     this.importFromYaml();
   },
   watch: {
@@ -263,16 +263,66 @@ export default {
       // TODO: include checks for form validation
       return this.isDirty;
     },
+    exportToYaml() {
+      const configKeys = Object.keys(this.config);
+      const configToSave = {};
+
+      configKeys.forEach((key) => {
+        if (key === 'mqtt') {
+          // Object.keys(this.config[key].client).forEach(
+          //   (nestedKey) =>
+          //     (this.config[key].client[nestedKey].value = existingConfig[key].client[nestedKey])
+          // );
+        } else if (key === 'shaman') {
+          // this.config[key].enabled.value = existingConfig[key].enabled;
+          // Object.keys(this.config[key].garbageCollect).forEach(
+          //   (nestedKey) =>
+          //     (this.config[key].garbageCollect[nestedKey].value =
+          //       existingConfig[key].garbageCollect[nestedKey])
+          // );
+        } else if (key === 'variables') {
+          // Object.keys(this.config[key]).forEach((variable) => {
+          //   this.config[key][variable].values.forEach((entry, index) => {
+          //     Object.keys(entry).forEach((entryKey) => {
+          //       this.config[key][variable].values[index][entryKey].value =
+          //         existingConfig.variables[variable].values[index][entryKey];
+          //     });
+          //   });
+          // });
+        } else if (key === '_meta') {
+          // TODO: grab the current yaml version and set _meta.version
+          configToSave[key] = this.config[key];
+        } else {
+          // Set the flat values
+          configToSave[key] = this.config[key].value;
+        }
+      });
+
+      console.log('configToSave', configToSave);
+
+      return configToSave;
+    },
     saveConfig() {
       console.log('--saveConfig()');
 
-      // TODO: grab the current yaml version and set _meta.version
+      const configToSave = this.exportToYaml();
+      // this.config._meta.version = 3;
+
+      configToSave.name = 'apple';
+      configToSave.category = 'fruit';
 
       // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
-      const jsonConfig = JSON.stringify(this.config);
-      console.log(jsonConfig, null, 2); // console.log(JSON.stringify(this.config, null, 2));
+      // const jsonConfig = JSON.stringify(this.config);
+      // console.log(jsonConfig, null, 2); // console.log(JSON.stringify(this.config, null, 2));
       // this.metaAPI.updateConfigurationFile(this.config);
-      this.metaAPI.updateConfigurationFile(jsonConfig);
+      // this.metaAPI.updateConfigurationFile(jsonConfig);
+      this.metaAPI.updateConfigurationFile(configToSave);
+
+      // const foodObj = {
+      //   name: "apple",
+      //   category: "fruit"
+      // }
+      // this.metaAPI.updateConfigurationFile(foodObj);
     },
     resetToDefault() {
       this.config = JSON.parse(JSON.stringify(initialFormValues));
