@@ -25,7 +25,7 @@ package config
 import (
 	"path/filepath"
 
-	duration "projects.blender.org/studio/flamenco/pkg/duration/"
+	duration "projects.blender.org/studio/flamenco/pkg/duration"
 )
 
 const (
