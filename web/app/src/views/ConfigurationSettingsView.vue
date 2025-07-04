@@ -16,7 +16,7 @@ const timeOptions = {
   '744h0m0s': '1 Month', // GC maxAge
 };
 
-const osOptions = {
+const platformOptions = {
   darwin: 'Darwin (MacOS)',
   windows: 'Windows',
   linux: 'Linux',
@@ -34,8 +34,8 @@ const inputTypes = {
   time: 'time', // dropdown
   boolean: 'boolean', // switch checkbox
   number: 'number', // input type=number
-  OS: 'operating-system', // dropdown
-  audience: 'audience', // dropdown
+  platform: 'Platform', // dropdown
+  audience: 'Audience', // dropdown
 };
 
 const inputsByCategory = {
@@ -161,7 +161,7 @@ const initialFormValues = {
     blender: {
       values: [
         {
-          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
           audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
           value: { type: inputTypes.string, label: 'Value', value: '' },
         },
@@ -171,7 +171,7 @@ const initialFormValues = {
       values: [
         {
           audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
-          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
           value: { type: inputTypes.string, label: 'Value', value: '' },
         },
       ],
@@ -196,7 +196,7 @@ export default {
     // Static data
     inputTypes,
     timeOptions,
-    osOptions,
+    platformOptions,
     audienceOptions,
     categories,
     inputsByCategory,
@@ -228,8 +228,8 @@ export default {
         [this.newVariable]: {
           values: [
             {
-              platform: { type: inputTypes.OS, label: 'Platform', value: '' },
-              audience: { type: inputTypes.OS, label: 'Audience', value: '' },
+              platform: { type: inputTypes.platform, label: 'Platform', value: '' },
+              audience: { type: inputTypes.platform, label: 'Audience', value: '' },
               value: { type: inputTypes.string, label: 'Value', value: '' },
             },
           ],
@@ -245,8 +245,8 @@ export default {
     handleAddVariableConfig(variableName) {
       // add a blank config for the specified variable
       this.config.variables[variableName].values.push({
-        platform: { type: inputTypes.OS, label: 'Platform', value: '' },
-        audience: { type: inputTypes.OS, label: 'Audience', value: '' },
+        platform: { type: inputTypes.platform, label: 'Platform', value: '' },
+        audience: { type: inputTypes.platform, label: 'Audience', value: '' },
         value: { type: inputTypes.string, label: 'Value', value: '' },
       });
     },
@@ -269,29 +269,45 @@ export default {
 
       configKeys.forEach((key) => {
         if (key === 'mqtt') {
-          // Object.keys(this.config[key].client).forEach(
-          //   (nestedKey) =>
-          //     (this.config[key].client[nestedKey].value = existingConfig[key].client[nestedKey])
-          // );
+          const { broker, clientID, topic_prefix, username, password } = this.config.mqtt.client;
+
+          configToSave.mqtt = {
+            client: {
+              broker: broker.value,
+              clientID: clientID.value,
+              topic_prefix: topic_prefix.value,
+              username: username.value,
+              password: password.value,
+            },
+          };
         } else if (key === 'shaman') {
-          // this.config[key].enabled.value = existingConfig[key].enabled;
-          // Object.keys(this.config[key].garbageCollect).forEach(
-          //   (nestedKey) =>
-          //     (this.config[key].garbageCollect[nestedKey].value =
-          //       existingConfig[key].garbageCollect[nestedKey])
-          // );
+          const { period, maxAge } = this.config.shaman.garbageCollect;
+          const { enabled } = this.config.shaman;
+
+          configToSave.shaman = {
+            enabled: enabled.value,
+            garbageCollect: {
+              period: period.value,
+              maxAge: maxAge.value,
+            },
+          };
         } else if (key === 'variables') {
-          // Object.keys(this.config[key]).forEach((variable) => {
-          //   this.config[key][variable].values.forEach((entry, index) => {
-          //     Object.keys(entry).forEach((entryKey) => {
-          //       this.config[key][variable].values[index][entryKey].value =
-          //         existingConfig.variables[variable].values[index][entryKey];
-          //     });
-          //   });
-          // });
+          configToSave.variables = {};
+
+          // This needs to be dynamic, as variable names and the amount of entries for each are not fixed
+          Object.keys(this.config.variables).forEach((variable) => {
+            configToSave.variables[variable] = { values: [] };
+            this.config[key][variable].values.forEach((entry, index) => {
+              configToSave.variables[variable].values.push({});
+              Object.keys(entry).forEach((entryKey) => {
+                configToSave.variables[variable].values[index][entryKey] =
+                  this.config.variables[variable].values[index][entryKey].value;
+              });
+            });
+          });
         } else if (key === '_meta') {
           // TODO: grab the current yaml version and set _meta.version
-          configToSave[key] = this.config[key];
+          configToSave._meta = this.config._meta;
         } else {
           // Set the flat values
           configToSave[key] = this.config[key].value;
@@ -308,21 +324,8 @@ export default {
       const configToSave = this.exportToYaml();
       // this.config._meta.version = 3;
 
-      configToSave.name = 'apple';
-      configToSave.category = 'fruit';
-
       // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
-      // const jsonConfig = JSON.stringify(this.config);
-      // console.log(jsonConfig, null, 2); // console.log(JSON.stringify(this.config, null, 2));
-      // this.metaAPI.updateConfigurationFile(this.config);
-      // this.metaAPI.updateConfigurationFile(jsonConfig);
       this.metaAPI.updateConfigurationFile(configToSave);
-
-      // const foodObj = {
-      //   name: "apple",
-      //   category: "fruit"
-      // }
-      // this.metaAPI.updateConfigurationFile(foodObj);
     },
     resetToDefault() {
       this.config = JSON.parse(JSON.stringify(initialFormValues));
@@ -335,29 +338,34 @@ export default {
       configKeys.forEach((key) => {
         // Set the nested values
         if (key === 'mqtt') {
-          Object.keys(this.config[key].client).forEach(
+          Object.keys(this.config.mqtt.client).forEach(
             (nestedKey) =>
-              (this.config[key].client[nestedKey].value = existingConfig[key].client[nestedKey])
+              (this.config.mqtt.client[nestedKey].value = existingConfig.mqtt.client[nestedKey])
           );
         } else if (key === 'shaman') {
-          this.config[key].enabled.value = existingConfig[key].enabled;
+          this.config.shaman.enabled.value = existingConfig.shaman.enabled;
 
-          Object.keys(this.config[key].garbageCollect).forEach(
+          Object.keys(this.config.shaman.garbageCollect).forEach(
             (nestedKey) =>
-              (this.config[key].garbageCollect[nestedKey].value =
-                existingConfig[key].garbageCollect[nestedKey])
+              (this.config.shaman.garbageCollect[nestedKey].value =
+                existingConfig.shaman.garbageCollect[nestedKey])
           );
         } else if (key === 'variables') {
-          Object.keys(this.config[key]).forEach((variable) => {
-            this.config[key][variable].values.forEach((entry, index) => {
+          Object.keys(existingConfig.variables).forEach((variable) => {
+            this.config.variables[variable] = { values: [] };
+            existingConfig.variables[variable].values.forEach((entry, index) => {
+              this.config.variables[variable].values.push({});
               Object.keys(entry).forEach((entryKey) => {
-                this.config[key][variable].values[index][entryKey].value =
-                  existingConfig.variables[variable].values[index][entryKey];
+                this.config.variables[variable].values[index][entryKey] = {
+                  value: existingConfig.variables[variable].values[index][entryKey],
+                  label: inputTypes[entryKey] ?? 'Value',
+                  type: inputTypes[entryKey] ?? inputTypes.string,
+                };
               });
             });
           });
         } else if (key === '_meta') {
-          this.config[key] = existingConfig[key];
+          this.config._meta = existingConfig._meta;
         } else {
           // Set the flat values
           this.config[key].value = existingConfig[key];
@@ -612,7 +620,7 @@ export default {
           <div class="form-row-secondary">
             <label :for="variableName + index + 'platform'">{{ entry.platform.label }}</label>
             <dropdown-select
-              :options="osOptions"
+              :options="platformOptions"
               v-model="entry.platform.value"
               :id="variableName + index + 'platform'" />
           </div>
