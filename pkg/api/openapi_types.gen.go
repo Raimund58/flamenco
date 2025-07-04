@@ -294,6 +294,9 @@ type Command struct {
 	Parameters map[string]interface{} `json:"parameters"`
 }
 
+// Configuration settings from the web editor.
+type ConfigSettings map[string]interface{}
+
 // Generic error response.
 type Error struct {
 	// HTTP status code of this response. Is included in the payload so that a single object represents all error information.
@@ -930,6 +933,9 @@ type CheckBlenderExePathJSONBody PathCheckInput
 // CheckSharedStoragePathJSONBody defines parameters for CheckSharedStoragePath.
 type CheckSharedStoragePathJSONBody PathCheckInput
 
+// UpdateConfigurationFileJSONBody defines parameters for UpdateConfigurationFile.
+type UpdateConfigurationFileJSONBody ConfigSettings
+
 // SaveSetupAssistantConfigJSONBody defines parameters for SaveSetupAssistantConfig.
 type SaveSetupAssistantConfigJSONBody SetupAssistantConfig
 
@@ -1001,6 +1007,9 @@ type CheckBlenderExePathJSONRequestBody CheckBlenderExePathJSONBody
 
 // CheckSharedStoragePathJSONRequestBody defines body for CheckSharedStoragePath for application/json ContentType.
 type CheckSharedStoragePathJSONRequestBody CheckSharedStoragePathJSONBody
+
+// UpdateConfigurationFileJSONRequestBody defines body for UpdateConfigurationFile for application/json ContentType.
+type UpdateConfigurationFileJSONRequestBody UpdateConfigurationFileJSONBody
 
 // SaveSetupAssistantConfigJSONRequestBody defines body for SaveSetupAssistantConfig for application/json ContentType.
 type SaveSetupAssistantConfigJSONRequestBody SaveSetupAssistantConfigJSONBody
