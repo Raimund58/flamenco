@@ -55,9 +55,7 @@ func (f *Flamenco) GetConfiguration(e echo.Context) error {
 
 func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 	logger := requestLogger(e)
-	logger.Info().Msg("testing updateConfigurationFile()")
 
-	// var configFromWeb api.UpdateConfigurationFileJSONBody
 	c := f.config.Get()
 
 	if err := e.Bind(&c); err != nil {
@@ -73,7 +71,6 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 
 func (f *Flamenco) GetConfigurationFile(e echo.Context) error {
 	config := f.config.Get()
-
 	return e.JSON(http.StatusOK, config)
 }
 
