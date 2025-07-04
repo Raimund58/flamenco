@@ -202,7 +202,7 @@ export default {
     inputsByCategory,
   }),
   created() {
-    this.importFromYaml();
+    this.importConfig();
   },
   watch: {
     config: {
@@ -263,7 +263,10 @@ export default {
       // TODO: include checks for form validation
       return this.isDirty;
     },
-    exportToYaml() {
+    /**
+     * Returns the form values as an object ready to be exported to the backend config
+     */
+    exportConfig() {
       const configKeys = Object.keys(this.config);
       const configToSave = {};
 
@@ -306,7 +309,7 @@ export default {
             });
           });
         } else if (key === '_meta') {
-          // TODO: grab the current yaml version and set _meta.version
+          // TODO: grab the current yaml version (instead of copying it) and set _meta.version
           configToSave._meta = this.config._meta;
         } else {
           // Set the flat values
@@ -314,26 +317,30 @@ export default {
         }
       });
 
-      console.log('configToSave', configToSave);
-
       return configToSave;
     },
+    /**
+     * Exports the form config and overwrites the existing flamenco-manager.yaml
+     */
     saveConfig() {
-      console.log('--saveConfig()');
-
-      const configToSave = this.exportToYaml();
+      const configToSave = this.exportConfig();
       // this.config._meta.version = 3;
 
       // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
       this.metaAPI.updateConfigurationFile(configToSave);
     },
+    /**
+     * Resets the form to default settings
+     */
     resetToDefault() {
       this.config = JSON.parse(JSON.stringify(initialFormValues));
     },
-    async importFromYaml() {
-      const existingConfig = await this.getConfig();
+    /**
+     * Imports the config from the backend and populates the form values
+     */
+    async importConfig() {
+      const existingConfig = await this.getYamlConfig();
 
-      // This merges the values from the flamenco-manager.yaml into the form values
       const configKeys = Object.keys(existingConfig);
       configKeys.forEach((key) => {
         // Set the nested values
@@ -374,8 +381,12 @@ export default {
 
       // make a copy to use for isDirty check
       this.originalConfig = JSON.parse(JSON.stringify(this.config));
+      return existingConfig;
     },
-    async getConfig() {
+    /**
+     * Retrieve the config from flamenco-manager.yaml
+     */
+    async getYamlConfig() {
       const config = await this.metaAPI.getConfigurationFile();
       return config;
     },
@@ -615,7 +626,11 @@ export default {
         <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
           <div class="form-row">
             <label :for="variableName + index + 'value'">{{ entry.value.label }}</label>
-            <input type="text" :id="variableName + index + 'value'" v-model="entry.value.value" />
+            <input
+              required
+              type="text"
+              :id="variableName + index + 'value'"
+              v-model="entry.value.value" />
           </div>
           <div class="form-row-secondary">
             <label :for="variableName + index + 'platform'">{{ entry.platform.label }}</label>
