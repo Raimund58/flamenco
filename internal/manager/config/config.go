@@ -106,20 +106,6 @@ type Base struct {
 	MQTT MQTTConfig `json:"mqtt" yaml:"mqtt"`
 }
 
-// GarbageCollect contains the config options for the GC.
-type ShamanGarbageCollect struct {
-	// How frequently garbage collection is performed on the file store:
-	Period Duration `json:"period" yaml:"period"`
-	// How old files must be before they are GC'd:
-	MaxAge Duration `json:"maxAge" yaml:"maxAge"`
-	// Paths to check for symlinks before GC'ing files.
-	ExtraCheckoutDirs []string `json:"extraCheckoutPaths" yaml:"extraCheckoutPaths"`
-
-	// Used by the -gc CLI arg to silently disable the garbage collector
-	// while we're performing a manual sweep.
-	SilentlyDisable bool `json:"-" yaml:"-"`
-}
-
 // MQTTConfig contains the configuration options for MQTT broker (idea for the future) and client.
 type MQTTConfig struct {
 	Client eventbus.MQTTClientConfig `json:"client" yaml:"client"`
