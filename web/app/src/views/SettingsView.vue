@@ -313,8 +313,13 @@ export default {
             this.config[key][variable].values.forEach((entry, index) => {
               configToSave.variables[variable].values.push({});
               Object.keys(entry).forEach((entryKey) => {
-                configToSave.variables[variable].values[index][entryKey] =
-                  this.config.variables[variable].values[index][entryKey].value;
+                const formValue = this.config.variables[variable].values[index][entryKey].value;
+
+                // all for audience attribute is default, so no need to save the value
+                if (entryKey === 'audience' && formValue === 'all') {
+                  return;
+                }
+                configToSave.variables[variable].values[index][entryKey] = formValue;
               });
             });
           });
