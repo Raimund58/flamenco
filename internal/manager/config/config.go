@@ -75,7 +75,7 @@ type Base struct {
 
 	ManagerName string `json:"manager_name" yaml:"manager_name"`
 
-	DatabaseDSN      string        `json:"database" yaml:"database"`
+	DatabaseDSN      string   `json:"database" yaml:"database"`
 	DBIntegrityCheck Duration `json:"database_check_period" yaml:"database_check_period"`
 
 	Listen string `json:"listen" yaml:"listen"`
