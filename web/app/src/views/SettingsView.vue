@@ -445,7 +445,7 @@ export default {
           <button form="config-form" class="save-button" @click="resetToDefault()">
             Reset To Default
           </button>
-          <button form="config-form" class="save-button" @click="importFromYaml()">
+          <button form="config-form" class="save-button" @click="importConfig()">
             Import From YAML
           </button>
         </div>
