@@ -60,7 +60,7 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 
 	if err := e.Bind(&c); err != nil {
 		logger.Warn().Err(err).Msg("bad request received")
-		return sendAPIError(e, http.StatusBadRequest, "invalid format")
+		return sendAPIError(e, http.StatusBadRequest, err.Error())
 	}
 
 	fmt.Println(c)
