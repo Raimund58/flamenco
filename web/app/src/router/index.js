@@ -32,9 +32,9 @@ const router = createRouter({
       component: () => import('../views/LastRenderedView.vue'),
     },
     {
-      path: '/configuration-settings',
-      name: 'configuration-settings',
-      component: () => import('../views/ConfigurationSettingsView.vue'),
+      path: '/settings',
+      name: 'settings',
+      component: () => import('../views/SettingsView.vue'),
     },
   ],
 });
