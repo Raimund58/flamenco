@@ -379,7 +379,9 @@ export default {
               this.config.variables[variable].values.push({});
               Object.keys(entry).forEach((entryKey) => {
                 this.config.variables[variable].values[index][entryKey] = {
-                  value: existingConfig.variables[variable].values[index][entryKey],
+                  value:
+                    existingConfig.variables[variable].values[index][entryKey] ??
+                    (entryKey === 'audience' ? 'all' : ''), // audience.all is default, so convert non-entry to 'all'
                   label: inputTypes[entryKey] ?? 'Value',
                   type: inputTypes[entryKey] ?? inputTypes.string,
                 };
