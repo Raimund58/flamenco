@@ -142,24 +142,25 @@ paths:
               schema:
                 type: string
     put:
-      summary: Overwrite the configuration file
+      summary: Overwrites the configuration file. It does not actively reload the new configuration.
       tags: [meta]
       operationId: updateConfigurationFile
       requestBody:
-        description: the input values from the web configuration settings editor as JSON
+        description: The configuration values as a JSON
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ConfigSettings" }
+            schema:
+            type: object
+            description: Currently there is no validation for request body. The caller must ensure the configuration is valid.
       responses:
         "204":
-          description: The configuration and flamenco-manager.yaml file has been updated from the web editor
+          description: The configuration was successfully stored to flamenco-manager.yaml
         default:
           description: Unable to save the configuration file
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-
   /api/v3/configuration/variables/{audience}/{platform}:
     summary: Endpoint for getting the variables from Flamenco Manager's configuration.
     get:
@@ -1455,10 +1456,6 @@ components:
         "blenderExecutable":
           $ref: "#/components/schemas/BlenderPathCheckResult"
       required: [storageLocation, blenderExecutable]
-
-    ConfigSettings:
-        type: object
-        description: Configuration settings from the web editor.
 
     ManagerVariables:
       description: Mapping from variable name to its properties.
