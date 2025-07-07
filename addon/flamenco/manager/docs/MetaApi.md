@@ -14,7 +14,7 @@ Method | HTTP request | Description
 [**get_variables**](MetaApi.md#get_variables) | **GET** /api/v3/configuration/variables/{audience}/{platform} | Get the variables of this Manager. Used by the Blender add-on to recognise two-way variables, and for the web interface to do variable replacement based on the browser&#39;s platform. 
 [**get_version**](MetaApi.md#get_version) | **GET** /api/v3/version | Get the Flamenco version of this Manager
 [**save_setup_assistant_config**](MetaApi.md#save_setup_assistant_config) | **POST** /api/v3/configuration/setup-assistant | Update the Manager&#39;s configuration, and restart it in fully functional mode.
-[**update_configuration_file**](MetaApi.md#update_configuration_file) | **PUT** /api/v3/configuration/file | Overwrite the configuration file
+[**update_configuration_file**](MetaApi.md#update_configuration_file) | **PUT** /api/v3/configuration/file | Overwrites the configuration file. It does not actively reload the new configuration.
 
 
 # **check_blender_exe_path**
@@ -680,7 +680,7 @@ No authorization required
 # **update_configuration_file**
 > update_configuration_file(body)
 
-Overwrite the configuration file
+Overwrites the configuration file. It does not actively reload the new configuration.
 
 ### Example
 
@@ -702,11 +702,11 @@ configuration = flamenco.manager.Configuration(
 with flamenco.manager.ApiClient() as api_client:
     # Create an instance of the API class
     api_instance = meta_api.MetaApi(api_client)
-    body = {} # {str: (bool, date, datetime, dict, float, int, list, str, none_type)} | the input values from the web configuration settings editor as JSON
+    body = {} # {str: (bool, date, datetime, dict, float, int, list, str, none_type)} | The configuration values as a JSON
 
     # example passing only required values which don't have defaults set
     try:
-        # Overwrite the configuration file
+        # Overwrites the configuration file. It does not actively reload the new configuration.
         api_instance.update_configuration_file(body)
     except flamenco.manager.ApiException as e:
         print("Exception when calling MetaApi->update_configuration_file: %s\n" % e)
@@ -717,7 +717,7 @@ with flamenco.manager.ApiClient() as api_client:
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **body** | **{str: (bool, date, datetime, dict, float, int, list, str, none_type)}**| the input values from the web configuration settings editor as JSON |
+ **body** | **{str: (bool, date, datetime, dict, float, int, list, str, none_type)}**| The configuration values as a JSON |
 
 ### Return type
 
@@ -737,7 +737,7 @@ No authorization required
 
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
-**204** | The configuration and flamenco-manager.yaml file has been updated from the web editor |  -  |
+**204** | The configuration was successfully stored to flamenco-manager.yaml |  -  |
 **0** | Unable to save the configuration file |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

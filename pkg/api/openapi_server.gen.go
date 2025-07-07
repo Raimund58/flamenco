@@ -28,7 +28,7 @@ type ServerInterface interface {
 	// Retrieve the configuration of Flamenco Manager.
 	// (GET /api/v3/configuration/file)
 	GetConfigurationFile(ctx echo.Context) error
-	// Overwrite the configuration file
+	// Overwrites the configuration file. It does not actively reload the new configuration.
 	// (PUT /api/v3/configuration/file)
 	UpdateConfigurationFile(ctx echo.Context) error
 	// Update the Manager's configuration, and restart it in fully functional mode.

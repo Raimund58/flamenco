@@ -1308,7 +1308,7 @@ class MetaApi(object):
         body,
         **kwargs
     ):
-        """Overwrite the configuration file  # noqa: E501
+        """Overwrites the configuration file. It does not actively reload the new configuration.  # noqa: E501
 
         This method makes a synchronous HTTP request by default. To make an
         asynchronous HTTP request, please pass async_req=True
@@ -1317,7 +1317,7 @@ class MetaApi(object):
         >>> result = thread.get()
 
         Args:
-            body ({str: (bool, date, datetime, dict, float, int, list, str, none_type)}): the input values from the web configuration settings editor as JSON
+            body ({str: (bool, date, datetime, dict, float, int, list, str, none_type)}): The configuration values as a JSON
 
         Keyword Args:
             _return_http_data_only (bool): response data without head status

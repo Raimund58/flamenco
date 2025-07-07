@@ -479,8 +479,8 @@ export default class MetaApi {
 
 
     /**
-     * Overwrite the configuration file
-     * @param {Object.<String, Object>} body the input values from the web configuration settings editor as JSON
+     * Overwrites the configuration file. It does not actively reload the new configuration.
+     * @param {Object.<String, Object>} body The configuration values as a JSON
      * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
      */
     updateConfigurationFileWithHttpInfo(body) {
@@ -511,8 +511,8 @@ export default class MetaApi {
     }
 
     /**
-     * Overwrite the configuration file
-     * @param {Object.<String, Object>} body the input values from the web configuration settings editor as JSON
+     * Overwrites the configuration file. It does not actively reload the new configuration.
+     * @param {Object.<String, Object>} body The configuration values as a JSON
      * @return {Promise} a {@link https://www.promisejs.org/|Promise}
      */
     updateConfigurationFile(body) {
