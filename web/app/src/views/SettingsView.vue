@@ -81,7 +81,7 @@ const initialFormValues = {
   database_check_period: {
     type: inputTypes.time,
     label: 'Database Check Period',
-    value: '0h10m0s',
+    value: '10m0s',
   },
   listen: {
     type: inputTypes.string,
@@ -98,7 +98,7 @@ const initialFormValues = {
   local_manager_storage_path: {
     type: inputTypes.string,
     label: 'Local Manager Storage Path',
-    value: '.',
+    value: './flamenco-manager-storage',
   },
   shared_storage_path: {
     type: inputTypes.string,
@@ -121,12 +121,12 @@ const initialFormValues = {
   task_timeout: {
     type: inputTypes.time,
     label: 'Task Timeout',
-    value: '0h10m0s',
+    value: '10m0s',
   },
   worker_timeout: {
     type: inputTypes.time,
     label: 'Worker Timeout',
-    value: '0h1m0s',
+    value: '1m0s',
   },
   blocklist_threshold: {
     type: inputTypes.number,
@@ -161,9 +161,19 @@ const initialFormValues = {
     blender: {
       values: [
         {
-          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'linux' },
           audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
-          value: { type: inputTypes.string, label: 'Value', value: '' },
+          value: { type: inputTypes.string, label: 'Value', value: 'blender' },
+        },
+        {
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'windows' },
+          audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
+          value: { type: inputTypes.string, label: 'Value', value: 'blender.exe' },
+        },
+        {
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'darwin' },
+          audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
+          value: { type: inputTypes.string, label: 'Value', value: 'blender' },
         },
       ],
     },
@@ -172,7 +182,7 @@ const initialFormValues = {
         {
           audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
           platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
-          value: { type: inputTypes.string, label: 'Value', value: '' },
+          value: { type: inputTypes.string, label: 'Value', value: '-b -y' },
         },
       ],
     },
