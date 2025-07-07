@@ -415,7 +415,6 @@ export default {
             <input
               type="number"
               min="0"
-              max="999"
               v-model="config[setting].value"
               :id="'timeoutFailures' + setting" />
           </div>
