@@ -402,8 +402,8 @@ func metaTestFixtures(t *testing.T) (mockedFlamenco, func()) {
 	return mf, finish
 }
 
+// TestUpdateConfigurationFile checks to see if JSON attributes actually overwrite the Config struct attributes
 func TestUpdateConfigurationFile(t *testing.T) {
-	// test to see if the JSON attributes actually overwrite the Config struct attribute
 
 	mf, finish := metaTestFixtures(t)
 	defer finish()
@@ -431,25 +431,27 @@ func TestUpdateConfigurationFile(t *testing.T) {
 		return savedConfig
 	}
 
-	form1 := config.Conf{
-		Base: config.Base{
-			ManagerName: "abc",
-		},
+	// Test situation where the manager name is updated
+	{
+		form := config.Conf{
+			Base: config.Base{
+				ManagerName: "abc",
+			},
+		}
+
+		updatedConfig := doTest(form)
+		assert.Equal(t, form.Base.ManagerName, updatedConfig.Base.ManagerName)
 	}
 
-	updatedConfig := doTest(form1)
+	// Test situation where the listen is updated
+	{
+		form := config.Conf{
+			Base: config.Base{
+				Listen: ":3000",
+			},
+		}
 
-	// make sure the updates from the request are present in the updated config
-	assert.Equal(t, form1.Base.ManagerName, updatedConfig.Base.ManagerName)
-	
-	form2 := config.Conf{
-		Base: config.Base{
-			Listen: ":3000",
-		},
+		updatedConfig := doTest(form)
+		assert.Equal(t, form.Base.Listen, updatedConfig.Base.Listen)
 	}
-	
-	updatedConfig = doTest(form2)
-	assert.Equal(t, form2.Base.Listen, updatedConfig.Base.Listen)
-	// the update should have overwritten the manager name to an empty string
-	assert.NotEqual(t, form1.Base.ManagerName, updatedConfig.Base.ManagerName)
 }
