@@ -152,7 +152,7 @@ paths:
           application/json:
             schema:
               type: object
-              description: Currently there is no validation for request body. The caller must ensure the configuration is valid.
+              description: Currently there is no validation for the request body. The caller must ensure the configuration is valid.
       responses:
         "204":
           description: The configuration was successfully stored to flamenco-manager.yaml
