@@ -63,7 +63,7 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 		return sendAPIError(e, http.StatusBadRequest, err.Error())
 	}
 
-	fmt.Println(c)
+	// fmt.Println(c)
 
 	c.Overwrite()
 	return e.NoContent(http.StatusNoContent)

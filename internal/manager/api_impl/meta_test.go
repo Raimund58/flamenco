@@ -401,3 +401,44 @@ func metaTestFixtures(t *testing.T) (mockedFlamenco, func()) {
 
 	return mf, finish
 }
+
+func TestUpdateConfigurationFile(t *testing.T) {
+	// test to see if the JSON attributes actually overwrite the Config struct attribute
+
+	mf, finish := metaTestFixtures(t)
+	defer finish()
+
+	doTest := func(body interface{}) config.Conf {
+		// Always start the test with a clean configuration.
+		config := config.DefaultConfig()
+
+		// Mock the loading of the config.
+		mf.config.EXPECT().Get().Return(&config)
+
+		// Do I need to mock the overwrite of the config?
+		config.Overwrite()
+
+		// Call the API.
+		echoCtx := mf.prepareMockedJSONRequest(body)
+		err := mf.flamenco.UpdateConfigurationFile(echoCtx)
+
+		require.NoError(t, err)
+
+		assertResponseNoContent(t, echoCtx)
+		return config
+	}
+
+	form1 := config.Conf{
+		Base: config.Base{
+			ManagerName: "abc",
+		},
+	}
+
+	updatedConfig := doTest(form1)
+
+	// make sure the updates from the request are present in the updated config
+	assert.Equal(t, form1.Base.ManagerName, updatedConfig.Base.ManagerName)
+
+	// check to see if the .yaml file has the updates
+	// c, err := loadConf("flamenco-manager.yaml")
+}
