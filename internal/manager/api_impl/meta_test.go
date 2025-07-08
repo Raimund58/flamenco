@@ -408,15 +408,17 @@ func TestUpdateConfigurationFile(t *testing.T) {
 	mf, finish := metaTestFixtures(t)
 	defer finish()
 
-	doTest := func(body interface{}) config.Conf {
+	doTest := func(body config.Conf) config.Conf {
 		// Always start the test with a clean configuration.
-		config := config.DefaultConfig()
+		originalConfig := config.DefaultConfig()
 
-		// Mock the loading of the config.
-		mf.config.EXPECT().Get().Return(&config)
-
-		// Do I need to mock the overwrite of the config?
-		config.Overwrite()
+		var savedConfig config.Conf
+		// Mock the loading and saving of the config.
+		mf.config.EXPECT().Get().Return(&originalConfig)
+		mf.config.EXPECT().Save().Do(func() error {
+			savedConfig = originalConfig
+			return nil
+		})
 
 		// Call the API.
 		echoCtx := mf.prepareMockedJSONRequest(body)
@@ -425,7 +427,8 @@ func TestUpdateConfigurationFile(t *testing.T) {
 		require.NoError(t, err)
 
 		assertResponseNoContent(t, echoCtx)
-		return config
+
+		return savedConfig
 	}
 
 	form1 := config.Conf{
@@ -438,7 +441,15 @@ func TestUpdateConfigurationFile(t *testing.T) {
 
 	// make sure the updates from the request are present in the updated config
 	assert.Equal(t, form1.Base.ManagerName, updatedConfig.Base.ManagerName)
-
-	// check to see if the .yaml file has the updates
-	// c, err := loadConf("flamenco-manager.yaml")
+	
+	form2 := config.Conf{
+		Base: config.Base{
+			Listen: ":3000",
+		},
+	}
+	
+	updatedConfig = doTest(form2)
+	assert.Equal(t, form2.Base.Listen, updatedConfig.Base.Listen)
+	// the update should have overwritten the manager name to an empty string
+	assert.NotEqual(t, form1.Base.ManagerName, updatedConfig.Base.ManagerName)
 }
