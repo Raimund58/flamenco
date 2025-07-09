@@ -61,58 +61,58 @@ const categories = [
 // For each of the sections: core, storage, timeout-failures, mqtt, and variables:
 // - type is the expected input type that determines which input component to render
 // - label is what's displayed on the user interface
-// - value is the setting value (from flamenco-manager.yaml or user input)
+// - value is the setting's input value
 const initialFormValues = {
   _meta: {
-    version: null,
+    version: 3,
   },
   // Core
   manager_name: {
     type: inputTypes.string,
     label: 'Name',
-    value: 'Flamenco',
+    value: undefined,
   },
   database: {
     type: inputTypes.string,
     label: 'Database',
-    value: 'flamenco-manager.sqlite',
+    value: undefined,
   },
   database_check_period: {
     type: inputTypes.timeDuration,
     label: 'Database Check Period',
-    value: '0h10m0s',
+    value: undefined,
   },
   listen: {
     type: inputTypes.string,
     label: 'Listening IP and Port Number',
-    value: ':8080',
+    value: undefined,
   },
   autodiscoverable: {
     type: inputTypes.boolean,
     label: 'Auto Discoverable',
-    value: true,
+    value: undefined,
   },
 
   // Storage
   local_manager_storage_path: {
     type: inputTypes.string,
     label: 'Local Manager Storage Path',
-    value: '.',
+    value: undefined,
   },
   shared_storage_path: {
     type: inputTypes.string,
     label: 'Shared Storage Path',
-    value: '',
+    value: undefined,
   },
   shaman: {
     enabled: {
       type: inputTypes.boolean,
       label: 'Enable Shaman Storage',
-      value: true,
+      value: undefined,
     },
     garbageCollect: {
-      period: { type: inputTypes.timeDuration, label: 'Period', value: '24h0m0s' },
-      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: '744h0m0s' },
+      period: { type: inputTypes.timeDuration, label: 'Period', value: undefined },
+      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: undefined },
     },
   },
 
@@ -120,60 +120,42 @@ const initialFormValues = {
   task_timeout: {
     type: inputTypes.timeDuration,
     label: 'Task Timeout',
-    value: '0h10m0s',
+    value: undefined,
   },
   worker_timeout: {
     type: inputTypes.timeDuration,
     label: 'Worker Timeout',
-    value: '0h1m0s',
+    value: undefined,
   },
   blocklist_threshold: {
     type: inputTypes.number,
     label: 'Blocklist Threshold',
-    value: 3,
+    value: undefined,
   },
   task_fail_after_softfail_count: {
     type: inputTypes.number,
     label: 'Task Fail after Soft Fail Count',
-    value: 3,
+    value: undefined,
   },
 
   // MQTT
   mqtt: {
-    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: false },
+    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: undefined },
     client: {
-      broker: { type: inputTypes.string, label: 'Broker', value: '' },
-      clientID: { type: inputTypes.string, label: 'Client ID', value: 'flamenco' },
+      broker: { type: inputTypes.string, label: 'Broker', value: undefined },
+      clientID: { type: inputTypes.string, label: 'Client ID', value: undefined },
       topic_prefix: {
         type: inputTypes.string,
         label: 'Topic Prefix',
-        value: 'flamenco',
+        value: undefined,
       },
-      username: { type: inputTypes.string, label: 'Username', value: '' },
-      password: { type: inputTypes.string, label: 'Password', value: '' },
+      username: { type: inputTypes.string, label: 'Username', value: undefined },
+      password: { type: inputTypes.string, label: 'Password', value: undefined },
     },
   },
 
   // Variables
   variables: {
-    blender: {
-      values: [
-        {
-          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
-          audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
-          value: { type: inputTypes.string, label: 'Value', value: '' },
-        },
-      ],
-    },
-    blenderArgs: {
-      values: [
-        {
-          audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
-          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
-          value: { type: inputTypes.string, label: 'Value', value: '' },
-        },
-      ],
-    },
   },
 };
 
@@ -201,7 +183,7 @@ export default {
   watch: {
     config: {
       handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config.variables, null, 2));
+        console.log(JSON.stringify(this.config, null, 2));
       },
       deep: true, // required to see if nested changes occur within the object
     },
