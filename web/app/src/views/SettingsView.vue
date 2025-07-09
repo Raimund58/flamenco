@@ -183,7 +183,7 @@ export default {
     // TODO: remove before pushing into production
     config: {
       handler(newValue, oldValue) {
-        console.log(JSON.stringify(this.config, null, 2));
+        // console.log(JSON.stringify(this.config, null, 2));
       },
       deep: true, // required to see if nested changes occur within the object
     },
@@ -194,12 +194,22 @@ export default {
     },
   },
   methods: {
+    canAddVariable() {
+      // Duplicate variable name
+      if (this.newVariableName in this.config.variables) {
+        // TODO: add error message here
+        return false;
+        // Whitespace only
+      } else if (!this.newVariableName.trim()) {
+        // TODO: add error message here
+        return false;
+      }
+      return true;
+    },
     handleAddVariable() {
-      if (!this.newVariableName) return;
-
       this.config.variables = {
         ...this.config.variables,
-        [this.newVariableName]: {
+        [this.newVariableName.trim()]: {
           values: [
             {
               platform: { type: inputTypes.platform, label: 'Platform', value: '' },
@@ -462,7 +472,9 @@ export default {
             type="text"
             :id="newVariableName"
             v-model="newVariableName" />
-          <button @click="handleAddVariable">Add Variable</button>
+          <button title="Enter a variable" @click="handleAddVariable" :disabled="!canAddVariable()">
+            Add Variable
+          </button>
         </div>
       </div>
       <section
