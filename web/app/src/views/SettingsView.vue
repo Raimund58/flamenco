@@ -179,15 +179,6 @@ export default {
     categories,
     inputsByCategory,
   }),
-  watch: {
-    // TODO: remove before pushing into production
-    config: {
-      handler(newValue, oldValue) {
-        // console.log(JSON.stringify(this.config, null, 2));
-      },
-      deep: true, // required to see if nested changes occur within the object
-    },
-  },
   computed: {
     isDirty() {
       return JSON.stringify(this.originalConfig) !== JSON.stringify(this.config);
