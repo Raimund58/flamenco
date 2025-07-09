@@ -266,7 +266,7 @@ export default {
     <aside class="side-container">
       <div class="dialog">
         <div class="dialog-content">
-          <h2>Configuration Settings</h2>
+          <h2>Settings</h2>
           <p>
             {{
               `This editor allows you to configure the settings for the Flamenco Server. These changes will directly edit the`
@@ -290,7 +290,7 @@ export default {
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
-      <div class="form-section">
+      <section class="form-section">
         <template v-for="setting in inputsByCategory.core" :key="'core' + setting">
           <div v-if="config[setting].type === inputTypes.string" class="form-row">
             <label :for="'core' + setting">{{ config[setting].label }}</label>
@@ -320,10 +320,10 @@ export default {
               :id="'core' + setting" />
           </div>
         </template>
-      </div>
+      </section>
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
-      <div class="form-section">
+      <section class="form-section">
         <template v-for="setting in inputsByCategory.storage" :key="'storage' + setting">
           <div v-if="config[setting].type === inputTypes.string" class="form-row">
             <label :for="'storage' + setting">{{ config[setting].label }}</label>
@@ -383,10 +383,10 @@ export default {
             </template>
           </template>
         </template>
-      </div>
+      </section>
       <!-- Timeout & Failures -->
       <h2 id="timeout-failures">Timeout & Failures</h2>
-      <div class="form-section">
+      <section class="form-section">
         <template
           v-for="setting in inputsByCategory.timeoutFailures"
           :key="'timeoutFailures' + setting">
@@ -406,10 +406,10 @@ export default {
               :id="'timeoutFailures' + setting" />
           </div>
         </template>
-      </div>
+      </section>
       <!-- MQTT -->
       <h2 id="mqtt">MQTT</h2>
-      <div class="form-section">
+      <section class="form-section">
         <template v-for="(setting, key) in config.mqtt" :key="key">
           <div v-if="setting.type === inputTypes.boolean" class="form-row">
             <label class="form-switch-row">
@@ -452,7 +452,7 @@ export default {
             </template>
           </template>
         </template>
-      </div>
+      </section>
       <!-- Variables -->
       <h2 id="variables">Variables</h2>
       <div class="form-row">
@@ -465,7 +465,7 @@ export default {
           <button @click="handleAddVariable">Add Variable</button>
         </div>
       </div>
-      <div
+      <section
         class="form-variable-section"
         v-for="(variable, variableName) in config.variables"
         :key="variableName">
@@ -497,11 +497,10 @@ export default {
           <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
         </div>
         <button @click="handleAddVariableConfig(variableName)">Add</button>
-      </div>
+      </section>
     </form>
   </main>
 
-  <!-- TODO: Add main subscription -->
   <footer class="app-footer">
     <notification-bar />
     <update-listener
