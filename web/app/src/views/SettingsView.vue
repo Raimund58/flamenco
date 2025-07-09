@@ -292,16 +292,16 @@ export default {
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
       <section class="form-section">
-        <template v-for="setting in inputsByCategory.core" :key="'core' + setting">
-          <div v-if="config[setting].type === inputTypes.string" class="form-row">
-            <label :for="'core' + setting">{{ config[setting].label }}</label>
-            <input type="text" :id="'core' + setting" v-model="config[setting].value" />
+        <template v-for="key in inputsByCategory.core" :key="key">
+          <div v-if="config[key].type === inputTypes.string" class="form-row">
+            <label :for="key">{{ config[key].label }}</label>
+            <input type="text" :id="key" v-model="config[key].value" />
           </div>
-          <div v-if="config[setting].type === inputTypes.boolean" class="form-row">
+          <div v-if="config[key].type === inputTypes.boolean" class="form-row">
             <label class="form-switch-row">
-              <span>{{ config[setting].label }}</span>
+              <span>{{ config[key].label }}</span>
               <span class="switch">
-                <input v-model="config[setting].value" type="checkbox" />
+                <input v-model="config[key].value" type="checkbox" />
                 <span class="slider round"></span>
               </span>
             </label>
@@ -311,30 +311,29 @@ export default {
               }}
             </p>
           </div>
-          <div v-if="config[setting].type === inputTypes.timeDuration" class="form-row">
-            <label :for="'core' + setting">
-              {{ config[setting].label }}
+          <div v-if="config[key].type === inputTypes.timeDuration" class="form-row">
+            <label :for="key">
+              {{ config[key].label }}
             </label>
-            <dropdown-select
-              :options="timeDurationOptions"
-              v-model="config[setting].value"
-              :id="'core' + setting" />
+            <dropdown-select :options="timeDurationOptions" v-model="config[key].value" :id="key" />
           </div>
         </template>
       </section>
       <!-- Storage -->
       <h2 id="storage">Storage</h2>
       <section class="form-section">
-        <template v-for="setting in inputsByCategory.storage" :key="'storage' + setting">
-          <div v-if="config[setting].type === inputTypes.string" class="form-row">
-            <label :for="'storage' + setting">{{ config[setting].label }}</label>
-            <input type="text" :id="'storage' + setting" v-model="config[setting].value" />
+        <template v-for="key in inputsByCategory.storage" :key="key">
+          <div v-if="config[key].type === inputTypes.string" class="form-row">
+            <label :for="key">{{ config[key].label }}</label>
+            <input type="text" :id="key" v-model="config[key].value" />
           </div>
           <!-- Shaman -->
           <template v-else>
             <h3>Shaman Storage</h3>
             <template v-for="(shamanSetting, key) in config.shaman" :key="key">
-              <div v-if="shamanSetting.type === inputTypes.boolean" class="form-row">
+              <div
+                v-if="shamanSetting.type === inputTypes.boolean && key === 'enabled'"
+                class="form-row">
                 <label class="form-switch-row">
                   <span>{{ shamanSetting.label }}</span>
                   <span class="switch">
@@ -359,7 +358,7 @@ export default {
                 </p>
               </div>
               <!-- Shaman Garbage Collect -->
-              <template v-else>
+              <template v-else-if="key === 'garbageCollect'">
                 <span :class="{ hidden: !config.shaman.enabled.value }"
                   >Garbage Collection Settings</span
                 >
@@ -372,12 +371,14 @@ export default {
                       'form-row': config.shaman.enabled.value,
                     }"
                     v-if="garbageCollectSetting.type === inputTypes.timeDuration">
-                    <label :for="'garbageCollect' + key">{{ garbageCollectSetting.label }}</label>
+                    <label :for="'shaman.garbageCollect.' + key">{{
+                      garbageCollectSetting.label
+                    }}</label>
                     <dropdown-select
                       :disabled="!config.shaman.enabled.value"
                       :options="timeDurationOptions"
                       v-model="garbageCollectSetting.value"
-                      :id="'garbageCollect' + key" />
+                      :id="'shaman.garbageCollect.' + key" />
                   </div>
                 </template>
               </template>
@@ -388,35 +389,26 @@ export default {
       <!-- Timeout & Failures -->
       <h2 id="timeout-failures">Timeout & Failures</h2>
       <section class="form-section">
-        <template
-          v-for="setting in inputsByCategory.timeoutFailures"
-          :key="'timeoutFailures' + setting">
-          <div v-if="config[setting].type === inputTypes.timeDuration" class="form-row">
-            <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
-            <dropdown-select
-              :options="timeDurationOptions"
-              v-model="config[setting].value"
-              :id="'timeoutFailures' + setting" />
+        <template v-for="key in inputsByCategory.timeoutFailures" :key="key">
+          <div v-if="config[key].type === inputTypes.timeDuration" class="form-row">
+            <label :for="key">{{ config[key].label }}</label>
+            <dropdown-select :options="timeDurationOptions" v-model="config[key].value" :id="key" />
           </div>
-          <div v-if="config[setting].type === inputTypes.number" class="form-row">
-            <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
-            <input
-              type="number"
-              min="0"
-              v-model="config[setting].value"
-              :id="'timeoutFailures' + setting" />
+          <div v-if="config[key].type === inputTypes.number" class="form-row">
+            <label :for="key">{{ config[key].label }}</label>
+            <input type="number" min="0" v-model="config[key].value" :id="key" />
           </div>
         </template>
       </section>
       <!-- MQTT -->
       <h2 id="mqtt">MQTT</h2>
       <section class="form-section">
-        <template v-for="(setting, key) in config.mqtt" :key="key">
-          <div v-if="setting.type === inputTypes.boolean" class="form-row">
+        <template v-for="(mqttSetting, key) in config.mqtt" :key="key">
+          <div v-if="mqttSetting.type === inputTypes.boolean && key === 'enabled'" class="form-row">
             <label class="form-switch-row">
-              {{ setting.label }}
+              {{ mqttSetting.label }}
               <span class="switch">
-                <input v-model="setting.value" type="checkbox" />
+                <input v-model="mqttSetting.value" type="checkbox" />
                 <span class="slider round"></span>
               </span>
             </label>
@@ -436,18 +428,18 @@ export default {
           </div>
           <!-- TODO: hide inputs in a drawer if disabled -->
           <template v-else-if="key === 'client'">
-            <template v-for="(clientSetting, key) in setting" :key="key">
+            <template v-for="(clientSetting, key) in mqttSetting" :key="key">
               <div
                 v-if="clientSetting.type === inputTypes.string"
                 :class="{
                   hidden: !config.mqtt.enabled.value,
                   'form-row': config.mqtt.enabled.value,
                 }">
-                <label :for="key">{{ clientSetting.label }}</label>
+                <label :for="'mqtt.client.' + key">{{ clientSetting.label }}</label>
                 <input
                   :disabled="!config.mqtt.enabled.value"
                   type="text"
-                  :id="key"
+                  :id="'mqtt.client.' + key"
                   v-model="clientSetting.value" />
               </div>
             </template>
@@ -480,22 +472,22 @@ export default {
         </div>
         <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
           <div class="form-row">
-            <label :for="variableName + index + 'value'">{{ entry.value.label }}</label>
-            <input type="text" :id="variableName + index + 'value'" v-model="entry.value.value" />
+            <label :for="variableName + index + '.value'">{{ entry.value.label }}</label>
+            <input type="text" :id="variableName + index + '.value'" v-model="entry.value.value" />
           </div>
           <div class="form-row-secondary">
-            <label :for="variableName + index + 'platform'">{{ entry.platform.label }}</label>
+            <label :for="variableName + index + '.platform'">{{ entry.platform.label }}</label>
             <dropdown-select
               :options="platformOptions"
               v-model="entry.platform.value"
-              :id="variableName + index + 'platform'" />
+              :id="variableName + index + '.platform'" />
           </div>
           <div class="form-row-secondary">
-            <label :for="variableName + index + 'audience'">{{ entry.audience.label }}</label>
+            <label :for="variableName + index + '.audience'">{{ entry.audience.label }}</label>
             <dropdown-select
               :options="audienceOptions"
               v-model="entry.audience.value"
-              :id="variableName + index + 'audience'" />
+              :id="variableName + index + '.audience'" />
           </div>
           <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
         </div>
