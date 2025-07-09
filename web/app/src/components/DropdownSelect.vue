@@ -20,8 +20,7 @@ export default {
     :disabled="disabled">
     <!-- This option only shows if its current value does not match any of the preset options. -->
     <option v-if="!(modelValue in options)" :value="modelValue" selected>
-      <!-- TODO: convert any times that don't exist in timeOptions -->
-      {{ modelValue.toString() }}
+      {{ modelValue }}
     </option>
     <template :key="o" v-for="o in Object.keys(options)">
       <option :value="o">{{ options[o] }}</option>
