@@ -545,7 +545,7 @@ export default {
 #timeout-failures,
 #mqtt,
 #variables {
-  scroll-margin-top: 50px;
+  scroll-margin-top: calc(var(--section-spacer) * 2);
 }
 #core-settings:target,
 #storage:target,
