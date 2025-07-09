@@ -3,7 +3,7 @@ import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
 
-const timeOptions = {
+const timeDurationOptions = {
   '1m0s': '1 Minute', // worker timeout
   '5m0s': '5 Minutes',
   '10m0s': '10 Minutes', // task timeout, DB check period
@@ -27,9 +27,10 @@ const audienceOptions = {
   workers: 'Workers',
 };
 
+// The type determines which form component will be rendered and used to modify a value
 const inputTypes = {
   string: 'string', // input type=string
-  time: 'time', // dropdown
+  timeDuration: 'timeDuration', // dropdown
   boolean: 'boolean', // switch checkbox
   number: 'number', // input type=number
   platform: 'Platform', // dropdown
@@ -77,7 +78,7 @@ const initialFormValues = {
     value: 'flamenco-manager.sqlite',
   },
   database_check_period: {
-    type: inputTypes.time,
+    type: inputTypes.timeDuration,
     label: 'Database Check Period',
     value: '0h10m0s',
   },
@@ -110,19 +111,19 @@ const initialFormValues = {
       value: true,
     },
     garbageCollect: {
-      period: { type: inputTypes.time, label: 'Period', value: '24h0m0s' },
-      maxAge: { type: inputTypes.time, label: 'Max Age', value: '744h0m0s' },
+      period: { type: inputTypes.timeDuration, label: 'Period', value: '24h0m0s' },
+      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: '744h0m0s' },
     },
   },
 
   // Timeout Failures
   task_timeout: {
-    type: inputTypes.time,
+    type: inputTypes.timeDuration,
     label: 'Task Timeout',
     value: '0h10m0s',
   },
   worker_timeout: {
-    type: inputTypes.time,
+    type: inputTypes.timeDuration,
     label: 'Worker Timeout',
     value: '0h1m0s',
   },
@@ -191,7 +192,7 @@ export default {
 
     // Static data
     inputTypes,
-    timeOptions,
+    timeDurationOptions,
     platformOptions,
     audienceOptions,
     categories,
@@ -323,12 +324,12 @@ export default {
               }}
             </p>
           </div>
-          <div v-if="config[setting].type === inputTypes.time" class="form-row">
+          <div v-if="config[setting].type === inputTypes.timeDuration" class="form-row">
             <label :for="'core' + setting">
               {{ config[setting].label }}
             </label>
             <dropdown-select
-              :options="timeOptions"
+              :options="timeDurationOptions"
               v-model="config[setting].value"
               :id="'core' + setting" />
           </div>
@@ -383,11 +384,11 @@ export default {
                       hidden: !config.shaman.enabled.value,
                       'form-row': config.shaman.enabled.value,
                     }"
-                    v-if="garbageCollectSetting.type === inputTypes.time">
+                    v-if="garbageCollectSetting.type === inputTypes.timeDuration">
                     <label :for="'garbageCollect' + key">{{ garbageCollectSetting.label }}</label>
                     <dropdown-select
                       :disabled="!config.shaman.enabled.value"
-                      :options="timeOptions"
+                      :options="timeDurationOptions"
                       v-model="garbageCollectSetting.value"
                       :id="'garbageCollect' + key" />
                   </div>
@@ -403,10 +404,10 @@ export default {
         <template
           v-for="setting in inputsByCategory.timeoutFailures"
           :key="'timeoutFailures' + setting">
-          <div v-if="config[setting].type === inputTypes.time" class="form-row">
+          <div v-if="config[setting].type === inputTypes.timeDuration" class="form-row">
             <label :for="'timeoutFailures' + setting">{{ config[setting].label }}</label>
             <dropdown-select
-              :options="timeOptions"
+              :options="timeDurationOptions"
               v-model="config[setting].value"
               :id="'timeoutFailures' + setting" />
           </div>
