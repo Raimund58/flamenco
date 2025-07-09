@@ -512,6 +512,25 @@ export default {
 </template>
 
 <style scoped>
+.yaml-view-container {
+  --nav-height: 35px;
+  --button-height: 35px;
+
+  --min-form-area-width: 525px;
+  --max-form-area-width: 1fr;
+  --min-side-area-width: 250px;
+  --max-side-area-width: 425px;
+  --max-form-width: 650px;
+  --form-padding: 75px;
+  --side-padding: 25px;
+
+  --container-margin: 25px;
+  --row-item-spacer: 25px;
+  --column-item-spacer: 25px;
+  --section-spacer: 25px;
+  --container-padding: 25px;
+}
+
 .hidden {
   display: none;
 }
@@ -526,7 +545,7 @@ export default {
 #timeout-failures,
 #mqtt,
 #variables {
-  scroll-margin-top: 75px;
+  scroll-margin-top: 50px;
 }
 #core-settings:target,
 #storage:target,
@@ -537,21 +556,18 @@ export default {
 }
 .save-button {
   background-color: var(--color-accent-background);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   padding: 5px 64px;
-  border-radius: 2px;
+  border-radius: var(--border-radius);
   margin-left: auto;
-  border: 2px solid var(--color-accent-background);
+  border: var(--border-width) solid var(--color-accent);
 }
 .save-button:hover {
-  color: var(--color-accent-text);
-  /* background-color: var(--color-accent-hue); */
-  border: 2px solid var(--color-accent);
+  background-color: var(--color-accent);
 }
 .save-button:active {
-  color: var(--color-accent-text);
-  background-color: var(--color-accent-hue);
-  border: 2px solid var(--color-accent);
+  color: var(--color-accent);
+  background-color: var(--color-accent-background);
 }
 
 p {
@@ -562,14 +578,15 @@ p {
 }
 
 button {
-  height: 35px;
+  height: var(--button-height);
 }
+
 .nav-container {
   position: sticky;
   top: 0;
-  height: 35px;
+  height: var(--nav-height);
   grid-area: header;
-  gap: 25px;
+  gap: var(--row-item-spacer);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -579,8 +596,8 @@ button {
   z-index: 100;
 }
 .yaml-view-container {
-  grid-column-end: col-3;
   grid-column-start: col-1;
+  grid-column-end: col-3;
 
   display: grid;
   grid-gap: var(--grid-gap);
@@ -588,21 +605,24 @@ button {
     'header header'
     'side main'
     'footer footer';
-  grid-template-columns: minmax(250px, 400px) minmax(500px, 1fr);
-  grid-template-rows: 35px 1fr;
+  grid-template-columns: minmax(var(--min-side-area-width), var(--max-side-area-width)) minmax(
+      var(--min-form-area-width),
+      var(--max-form-area-width)
+    );
+  grid-template-rows: var(--nav-height) 1fr;
 }
 
 .side-container {
   grid-area: side;
+  margin: var(--container-margin);
 }
 .dialog {
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
-  margin: 25px;
-  min-height: calc(100vh - 35px - var(--header-height) - var(--footer-height) - 100px);
+  min-height: calc(100vh - var(--nav-height) - var(--header-height) - var(--footer-height) - 100px);
   position: sticky;
-  top: 60px;
-  padding: 30px;
+  top: 70px;
+  padding: var(--side-padding);
   flex: 1;
 }
 .form-container {
@@ -610,28 +630,28 @@ button {
   flex-direction: column;
   align-items: start;
   grid-area: main;
-  margin: 25px 25px 25px 0px;
-  max-width: 600px;
+  margin: var(--container-margin) var(--container-margin) var(--container-margin) 0px;
+  max-width: var(--max-form-width);
 
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
-  padding: 25px 75px;
+  padding: calc(var(--form-padding) - var(--section-spacer)) var(--form-padding);
 }
 
 h2 {
-  margin: 25px 0 25px 0;
+  margin: var(--section-spacer) 0 var(--section-spacer) 0;
 }
 
 h3 {
-  margin: 25px 0 0 0;
+  margin: var(--section-spacer) 0 0 0;
 }
 
 .form-section {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 600px;
-  gap: 25px;
+  max-width: var(--max-form-width);
+  gap: var(--column-item-spacer);
   margin-bottom: 50px;
 }
 
@@ -647,8 +667,8 @@ h3 {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 600px;
-  margin-bottom: 25px;
+  max-width: var(--max-form-width);
+  margin-bottom: var(--section-spacer);
 }
 
 .form-variable-row {
@@ -656,7 +676,7 @@ h3 {
   flex-direction: row;
   align-items: end;
   margin-bottom: 15px;
-  gap: 25px;
+  gap: var(--row-item-spacer);
   width: 100%;
 }
 
@@ -666,7 +686,7 @@ h3 {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  margin: 25px 0 5px 0;
+  margin: var(--section-spacer) 0 5px 0;
 }
 
 .form-variable-header h3 {
