@@ -14,7 +14,7 @@ const timeOptions = {
   '744h0m0s': '1 Month', // GC maxAge
 };
 
-const osOptions = {
+const platformOptions = {
   darwin: 'Darwin (MacOS)',
   windows: 'Windows',
   linux: 'Linux',
@@ -32,8 +32,8 @@ const inputTypes = {
   time: 'time', // dropdown
   boolean: 'boolean', // switch checkbox
   number: 'number', // input type=number
-  OS: 'operating-system', // dropdown
-  audience: 'audience', // dropdown
+  platform: 'Platform', // dropdown
+  audience: 'Audience', // dropdown
 };
 
 const inputsByCategory = {
@@ -158,7 +158,7 @@ const initialFormValues = {
     blender: {
       values: [
         {
-          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
           audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
           value: { type: inputTypes.string, label: 'Value', value: '' },
         },
@@ -168,7 +168,7 @@ const initialFormValues = {
       values: [
         {
           audience: { type: inputTypes.audience, label: 'Audience', value: 'all' },
-          platform: { type: inputTypes.OS, label: 'Platform', value: 'all' },
+          platform: { type: inputTypes.platform, label: 'Platform', value: 'all' },
           value: { type: inputTypes.string, label: 'Value', value: '' },
         },
       ],
@@ -192,7 +192,7 @@ export default {
     // Static data
     inputTypes,
     timeOptions,
-    osOptions,
+    platformOptions,
     audienceOptions,
     categories,
     inputsByCategory,
@@ -221,8 +221,8 @@ export default {
         [this.newVariable]: {
           values: [
             {
-              platform: { type: inputTypes.OS, label: 'Platform', value: '' },
-              audience: { type: inputTypes.OS, label: 'Audience', value: '' },
+              platform: { type: inputTypes.platform, label: 'Platform', value: '' },
+              audience: { type: inputTypes.audience, label: 'Audience', value: '' },
               value: { type: inputTypes.string, label: 'Value', value: '' },
             },
           ],
@@ -238,8 +238,8 @@ export default {
     handleAddVariableConfig(variableName) {
       // add a blank config for the specified variable
       this.config.variables[variableName].values.push({
-        platform: { type: inputTypes.OS, label: 'Platform', value: '' },
-        audience: { type: inputTypes.OS, label: 'Audience', value: '' },
+        platform: { type: inputTypes.platform, label: 'Platform', value: '' },
+        audience: { type: inputTypes.audience, label: 'Audience', value: '' },
         value: { type: inputTypes.string, label: 'Value', value: '' },
       });
     },
@@ -492,7 +492,7 @@ export default {
           <div class="form-row-secondary">
             <label :for="variableName + index + 'platform'">{{ entry.platform.label }}</label>
             <dropdown-select
-              :options="osOptions"
+              :options="platformOptions"
               v-model="entry.platform.value"
               :id="variableName + index + 'platform'" />
           </div>
