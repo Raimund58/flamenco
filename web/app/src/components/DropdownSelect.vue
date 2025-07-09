@@ -18,15 +18,8 @@ export default {
     :value="modelValue"
     @change="$emit('update:modelValue', $event.target.value)"
     :disabled="disabled">
-    <!-- 
-    This option only shows if its current value does not match any of the preset options.
-    NOTE: Casting modelValue to string is necessary for the v-if check because
-     Object.keys() casts key values to strings 
-     (i.e. it won't work properly for keys of number type) -->
-    <option
-      v-if="!Object.keys(options).includes(modelValue.toString())"
-      :value="modelValue"
-      selected>
+    <!-- This option only shows if its current value does not match any of the preset options. -->
+    <option v-if="!(modelValue in options)" :value="modelValue" selected>
       <!-- TODO: convert any times that don't exist in timeOptions -->
       {{ modelValue.toString() }}
     </option>
