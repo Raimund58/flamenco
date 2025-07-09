@@ -155,8 +155,7 @@ const initialFormValues = {
   },
 
   // Variables
-  variables: {
-  },
+  variables: {},
 };
 
 export default {
@@ -170,7 +169,7 @@ export default {
     // Make a deep copy so it can be compared to the original for isDirty check to work
     config: JSON.parse(JSON.stringify(initialFormValues)),
     originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
-    newVariable: '',
+    newVariableName: '',
 
     // Static data
     inputTypes,
@@ -181,6 +180,7 @@ export default {
     inputsByCategory,
   }),
   watch: {
+    // TODO: remove before pushing into production
     config: {
       handler(newValue, oldValue) {
         console.log(JSON.stringify(this.config, null, 2));
@@ -190,18 +190,16 @@ export default {
   },
   computed: {
     isDirty() {
-      if (JSON.stringify(this.originalConfig) !== JSON.stringify(this.config)) return true;
-      return false;
+      return JSON.stringify(this.originalConfig) !== JSON.stringify(this.config);
     },
   },
   methods: {
     handleAddVariable() {
-      // add a new variable with a blank config
-      if (!this.newVariable) return;
+      if (!this.newVariableName) return;
 
       this.config.variables = {
         ...this.config.variables,
-        [this.newVariable]: {
+        [this.newVariableName]: {
           values: [
             {
               platform: { type: inputTypes.platform, label: 'Platform', value: '' },
@@ -212,22 +210,28 @@ export default {
         },
       };
 
-      this.newVariable = '';
+      this.newVariableName = '';
     },
     handleDeleteVariable(variableName) {
-      // remove the variable and its configs entirely
       delete this.config.variables[variableName];
     },
+    /**
+     * Adds a blank config for the specified variable
+     * @param variableName the variable name to delete a config from
+     */
     handleAddVariableConfig(variableName) {
-      // add a blank config for the specified variable
       this.config.variables[variableName].values.push({
         platform: { type: inputTypes.platform, label: 'Platform', value: '' },
         audience: { type: inputTypes.audience, label: 'Audience', value: '' },
         value: { type: inputTypes.string, label: 'Value', value: '' },
       });
     },
+    /**
+     * Deletes the specified config for the specified variable
+     * @param variableName the variable name to delete a config from
+     * @param index the index of the config to delete
+     */
     handleDeleteVariableConfig(variableName, index) {
-      // remove the config for the specified variable
       this.config.variables[variableName].values.splice(index, 1);
 
       // if there are no configs left for that variable, delete the whole variable entry
@@ -240,10 +244,10 @@ export default {
       return this.isDirty;
     },
     saveConfig() {
-      // TODO: actually save to the existing .yaml file, or create a new one with the specified settings
       console.log(JSON.stringify(this.config, null, 2));
     },
     // SocketIO connection event handlers:
+    // TODO: reload config if clean; if dirty, show a warning that the form may be out of date
     onSIOReconnected() {},
     onSIODisconnected(reason) {},
   },
@@ -256,7 +260,7 @@ export default {
       <div v-for="category in categories" :key="category">
         <a :href="category.link">{{ category.label }}</a>
       </div>
-      <!-- TODO: Add a "Reset to Defaults button" -->
+      <!-- TODO: Add a "Reset to Previous Value button" -->
       <button form="config-form" class="save-button" :disabled="!canSave()">Save</button>
     </nav>
     <aside class="side-container">
@@ -453,7 +457,11 @@ export default {
       <h2 id="variables">Variables</h2>
       <div class="form-row">
         <div class="form-variable-row">
-          <input placeholder="variableName" type="text" :id="newVariable" v-model="newVariable" />
+          <input
+            placeholder="variableName"
+            type="text"
+            :id="newVariableName"
+            v-model="newVariableName" />
           <button @click="handleAddVariable">Add Variable</button>
         </div>
       </div>
