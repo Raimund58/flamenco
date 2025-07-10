@@ -70,49 +70,49 @@ const initialFormValues = {
   manager_name: {
     type: inputTypes.string,
     label: 'Name',
-    value: undefined,
+    value: null,
   },
   database: {
     type: inputTypes.string,
     label: 'Database',
-    value: undefined,
+    value: null,
   },
   database_check_period: {
     type: inputTypes.timeDuration,
     label: 'Database Check Period',
-    value: undefined,
+    value: null,
   },
   listen: {
     type: inputTypes.string,
     label: 'Listening IP and Port Number',
-    value: undefined,
+    value: null,
   },
   autodiscoverable: {
     type: inputTypes.boolean,
     label: 'Auto Discoverable',
-    value: undefined,
+    value: null,
   },
 
   // Storage
   local_manager_storage_path: {
     type: inputTypes.string,
     label: 'Local Manager Storage Path',
-    value: undefined,
+    value: null,
   },
   shared_storage_path: {
     type: inputTypes.string,
     label: 'Shared Storage Path',
-    value: undefined,
+    value: null,
   },
   shaman: {
     enabled: {
       type: inputTypes.boolean,
       label: 'Enable Shaman Storage',
-      value: undefined,
+      value: null,
     },
     garbageCollect: {
-      period: { type: inputTypes.timeDuration, label: 'Period', value: undefined },
-      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: undefined },
+      period: { type: inputTypes.timeDuration, label: 'Period', value: null },
+      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: null },
     },
   },
 
@@ -120,37 +120,37 @@ const initialFormValues = {
   task_timeout: {
     type: inputTypes.timeDuration,
     label: 'Task Timeout',
-    value: undefined,
+    value: null,
   },
   worker_timeout: {
     type: inputTypes.timeDuration,
     label: 'Worker Timeout',
-    value: undefined,
+    value: null,
   },
   blocklist_threshold: {
     type: inputTypes.number,
     label: 'Blocklist Threshold',
-    value: undefined,
+    value: null,
   },
   task_fail_after_softfail_count: {
     type: inputTypes.number,
     label: 'Task Fail after Soft Fail Count',
-    value: undefined,
+    value: null,
   },
 
   // MQTT
   mqtt: {
-    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: undefined },
+    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: null },
     client: {
-      broker: { type: inputTypes.string, label: 'Broker', value: undefined },
-      clientID: { type: inputTypes.string, label: 'Client ID', value: undefined },
+      broker: { type: inputTypes.string, label: 'Broker', value: null },
+      clientID: { type: inputTypes.string, label: 'Client ID', value: null },
       topic_prefix: {
         type: inputTypes.string,
         label: 'Topic Prefix',
-        value: undefined,
+        value: null,
       },
-      username: { type: inputTypes.string, label: 'Username', value: undefined },
-      password: { type: inputTypes.string, label: 'Password', value: undefined },
+      username: { type: inputTypes.string, label: 'Username', value: null },
+      password: { type: inputTypes.string, label: 'Password', value: null },
     },
   },
 
