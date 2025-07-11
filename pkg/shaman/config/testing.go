@@ -27,7 +27,7 @@ import (
 	"path/filepath"
 	"time"
 
-	duration "projects.blender.org/studio/flamenco/pkg/duration"
+	"projects.blender.org/studio/flamenco/pkg/duration"
 )
 
 // CreateTestConfig creates a configuration + cleanup function.

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
-	duration "projects.blender.org/studio/flamenco/pkg/duration"
+	"projects.blender.org/studio/flamenco/pkg/duration"
 	shaman_config "projects.blender.org/studio/flamenco/pkg/shaman/config"
 )
 
