@@ -23,6 +23,7 @@ import (
 	"projects.blender.org/studio/flamenco/internal/appinfo"
 	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
 	"projects.blender.org/studio/flamenco/pkg/crosspath"
+	"projects.blender.org/studio/flamenco/pkg/duration"
 	shaman_config "projects.blender.org/studio/flamenco/pkg/shaman/config"
 )
 
@@ -75,8 +76,8 @@ type Base struct {
 
 	ManagerName string `json:"manager_name" yaml:"manager_name"`
 
-	DatabaseDSN      string   `json:"database" yaml:"database"`
-	DBIntegrityCheck Duration `json:"database_check_period" yaml:"database_check_period"`
+	DatabaseDSN      string            `json:"database" yaml:"database"`
+	DBIntegrityCheck duration.Duration `json:"database_check_period" yaml:"database_check_period"`
 
 	Listen string `json:"listen" yaml:"listen"`
 
@@ -92,8 +93,8 @@ type Base struct {
 
 	Shaman shaman_config.Config `json:"shaman" yaml:"shaman"`
 
-	TaskTimeout   Duration `json:"task_timeout" yaml:"task_timeout"`
-	WorkerTimeout Duration `json:"worker_timeout" yaml:"worker_timeout"`
+	TaskTimeout   duration.Duration `json:"task_timeout" yaml:"task_timeout"`
+	WorkerTimeout duration.Duration `json:"worker_timeout" yaml:"worker_timeout"`
 
 	/* This many failures (on a given job+task type combination) will ban a worker
 	 * from that task type on that job. */
@@ -181,7 +182,17 @@ func DefaultConfig(override ...func(c *Conf)) Conf {
 
 // loadConf parses the given file and returns its contents as a Conf object.
 func loadConf(filename string, overrides ...func(c *Conf)) (Conf, error) {
-	log.Debug().Str("file", filename).Msg("loading configuration")
+	// Make sure the rest of the logging uses an absolute path, to help
+	// disambiguate things and simplify debugging.
+	if !filepath.IsAbs(filename) {
+		var err error
+		filename, err = filepath.Abs(filename)
+		if err != nil {
+			return Conf{}, fmt.Errorf("making configuration file path absolute: %w", err)
+		}
+	}
+
+	log.Info().Str("file", filename).Msg("loading configuration")
 	yamlFile, err := os.ReadFile(filename)
 	if err != nil {
 		var evt *zerolog.Event
