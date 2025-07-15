@@ -234,11 +234,6 @@ export default {
      */
     handleDeleteVariableConfig(variableName, index) {
       this.config.variables[variableName].values.splice(index, 1);
-
-      // if there are no configs left for that variable, delete the whole variable entry
-      if (!this.config.variables[variableName].values.length) {
-        this.handleDeleteVariable(variableName);
-      }
     },
     canSave() {
       // TODO: include checks for form validation
