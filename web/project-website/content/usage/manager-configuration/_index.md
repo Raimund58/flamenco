@@ -33,7 +33,6 @@ shaman:
   garbageCollect:
     period: 24h0m0s
     maxAge: 744h0m0s
-    extraCheckoutPaths: []
 
 # Timeout & Failures
 task_timeout: 10m0s
@@ -132,11 +131,10 @@ The exact structure for `shaman` follows:
 
 ```yaml
 shaman:
-  enabled: boolean
+  enabled: true
   garbageCollect:
-    period: ''
-    maxAge: ''
-    extraCheckoutPaths: []
+    period: 24h0m0s
+    maxAge: 744h0m0s
 ```
 
 ---
@@ -164,12 +162,6 @@ The period of time determining the frequency of garbage collection performed on 
 `maxAge` string in format of 0h0m0s
 
 The minimum lifespan of files required in order to be garbage collected.
-
----
-
-`extraCheckoutPaths` array of string
-
-The paths to check for symlinks before garbage collecting files.
 
 ### Timeout & Failures
 
