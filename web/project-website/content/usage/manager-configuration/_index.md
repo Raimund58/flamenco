@@ -5,11 +5,11 @@ weight: 3
 
 Flamenco Manager reads its configuration from `flamenco-manager.yaml`, located
 next to the `flamenco-manager` executable. The previous chapters
-([Shared Storage][shared-storage] and [Variables][variables-multi-platform]) also describe parts of
+([Shared Storage][shared-storage] and [Variables][variables]) also describe parts of
 that configuration file.
 
 [shared-storage]: {{< ref "shared-storage" >}}
-[variables-multi-platform]: {{< ref "usage/variables/multi-platform" >}}
+[variables]: {{< ref "usage/variables" >}}
 
 ## Example
 
@@ -197,7 +197,9 @@ The number of workers allowed to have failed a task before hard-failing the task
 
 `variables` map
 
-The two-way variables to be used for specific operating systems.
+The [two-way variables][two-way-variables] to be used for specific operating systems.
+
+[two-way-variables]: {{< ref "usage/variables/multi-platform" >}}
 
 The exact structure for `variables` follows:
 
@@ -239,8 +241,6 @@ The contents for the variable.
 
 For more information, see
 [Variables][variables].
-
-[variables]: {{< ref "usage/variables" >}}
 
 ### MQTT Configuration
 
