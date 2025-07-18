@@ -72,11 +72,7 @@ can use the above example to create `flamenco-manager.yaml` yourself.
 
 ## Definitions
 
-[YAML syntax](https://spacelift.io/blog/yaml#basic-yaml-syntax) uses one of the following:
-
-- Maps
-- Arrays
-- Literals (strings, numbers, booleans, etc.)
+The configuration is stored in a [YAML](https://spacelift.io/blog/yaml#basic-yaml-syntax) file.
 
 Each attribute is defined below.
 
