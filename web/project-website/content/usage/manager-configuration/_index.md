@@ -94,13 +94,15 @@ The file path for the SQLite database.
 
 `listen` string
 
-The IP and port (e.g., `:8080`, `192.168.0.1:8080`, or `[::]:8080`) to listen to for running Flamenco Manager application.
+The IP and port (e.g., `:8080`, `192.168.0.1:8080`, or `[::]:8080`) Flamenco Manager will listen on.
+
+This is the only port that is needed for Flamenco Manager, and will be used for the web interface, the API, and file submission via the Shaman system.
 
 ---
 
 `autodiscoverable` boolean
 
-Whether or not the manager is discoverable by other workers in the same network.
+Whether or not the manager is discoverable by workers in the same network.
 
 ### Storage
 
@@ -108,7 +110,9 @@ Whether or not the manager is discoverable by other workers in the same network.
 
 `local_manager_storage_path` string
 
-The path where the Manager stores its files (e.g., logs, last-rendered images, etc.).
+The path where the Manager stores local files (e.g., logs, last-rendered images, etc.).
+
+These files are only necessary for the manager. Workers never need to access this directly, as the files are accessible via the web interface.
 
 ---
 
