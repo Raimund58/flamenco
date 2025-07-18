@@ -5,15 +5,11 @@ weight: 3
 
 Flamenco Manager reads its configuration from `flamenco-manager.yaml`, located
 next to the `flamenco-manager` executable. The previous chapters
-([Shared Storage][shared-storage] and [Variables][variables]) also describe parts of
+([Shared Storage][shared-storage] and [Variables][variables-multi-platform]) also describe parts of
 that configuration file.
 
 [shared-storage]: {{< ref "shared-storage" >}}
-[variables]: {{< ref "usage/variables/multi-platform" >}}
-[shaman]: {{< ref "usage/shared-storage/shaman.md" >}}
-[garbage-collection]: {{< ref "usage/shared-storage/shaman.md#garbage-collection" >}}
-[mqtt]: {{< ref "usage/manager-configuration/mqtt.md" >}}
-[variables]: {{< ref "usage/variables" >}}
+[variables-multi-platform]: {{< ref "usage/variables/multi-platform" >}}
 
 ## Example
 
@@ -130,6 +126,8 @@ The [Shared Storage][shared-storage] path where files shared between Manager and
 
 The configuration for enabling and garbage collecting the [Shaman Storage System][shaman].
 
+[shaman]: {{< ref "usage/shared-storage/shaman.md" >}}
+
 The exact structure for `shaman` follows:
 
 ```yaml
@@ -152,6 +150,8 @@ Whether or not to use the Shaman Storage System.
 `garbageCollect` map
 
 The configuration for [garbage collection][garbage-collection] on files in the Shaman Storage System.
+
+[garbage-collection]: {{< ref "usage/shared-storage/shaman.md#garbage-collection" >}}
 
 ---
 
@@ -248,6 +248,8 @@ The contents for the variable.
 For more information, see
 [Variables][variables].
 
+[variables]: {{< ref "usage/variables" >}}
+
 ### MQTT Configuration
 
 This section is completely optional. If you do not know what it's for, just leave it out.
@@ -303,3 +305,5 @@ The word to prefix each topic (e.g., `flamenco`).
 
 For more information about the built-in MQTT client, see
 [Manager Configuration: MQTT][mqtt].
+
+[mqtt]: {{< ref "usage/manager-configuration/mqtt.md" >}}
