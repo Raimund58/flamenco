@@ -10,6 +10,18 @@
         <button class="btn delete dangerous" v-on:click="onButtonDeleteConfirmed">Delete</button>
       </div>
     </div>
+    <div class="btn-bar-popover" v-if="showMassDeleteJobPopup">
+      <p v-if="shamanEnv">
+        Delete job, and the ones that came before it, including Shaman checkout(s)?
+      </p>
+      <p v-else>Delete job and the ones that came before it?</p>
+      <div class="inner-btn-bar">
+        <button class="btn cancel" v-on:click="_hideMassDeleteJobPopup">Cancel</button>
+        <button class="btn delete dangerous" v-on:click="onButtonMassDeleteConfirmed">
+          Mass Delete
+        </button>
+      </div>
+    </div>
     <button class="btn pause" :disabled="!jobs.canPause" v-on:click="onButtonPause">
       Pause Job
     </button>
@@ -26,6 +38,13 @@
       v-on:click="onButtonDelete">
       Delete...
     </button>
+    <button
+      class="action delete dangerous"
+      title="Mark this job and all the jobs that came before it for deletion."
+      :disabled="!jobs.canMassDelete"
+      v-on:click="onButtonMassDelete">
+      Delete Preceding Jobs
+    </button>
   </div>
 </template>
 
@@ -35,10 +54,12 @@ import { useNotifs } from '@/stores/notifications';
 import { getAPIClient, newBareAPIClient } from '@/api-client';
 import { JobsApi, MetaApi } from '@/manager-api';
 
+const noSelectedJobsMessage = 'No selected job(s), unable to delete anything';
 const cancelDescription = 'marked for cancellation';
 const requeueDescription = 'marked for requeueing';
 const pauseDescription = 'marked for pausing';
 const deleteDescription = 'marked for deleting';
+const massDeleteDescription = 'marked for mass deleting';
 export default {
   name: 'JobActionsBar',
   props: ['activeJobID'],
@@ -50,6 +71,7 @@ export default {
 
     shamanEnv: null,
     showDeleteJobPopup: false,
+    showMassDeleteJobPopup: false,
   }),
   computed: {},
   watch: {
@@ -58,6 +80,12 @@ export default {
     },
   },
   methods: {
+    onButtonMassDelete() {
+      this._startJobMassDeletionFlow();
+    },
+    onButtonMassDeleteConfirmed() {
+      return this._handleJobActionPromise(this.jobs.massDeleteJobs(), massDeleteDescription);
+    },
     onButtonDelete() {
       this._startJobDeletionFlow();
     },
@@ -99,17 +127,22 @@ export default {
 
     _startJobDeletionFlow() {
       if (!this.jobs.selectedJobs.length) {
-        this.notifs.add('No selected job(s), unable to delete anything');
+        this.notifs.add(noSelectedJobsMessage);
         return;
       }
 
       this._showDeleteJobPopup();
     },
+    _startJobMassDeletionFlow() {
+      if (!this.jobs.selectedJobs.length) {
+        this.notifs.add(noSelectedJobsMessage);
+        return;
+      }
 
-    /**
-     * Shows the delete popup, and checks for Shaman to render the correct delete confirmation message.
-     */
-    _showDeleteJobPopup() {
+      this._showMassDeleteJobPopup();
+    },
+
+    _fetchShamanEnvironment() {
       // Concurrently fetch:
       // 1) the first job's deletion info
       // 2) the environment configuration
@@ -126,13 +159,33 @@ export default {
         // If either have Shaman, render the message relevant to an enabled Shaman environment
         this.shamanEnv = jobDeletionInfo.shaman_checkout || managerConfig.shamanEnabled;
       });
+    },
 
+    _resetShamanEnvironment() {
+      this.shamanEnv = null;
+    },
+
+    /**
+     * Shows the delete popup, and checks for Shaman to render the correct delete confirmation message.
+     */
+    _showDeleteJobPopup() {
+      this._fetchShamanEnvironment();
       this.showDeleteJobPopup = true;
     },
 
     _hideDeleteJobPopup() {
-      this.shamanEnv = null;
+      this._resetShamanEnvironment();
       this.showDeleteJobPopup = false;
+    },
+
+    _showMassDeleteJobPopup() {
+      this._fetchShamanEnvironment();
+      this.showMassDeleteJobPopup = true;
+    },
+
+    _hideMassDeleteJobPopup() {
+      this._resetShamanEnvironment();
+      this.showMassDeleteJobPopup = false;
     },
   },
 };
