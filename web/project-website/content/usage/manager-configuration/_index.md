@@ -209,14 +209,18 @@ The [two-way variables][two-way-variables] to be used for specific operating sys
 
 [two-way-variables]: {{< ref "usage/variables/multi-platform" >}}
 
-The exact structure for `variables` follows:
+The structure for `variables` follows:
 
 ```yaml
 variables:
   <variable-name>:
     values:
-      - platform: ''
-        value: ''
+      - platform: linux
+        value: value for Linux
+      - platform: windows
+        value: value for Windows
+      - platform: darwin
+        value: value for macOS
 ```
 
 ---
@@ -233,22 +237,23 @@ The list of variable values with their respective platform to be used.
 
 ---
 
-`platform` enum
+`platform` string
 
-The platform related to the variable value.
+The platform for this variable value.
 
-Possible enum values: `linux`, `windows`, `darwin`, or `all`
+Possible values: `linux`, `windows`, `darwin`, or `all`.
+
+Any other value used by Go's [`GOOS`](https://pkg.go.dev/runtime#GOOS) constant or returned by Python's [`platform.platform()`](https://docs.python.org/3/library/platform.html#platform.platform) function can be used here. Of the above values, only `all` is special as it pertains to all platforms.
 
 ---
 
 `value` string
 
-The contents for the variable.
+The contents for the variable, for the given platform.
 
 ---
 
-For more information, see
-[Variables][variables].
+For more information, see [Variables][variables].
 
 ### MQTT Configuration
 
