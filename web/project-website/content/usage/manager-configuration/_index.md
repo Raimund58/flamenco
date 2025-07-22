@@ -31,12 +31,12 @@ shared_storage_path: /path/to/storage
 shaman:
   enabled: true
   garbageCollect:
-    period: 24h0m0s
-    maxAge: 744h0m0s
+    period: 24h
+    maxAge: 744h
 
 # Timeout & Failures
-task_timeout: 10m0s
-worker_timeout: 1m0s
+task_timeout: 10m
+worker_timeout: 1m
 blocklist_threshold: 3
 task_fail_after_softfail_count: 3
 
@@ -74,6 +74,14 @@ can use the above example to create `flamenco-manager.yaml` yourself.
 The configuration is stored in a [YAML](https://spacelift.io/blog/yaml#basic-yaml-syntax) file.
 
 Each attribute is defined below.
+
+## Durations
+
+Durations are written in [Go's notation for durations][ParseDuration]. Examples
+are `1h` for 1 hour, or `1m30s` for 1 minute and 30 seconds. To avoid ambiguity,
+hours are the largest available unit; there are days that not exactly `24h`.
+
+[ParseDuration]: https://pkg.go.dev/time#ParseDuration
 
 ### Core Settings
 
@@ -133,8 +141,8 @@ The exact structure for `shaman` follows:
 shaman:
   enabled: true
   garbageCollect:
-    period: 24h0m0s
-    maxAge: 744h0m0s
+    period: 24h
+    maxAge: 744h
 ```
 
 ---
@@ -153,13 +161,13 @@ The configuration for [garbage collection][garbage-collection] on files in the S
 
 ---
 
-`period` string in format of 0h0m0s
+`period` string in [duration format](#durations)
 
 The period of time determining the frequency of garbage collection performed on file store.
 
 ---
 
-`maxAge` string in format of 0h0m0s
+`maxAge` string in [duration format](#durations)
 
 The minimum lifespan of files required in order to be garbage collected.
 
@@ -167,13 +175,13 @@ The minimum lifespan of files required in order to be garbage collected.
 
 ---
 
-`task_timeout` string in format of 0h0m0s
+`task_timeout` string in [duration format](#durations)
 
 The Manager will consider a Worker to be "problematic" if it hasn't heard anything from that Worker for this amount of time. When that happens, the Worker will be shown on the Manager in `error` status.
 
 ---
 
-`worker_timeout` string in format of 0h0m0s
+`worker_timeout` string in [duration format](#durations)
 
 The amount of time since the worker's last sign of life (e.g., asking for a task to perform, or checking if it's allowed to perform its current task) before getting marked "timed out" and sent to `error` status.
 
