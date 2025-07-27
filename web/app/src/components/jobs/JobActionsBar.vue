@@ -122,6 +122,7 @@ export default {
         })
         .finally(() => {
           this._hideDeleteJobPopup();
+          this._hideMassDeleteJobPopup();
         });
     },
 
