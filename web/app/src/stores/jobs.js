@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 
 import * as API from '@/manager-api';
 import { getAPIClient } from '@/api-client';
+import { JobMassDeletionSelection } from '@/manager-api';
 
 const jobsAPI = new API.JobsApi(getAPIClient());
 
@@ -20,6 +21,10 @@ const JOB_ACTIONS = Object.freeze({
   },
   DELETE: {
     status: 'delete-requested',
+    prerequisiteStatuses: ['canceled', 'completed', 'failed', 'paused', 'queued'],
+  },
+  MASSDELETE: {
+    status: 'mass-delete-requested',
     prerequisiteStatuses: ['canceled', 'completed', 'failed', 'paused', 'queued'],
   },
 });
@@ -45,6 +50,9 @@ export const useJobs = defineStore('jobs', {
     selectedJobs: [],
   }),
   getters: {
+    canMassDelete() {
+      return this._anyJobWithStatus(JOB_ACTIONS.MASSDELETE.prerequisiteStatuses);
+    },
     canDelete() {
       return this._anyJobWithStatus(JOB_ACTIONS.DELETE.prerequisiteStatuses);
     },
@@ -117,6 +125,12 @@ export const useJobs = defineStore('jobs', {
     deleteJobs() {
       return this._setJobStatus(JOB_ACTIONS.DELETE.status, JOB_ACTIONS.DELETE.prerequisiteStatuses);
     },
+    massDeleteJobs() {
+      return this._setJobStatus(
+        JOB_ACTIONS.MASSDELETE.status,
+        JOB_ACTIONS.MASSDELETE.prerequisiteStatuses
+      );
+    },
 
     // Internal methods.
 
@@ -162,6 +176,14 @@ export const useJobs = defineStore('jobs', {
 
       if (newStatus === JOB_ACTIONS.DELETE.status) {
         setJobStatusPromises = compatibleJobs.map((job) => jobsAPI.deleteJob(job.id));
+      } else if (newStatus === JOB_ACTIONS.MASSDELETE.status) {
+        // this uses the first selected job, but maybe it's better to find the most recent updated timestamp from all selected jobs
+        const lastUpdatedTimeStamp = compatibleJobs[0].updated.toISOString();
+        const jobsMassDeletionSelection = JobMassDeletionSelection.constructFromObject({
+          last_updated_max: lastUpdatedTimeStamp,
+        });
+
+        setJobStatusPromises = jobsAPI.deleteJobMass(jobsMassDeletionSelection);
       } else {
         const statuschange = new API.JobStatusChange(newStatus, 'requested from web interface');
 
