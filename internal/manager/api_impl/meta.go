@@ -63,7 +63,11 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 		return sendAPIError(e, http.StatusBadRequest, err.Error())
 	}
 
-	f.config.Save()
+	// Save the final configuration to disk.
+	if err := f.config.Save(); err != nil {
+		logger.Error().Err(err).Msg("error saving configuration file")
+		return sendAPIError(e, http.StatusInternalServerError, "setup assistant: error saving configuration file: %v", err)
+	}
 
 	return e.NoContent(http.StatusNoContent)
 }
