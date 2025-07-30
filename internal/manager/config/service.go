@@ -26,6 +26,10 @@ func (s *Service) ForceFirstRun() {
 	s.forceFirstRun = true
 }
 
+func (s *Service) Replace(config Conf) {
+	s.config = config
+}
+
 // Load parses the flamenco-manager.yaml file, and returns whether this is
 // likely to be the first run or not.
 func (s *Service) Load() (bool, error) {

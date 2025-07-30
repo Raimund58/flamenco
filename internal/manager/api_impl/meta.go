@@ -56,6 +56,10 @@ func (f *Flamenco) GetConfiguration(e echo.Context) error {
 func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 	logger := requestLogger(e)
 
+	// Replace the service's config with a blank one
+	var newConf config.Conf
+	f.config.Replace(newConf)
+
 	c := f.config.Get()
 
 	if err := e.Bind(&c); err != nil {

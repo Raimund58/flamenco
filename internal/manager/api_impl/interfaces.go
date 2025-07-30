@@ -193,6 +193,9 @@ type ConfigService interface {
 
 	// Save writes the in-memory configuration to the config file.
 	Save() error
+
+	// This replaces the config
+	Replace(config.Conf)
 }
 
 type Shaman interface {
