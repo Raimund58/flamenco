@@ -2,6 +2,8 @@
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
+import { MetaApi } from '@/manager-api';
+import { getAPIClient } from '@/api-client';
 
 const timeDurationOptions = {
   '1m0s': '1 Minute', // worker timeout
@@ -170,6 +172,7 @@ export default {
     config: JSON.parse(JSON.stringify(initialFormValues)),
     originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
     newVariableName: '',
+    metaAPI: new MetaApi(getAPIClient()),
 
     // Static data
     inputTypes,
@@ -239,8 +242,74 @@ export default {
       // TODO: include checks for form validation
       return this.isDirty;
     },
+    /**
+     * Returns the form values as an object ready to be exported to the backend config
+     */
+    exportConfig() {
+      const configKeys = Object.keys(this.config);
+      const configToSave = {};
+
+      configKeys.forEach((key) => {
+        if (key === 'mqtt') {
+          const { broker, clientID, topic_prefix, username, password } = this.config.mqtt.client;
+
+          configToSave.mqtt = {
+            client: {
+              broker: broker.value,
+              clientID: clientID.value,
+              topic_prefix: topic_prefix.value,
+              username: username.value,
+              password: password.value,
+            },
+          };
+        } else if (key === 'shaman') {
+          const { period, maxAge } = this.config.shaman.garbageCollect;
+          const { enabled } = this.config.shaman;
+
+          configToSave.shaman = {
+            enabled: enabled.value,
+            garbageCollect: {
+              period: period.value,
+              maxAge: maxAge.value,
+            },
+          };
+        } else if (key === 'variables') {
+          configToSave.variables = {};
+
+          // This needs to be dynamic, as variable names and the amount of entries for each are not fixed
+          Object.keys(this.config.variables).forEach((variable) => {
+            // Initialize the values list for each variable
+            configToSave.variables[variable] = { values: [] };
+            this.config[key][variable].values.forEach((entry, index) => {
+              // Initialize an empty object for each entry of a variable
+              configToSave.variables[variable].values.push({});
+              Object.keys(entry).forEach((entryKey) => {
+                // Grab the content from either platform, value, or audience
+                const formValue = this.config.variables[variable].values[index][entryKey].value;
+                // No need to save the content if audience is "all", since that is the default
+                // Otherwise save the content
+                if (entryKey === 'audience' && formValue === 'all') {
+                  return;
+                }
+                configToSave.variables[variable].values[index][entryKey] = formValue;
+              });
+            });
+          });
+        } else if (key === '_meta') {
+          // _meta is hardcoded so grab it as it is
+          configToSave._meta = this.config._meta;
+        } else {
+          // Set the flat values
+          configToSave[key] = this.config[key].value;
+        }
+      });
+
+      return configToSave;
+    },
     saveConfig() {
-      console.log(JSON.stringify(this.config, null, 2));
+      const configToSave = this.exportConfig();
+
+      console.log('saving', configToSave);
     },
     // SocketIO connection event handlers:
     // TODO: reload config if clean; if dirty, show a warning that the form may be out of date
