@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"projects.blender.org/studio/flamenco/internal/manager/config"
 	"projects.blender.org/studio/flamenco/pkg/api"
+	shaman_config "projects.blender.org/studio/flamenco/pkg/shaman/config"
 )
 
 func TestGetVariables(t *testing.T) {
@@ -410,10 +411,14 @@ func TestUpdateConfigurationFile(t *testing.T) {
 
 	doTest := func(body config.Conf) config.Conf {
 		// Always start the test with a clean configuration.
-		originalConfig := config.DefaultConfig()
+		originalConfig := config.GetTestConfig()
+		var blankConfig config.Conf
 
 		var savedConfig config.Conf
 		// Mock the loading and saving of the config.
+		mf.config.EXPECT().Replace(blankConfig).Do(func(blankConfig config.Conf) {
+			originalConfig = blankConfig
+		})
 		mf.config.EXPECT().Get().Return(&originalConfig)
 		mf.config.EXPECT().Save().Do(func() error {
 			savedConfig = originalConfig
@@ -431,7 +436,7 @@ func TestUpdateConfigurationFile(t *testing.T) {
 		return savedConfig
 	}
 
-	// Test situation where the manager name is updated
+	// Test situation where manager name is updated
 	{
 		form := config.Conf{
 			Base: config.Base{
@@ -441,9 +446,12 @@ func TestUpdateConfigurationFile(t *testing.T) {
 
 		updatedConfig := doTest(form)
 		assert.Equal(t, form.Base.ManagerName, updatedConfig.Base.ManagerName)
+		// Other settings should be set to their zero values.
+		assert.Equal(t, form.Base.Listen, updatedConfig.Listen)
+		assert.Equal(t, form.Variables, updatedConfig.Variables)
 	}
 
-	// Test situation where the listen is updated
+	// Test situation where listen is updated
 	{
 		form := config.Conf{
 			Base: config.Base{
@@ -453,5 +461,40 @@ func TestUpdateConfigurationFile(t *testing.T) {
 
 		updatedConfig := doTest(form)
 		assert.Equal(t, form.Base.Listen, updatedConfig.Base.Listen)
+		// Other settings should be set to their zero values.
+		assert.Equal(t, form.Base.Shaman.Enabled, updatedConfig.Base.Shaman.Enabled)
+		assert.Equal(t, form.Base.ManagerName, updatedConfig.Base.ManagerName)
+		assert.Equal(t, form.Variables, updatedConfig.Variables)
+	}
+
+	// Test situation where shaman enabled is updated
+	{
+		form := config.Conf{
+			Base: config.Base{
+				Shaman: shaman_config.Config{
+					Enabled: true,
+				},
+			},
+		}
+
+		updatedConfig := doTest(form)
+		assert.Equal(t, form.Base.Shaman.Enabled, updatedConfig.Base.Shaman.Enabled)
+		// Other settings should be set to their zero values.
+		assert.Equal(t, form.Base.Listen, updatedConfig.Base.Listen)
+		assert.Equal(t, form.Base.ManagerName, updatedConfig.Base.ManagerName)
+		assert.Equal(t, form.Variables, updatedConfig.Variables)
+	}
+
+	// Test situation where shaman enabled is omitted always defaults to false
+	{
+		form := config.Conf{
+			Base: config.Base{
+				Shaman: shaman_config.Config{},
+			},
+		}
+
+		updatedConfig := doTest(form)
+		assert.Equal(t, false, updatedConfig.Base.Shaman.Enabled)
+		assert.Equal(t, false, form.Base.Shaman.Enabled)
 	}
 }
