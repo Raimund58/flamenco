@@ -182,6 +182,9 @@ export default {
     categories,
     inputsByCategory,
   }),
+  created() {
+    this.importConfig();
+  },
   computed: {
     isDirty() {
       return JSON.stringify(this.originalConfig) !== JSON.stringify(this.config);
@@ -314,8 +317,8 @@ export default {
     saveConfig() {
       const configToSave = this.exportConfig();
 
-      console.log('saving', configToSave); // Remove after API is implemented
-      // this.metaAPI.updateConfigurationFile(configToSave); // Add after API is implemented
+      console.log('saving', configToSave); // TODO: Remove after API is implemented
+      // this.metaAPI.updateConfigurationFile(configToSave); // TODO: Add after API is implemented
     },
     /**
      * Imports the config from the backend and populates the form values
@@ -381,8 +384,8 @@ export default {
      * Retrieve the config from flamenco-manager.yaml
      */
     async getYamlConfig() {
-      // const config = await this.metaAPI.getConfigurationFile(); // Add after API is implemented
-      const config = {}; // Remove after API is implemented
+      // const config = await this.metaAPI.getConfigurationFile(); // TODO: Add after API is implemented
+      const config = {}; // TODO: Remove after API is implemented
       return config;
     },
     // SocketIO connection event handlers:
