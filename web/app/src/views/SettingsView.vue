@@ -269,8 +269,10 @@ export default {
           configToSave.shaman = {
             enabled: enabled.value,
             garbageCollect: {
-              period: period.value,
-              maxAge: maxAge.value,
+              // empty strings are invalid durations, so set it to 0s if empty
+              // this is only an issue when shaman is disabled, otherwise the required attribute prevents empty strings
+              period: period.value ?? '0s',
+              maxAge: maxAge.value ?? '0s',
             },
           };
         } else if (key === 'variables') {
