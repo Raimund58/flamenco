@@ -2,6 +2,7 @@
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
+import FormInput from '@/components/FormInput.vue';
 import { MetaApi } from '@/manager-api';
 import { getAPIClient } from '@/api-client';
 
@@ -166,6 +167,7 @@ export default {
     NotificationBar,
     UpdateListener,
     DropdownSelect,
+    FormInput,
   },
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
@@ -434,10 +436,9 @@ export default {
       <h2 id="core-settings">Core Settings</h2>
       <section class="form-section">
         <template v-for="key in inputsByCategory.core" :key="key">
-          <div v-if="config[key].type === inputTypes.string" class="form-row">
-            <label :for="key">{{ config[key].label }}</label>
-            <input type="text" :id="key" v-model="config[key].value" />
-          </div>
+          <template v-if="config[key].type === inputTypes.string">
+            <FormInput :id="key" v-model:value="config[key].value" :label="config[key].label" />
+          </template>
           <div v-if="config[key].type === inputTypes.boolean" class="form-row">
             <label class="form-switch-row">
               <span>{{ config[key].label }}</span>
@@ -464,10 +465,9 @@ export default {
       <h2 id="storage">Storage</h2>
       <section class="form-section">
         <template v-for="key in inputsByCategory.storage" :key="key">
-          <div v-if="config[key].type === inputTypes.string" class="form-row">
-            <label :for="key">{{ config[key].label }}</label>
-            <input type="text" :id="key" v-model="config[key].value" />
-          </div>
+          <template v-if="config[key].type === inputTypes.string">
+            <FormInput :id="key" v-model:value="config[key].value" :label="config[key].label" />
+          </template>
           <!-- Shaman -->
           <template v-else>
             <h3>Shaman Storage</h3>
@@ -574,14 +574,12 @@ export default {
                 v-if="clientSetting.type === inputTypes.string"
                 :class="{
                   hidden: !config.mqtt.enabled.value,
-                  'form-row': config.mqtt.enabled.value,
                 }">
-                <label :for="'mqtt.client.' + key">{{ clientSetting.label }}</label>
-                <input
+                <FormInput
                   :disabled="!config.mqtt.enabled.value"
-                  type="text"
                   :id="'mqtt.client.' + key"
-                  v-model="clientSetting.value" />
+                  v-model:value="clientSetting.value"
+                  :label="clientSetting.label" />
               </div>
             </template>
           </template>
@@ -612,10 +610,11 @@ export default {
           <button @click="handleDeleteVariable(variableName)">Delete</button>
         </div>
         <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
-          <div class="form-row">
-            <label :for="variableName + index + '.value'">{{ entry.value.label }}</label>
-            <input type="text" :id="variableName + index + '.value'" v-model="entry.value.value" />
-          </div>
+          <FormInput
+            required
+            :id="variableName + '[' + index + ']' + '.value'"
+            v-model:value="entry.value.value"
+            :label="entry.value.label" />
           <div class="form-row-secondary">
             <label :for="variableName + index + '.platform'">{{ entry.platform.label }}</label>
             <dropdown-select
