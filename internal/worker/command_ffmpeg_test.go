@@ -25,6 +25,7 @@ func TestCmdFramesToVideoSimplePosix(t *testing.T) {
 
 	taskID := "1d54c6fe-1242-4c8f-bd63-5a09e358d7b6"
 	exe := `F:\software\tools\ffmpeg.exe` // Backslashes are tricksy, test with them on all platforms.
+	env := []string{"METADATA_HASHER=tenthash"}
 	cmd := api.Command{
 		Name: "blender",
 		Parameters: map[string]interface{}{
@@ -39,6 +40,7 @@ func TestCmdFramesToVideoSimplePosix(t *testing.T) {
 				"-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2",
 			},
 			"outputFile": "path/to/renders/preview.mkv",
+			"env":        env,
 		},
 	}
 
@@ -51,7 +53,7 @@ func TestCmdFramesToVideoSimplePosix(t *testing.T) {
 		"-r", "10", // output frame rate
 		"path/to/renders/preview.mkv", // outputFile
 	}
-	mocks.cli.EXPECT().CommandContext(gomock.Any(), exe, cliArgs).Return(nil)
+	mocks.cli.EXPECT().CommandContext(gomock.Any(), exe, cliArgs, env).Return(nil)
 
 	err := ce.cmdFramesToVideo(context.Background(), zerolog.Nop(), taskID, cmd)
 	assert.Equal(t, ErrNoExecCmd, err, "nil *exec.Cmd should result in ErrNoExecCmd")
@@ -96,9 +98,10 @@ func TestCmdFramesToVideoSimpleWindows(t *testing.T) {
 		"path/to/renders/preview.mkv", // outputFile
 	}
 	mocks.cli.EXPECT().
-		CommandContext(gomock.Any(), exe, gomock.Any()).
-		DoAndReturn(func(ctx context.Context, name string, arg ...string) error {
-			assert.EqualValues(t, cliArgs, arg)
+		CommandContext(gomock.Any(), exe, gomock.Any(), []string{}).
+		DoAndReturn(func(ctx context.Context, name string, args []string, env []string) error {
+			assert.EqualValues(t, cliArgs, args)
+			assert.Empty(t, env)
 			return nil // this is the nil *exec.Cmd referenced below
 		})
 

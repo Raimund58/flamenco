@@ -16,6 +16,7 @@ import (
 type ExecParams struct {
 	exe  string   // Executable to run.
 	args []string // Arguments for the executable.
+	env  []string // Environment variables, will be added to the worker's environment.
 }
 
 // cmdExec runs an arbitrary executable with arguments.
@@ -52,7 +53,7 @@ func (ce *CommandExecutor) cmdExecCommand(
 		return nil, err
 	}
 
-	execCmd := ce.cli.CommandContext(ctx, parameters.exe, parameters.args...)
+	execCmd := ce.cli.CommandContext(ctx, parameters.exe, parameters.args, parameters.env)
 	if execCmd == nil {
 		logger.Error().Msg("unable to create command executor")
 		return nil, ErrNoExecCmd
@@ -74,6 +75,10 @@ func cmdExecParams(logger zerolog.Logger, cmd api.Command) (ExecParams, error) {
 	if parameters.args, ok = cmdParameterAsStrings(cmd, "args"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")
 		return parameters, NewParameterInvalidError("args", cmd, "cannot convert to list of strings")
+	}
+	if parameters.env, ok = cmdParameterAsStrings(cmd, "env"); !ok {
+		logger.Warn().Interface("command", cmd).Msg("invalid 'env' parameter")
+		return parameters, NewParameterInvalidError("env", cmd, "cannot convert to list of strings")
 	}
 
 	return parameters, nil

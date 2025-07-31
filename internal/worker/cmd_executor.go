@@ -51,7 +51,7 @@ type TimeService interface {
 //
 //go:generate go run github.com/golang/mock/mockgen -destination mocks/cli_runner.gen.go -package mocks projects.blender.org/studio/flamenco/internal/worker CommandLineRunner
 type CommandLineRunner interface {
-	CommandContext(ctx context.Context, name string, arg ...string) *exec.Cmd
+	CommandContext(ctx context.Context, name string, args []string, env []string) *exec.Cmd
 	RunWithTextOutput(
 		ctx context.Context,
 		logger zerolog.Logger,

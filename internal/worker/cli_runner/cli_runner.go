@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 
 	"github.com/alessio/shellescape"
@@ -35,8 +36,17 @@ func NewCLIRunnerWithOOMScoreAdjuster(oomScoreAdjust int) *CLIRunner {
 	}
 }
 
-func (cli *CLIRunner) CommandContext(ctx context.Context, name string, arg ...string) *exec.Cmd {
-	return exec.CommandContext(ctx, name, arg...)
+func (cli *CLIRunner) CommandContext(ctx context.Context, name string, args []string, env []string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, name, args...)
+
+	// If no list of environment variables is given, just let the Go stdlib handle
+	// the inheritance of environment variables.
+	if len(env) > 0 {
+		cmd.Env = append(cmd.Env, os.Environ()...)
+		cmd.Env = append(cmd.Env, env...)
+	}
+
+	return cmd
 }
 
 // RunWithTextOutput runs a command and sends its output line-by-line to the

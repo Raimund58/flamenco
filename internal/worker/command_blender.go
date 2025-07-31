@@ -26,6 +26,7 @@ type BlenderParameters struct {
 	argsBefore []string // Additional CLI arguments defined by the job compiler script, to go before the blend file name.
 	blendfile  string   // Path of the file to open.
 	args       []string // Additional CLI arguments defined by the job compiler script, to go after the blend file name.
+	env        []string // Environment variables, will be added to the worker's environment.
 }
 
 // cmdBlender executes the "blender-render" command.
@@ -108,7 +109,7 @@ func (ce *CommandExecutor) cmdBlenderRenderCommand(
 		cliArgs = append(cliArgs, parameters.blendfile)
 	}
 	cliArgs = append(cliArgs, parameters.args...)
-	execCmd := ce.cli.CommandContext(ctx, parameters.exe, cliArgs...)
+	execCmd := ce.cli.CommandContext(ctx, parameters.exe, cliArgs, parameters.env)
 	if execCmd == nil {
 		logger.Error().
 			Str("cmdName", cmd.Name).
@@ -144,6 +145,10 @@ func cmdBlenderRenderParams(logger zerolog.Logger, cmd api.Command) (BlenderPara
 	if parameters.args, ok = cmdParameterAsStrings(cmd, "args"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")
 		return parameters, NewParameterInvalidError("args", cmd, "cannot convert to list of strings")
+	}
+	if parameters.env, ok = cmdParameterAsStrings(cmd, "env"); !ok {
+		logger.Warn().Interface("command", cmd).Msg("invalid 'env' parameter")
+		return parameters, NewParameterInvalidError("env", cmd, "cannot convert to list of strings")
 	}
 
 	// Split the exeArgs string into separate parts, and prepend them to `argsBefore`.

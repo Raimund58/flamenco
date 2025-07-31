@@ -38,22 +38,17 @@ func (m *MockCommandLineRunner) EXPECT() *MockCommandLineRunnerMockRecorder {
 }
 
 // CommandContext mocks base method.
-func (m *MockCommandLineRunner) CommandContext(arg0 context.Context, arg1 string, arg2 ...string) *exec.Cmd {
+func (m *MockCommandLineRunner) CommandContext(arg0 context.Context, arg1 string, arg2, arg3 []string) *exec.Cmd {
 	m.ctrl.T.Helper()
-	varargs := []interface{}{arg0, arg1}
-	for _, a := range arg2 {
-		varargs = append(varargs, a)
-	}
-	ret := m.ctrl.Call(m, "CommandContext", varargs...)
+	ret := m.ctrl.Call(m, "CommandContext", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(*exec.Cmd)
 	return ret0
 }
 
 // CommandContext indicates an expected call of CommandContext.
-func (mr *MockCommandLineRunnerMockRecorder) CommandContext(arg0, arg1 interface{}, arg2 ...interface{}) *gomock.Call {
+func (mr *MockCommandLineRunnerMockRecorder) CommandContext(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	varargs := append([]interface{}{arg0, arg1}, arg2...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandContext", reflect.TypeOf((*MockCommandLineRunner)(nil).CommandContext), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CommandContext", reflect.TypeOf((*MockCommandLineRunner)(nil).CommandContext), arg0, arg1, arg2, arg3)
 }
 
 // RunWithTextOutput mocks base method.

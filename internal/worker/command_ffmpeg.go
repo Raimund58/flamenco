@@ -33,6 +33,7 @@ type FramesToVideoParams struct {
 	outputFile string   // File to save the video to.
 	argsBefore []string // Additional CLI arguments from `exe`.
 	args       []string // Additional CLI arguments defined by the job compiler script, to between the input and output filenames.
+	env        []string // Environment variables, will be added to the worker's environment.
 }
 
 // cmdFramesToVideo uses ffmpeg to concatenate image frames to a video file.
@@ -91,7 +92,7 @@ func (ce *CommandExecutor) cmdFramesToVideoExeCommand(
 	cliArgs = append(cliArgs, parameters.args...)
 	cliArgs = append(cliArgs, parameters.outputFile)
 
-	execCmd := ce.cli.CommandContext(ctx, parameters.exe, cliArgs...)
+	execCmd := ce.cli.CommandContext(ctx, parameters.exe, cliArgs, parameters.env)
 	if execCmd == nil {
 		runCleanup()
 		logger.Error().Msg("unable to create command executor")
@@ -134,6 +135,10 @@ func cmdFramesToVideoParams(logger zerolog.Logger, cmd api.Command) (FramesToVid
 	if parameters.args, ok = cmdParameterAsStrings(cmd, "args"); !ok {
 		logger.Warn().Interface("command", cmd).Msg("invalid 'args' parameter")
 		return parameters, NewParameterInvalidError("args", cmd, "cannot convert to list of strings")
+	}
+	if parameters.env, ok = cmdParameterAsStrings(cmd, "env"); !ok {
+		logger.Warn().Interface("command", cmd).Msg("invalid 'env' parameter")
+		return parameters, NewParameterInvalidError("env", cmd, "cannot convert to list of strings")
 	}
 
 	// Split the exeArgs string into separate parts, and prepend them to `argsBefore`.

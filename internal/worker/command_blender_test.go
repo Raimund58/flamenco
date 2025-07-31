@@ -32,7 +32,33 @@ func TestCmdBlenderSimpleCliArgs(t *testing.T) {
 	}
 
 	cliArgs := []string{"--background", "file.blend", "--render-output", "/frames"}
-	mocks.cli.EXPECT().CommandContext(gomock.Any(), "/path/to/blender", cliArgs).Return(nil)
+	mocks.cli.EXPECT().CommandContext(gomock.Any(), "/path/to/blender", cliArgs, []string{}).Return(nil)
+
+	err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
+	assert.Equal(t, ErrNoExecCmd, err, "nil *exec.Cmd should result in ErrNoExecCmd")
+}
+
+func TestCmdBlenderWithEnvironmentVars(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	ce, mocks := testCommandExecutor(t, mockCtrl)
+
+	taskID := "1d54c6fe-1242-4c8f-bd63-5a09e358d7b6"
+	env := []string{"PATH=override/path", `BLENDER_USER_SCRIPTS=C:\Dropbox\Blender Scripts`}
+	cmd := api.Command{
+		Name: "blender",
+		Parameters: map[string]interface{}{
+			"exe":        "/path/to/blender",
+			"argsBefore": []string{"--background"},
+			"blendfile":  "file.blend",
+			"args":       []string{"--render-output", "/frames"},
+			"env":        env,
+		},
+	}
+
+	cliArgs := []string{"--background", "file.blend", "--render-output", "/frames"}
+	mocks.cli.EXPECT().CommandContext(gomock.Any(), "/path/to/blender", cliArgs, env).Return(nil)
 
 	err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
 	assert.Equal(t, ErrNoExecCmd, err, "nil *exec.Cmd should result in ErrNoExecCmd")
@@ -66,13 +92,16 @@ func TestCmdBlenderCliArgsInExeParameter(t *testing.T) {
 	}
 
 	mocks.cli.EXPECT().CommandContext(gomock.Any(),
-		exe,                                // from 'exe'
-		"--factory-startup",                // from 'exeArgs'
-		"--python-expr",                    // from 'exeArgs'
-		`import bpy; print("hello world")`, // from 'exeArgs'
-		"-no-audio",                        // from 'argsBefore'
-		"file with spaces.blend",           // from 'blendfile'
-		"--debug",                          // from 'args'
+		exe, // from 'exe'
+		[]string{
+			"--factory-startup",                // from 'exeArgs'
+			"--python-expr",                    // from 'exeArgs'
+			`import bpy; print("hello world")`, // from 'exeArgs'
+			"-no-audio",                        // from 'argsBefore'
+			"file with spaces.blend",           // from 'blendfile'
+			"--debug",                          // from 'args'
+		},
+		[]string{}, // from 'env'
 	).Return(nil)
 
 	err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
@@ -97,7 +126,7 @@ func TestCmdBlenderNoBlendfile(t *testing.T) {
 	}
 
 	cliArgs := []string{"--background", "--render-output", "/frames"}
-	mocks.cli.EXPECT().CommandContext(gomock.Any(), "/path/to/blender", cliArgs).Return(nil)
+	mocks.cli.EXPECT().CommandContext(gomock.Any(), "/path/to/blender", cliArgs, []string{}).Return(nil)
 
 	err := ce.cmdBlenderRender(context.Background(), zerolog.Nop(), taskID, cmd)
 	assert.Equal(t, ErrNoExecCmd, err, "nil *exec.Cmd should result in ErrNoExecCmd")
