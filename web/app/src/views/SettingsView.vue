@@ -308,10 +308,82 @@ export default {
 
       return configToSave;
     },
+    /**
+     * Exports the form config and overwrites the existing flamenco-manager.yaml
+     */
     saveConfig() {
       const configToSave = this.exportConfig();
 
-      console.log('saving', configToSave);
+      console.log('saving', configToSave); // Remove after API is implemented
+      // this.metaAPI.updateConfigurationFile(configToSave); // Add after API is implemented
+    },
+    /**
+     * Imports the config from the backend and populates the form values
+     */
+    async importConfig() {
+      const existingConfig = await this.getYamlConfig();
+
+      const configKeys = Object.keys(existingConfig);
+      configKeys.forEach((key) => {
+        if (key === 'mqtt') {
+          Object.keys(this.config.mqtt.client).forEach(
+            (nestedKey) =>
+              (this.config.mqtt.client[nestedKey].value = existingConfig.mqtt.client[nestedKey])
+          );
+        } else if (key === 'shaman') {
+          this.config.shaman.enabled.value = existingConfig.shaman.enabled;
+
+          Object.keys(this.config.shaman.garbageCollect).forEach(
+            (nestedKey) =>
+              (this.config.shaman.garbageCollect[nestedKey].value =
+                existingConfig.shaman.garbageCollect[nestedKey])
+          );
+        } else if (key === 'variables') {
+          // This helps with importing the variables to the form
+          const blankVariableEntry = {
+            platform: { value: '', type: '', label: '' },
+            value: { value: '', type: '', label: '' },
+            audience: { value: '', type: '', label: '' },
+          };
+
+          Object.keys(existingConfig.variables).forEach((variable) => {
+            // Initialize the values list for each variable
+            this.config.variables[variable] = { values: [] };
+            existingConfig.variables[variable].values.forEach((entry, index) => {
+              // Initialize an empty object for each entry of a variable
+              this.config.variables[variable].values.push({});
+              Object.keys(blankVariableEntry).forEach((entryKey) => {
+                // Set the content for platform, value, and audience
+                this.config.variables[variable].values[index][entryKey] = {
+                  value:
+                    existingConfig.variables[variable].values[index][entryKey] ??
+                    (entryKey === 'audience' ? 'all' : ''), // If the audience value is blank, set it to the default 'all'
+                  label: inputTypes[entryKey] ?? 'Value',
+                  type: inputTypes[entryKey] ?? inputTypes.string,
+                };
+              });
+            });
+          });
+        } else if (key === '_meta') {
+          // Copy the _meta exactly as is
+          this.config._meta = existingConfig._meta;
+        } else {
+          // Set the flat values
+          this.config[key].value = existingConfig[key];
+        }
+      });
+
+      // make a copy to use for isDirty check
+      this.originalConfig = JSON.parse(JSON.stringify(this.config));
+      return existingConfig;
+    },
+    /**
+     * Retrieve the config from flamenco-manager.yaml
+     */
+    async getYamlConfig() {
+      // const config = await this.metaAPI.getConfigurationFile(); // Add after API is implemented
+      const config = {}; // Remove after API is implemented
+      return config;
     },
     // SocketIO connection event handlers:
     // TODO: reload config if clean; if dirty, show a warning that the form may be out of date
