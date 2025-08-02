@@ -457,7 +457,7 @@ export default {
             <label :for="key">
               {{ config[key].label }}
             </label>
-            <dropdown-select :options="timeDurationOptions" v-model="config[key].value" :id="key" />
+            <DropdownSelect :options="timeDurationOptions" v-model="config[key].value" :id="key" />
           </div>
         </template>
       </section>
@@ -515,7 +515,7 @@ export default {
                     <label :for="'shaman.garbageCollect.' + key">{{
                       garbageCollectSetting.label
                     }}</label>
-                    <dropdown-select
+                    <DropdownSelect
                       :disabled="!config.shaman.enabled.value"
                       :options="timeDurationOptions"
                       v-model="garbageCollectSetting.value"
@@ -533,7 +533,7 @@ export default {
         <template v-for="key in inputsByCategory.timeoutFailures" :key="key">
           <div v-if="config[key].type === inputTypes.timeDuration" class="form-row">
             <label :for="key">{{ config[key].label }}</label>
-            <dropdown-select :options="timeDurationOptions" v-model="config[key].value" :id="key" />
+            <DropdownSelect :options="timeDurationOptions" v-model="config[key].value" :id="key" />
           </div>
           <div v-if="config[key].type === inputTypes.number" class="form-row">
             <label :for="key">{{ config[key].label }}</label>
@@ -617,14 +617,14 @@ export default {
             :label="entry.value.label" />
           <div class="form-row-secondary">
             <label :for="variableName + index + '.platform'">{{ entry.platform.label }}</label>
-            <dropdown-select
+            <DropdownSelect
               :options="platformOptions"
               v-model="entry.platform.value"
               :id="variableName + index + '.platform'" />
           </div>
           <div class="form-row-secondary">
             <label :for="variableName + index + '.audience'">{{ entry.audience.label }}</label>
-            <dropdown-select
+            <DropdownSelect
               :options="audienceOptions"
               v-model="entry.audience.value"
               :id="variableName + index + '.audience'" />
