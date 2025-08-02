@@ -405,7 +405,9 @@ export default {
         <a :href="category.link">{{ category.label }}</a>
       </div>
       <!-- TODO: Add a "Reset to Previous Value button" -->
-      <button form="config-form" class="save-button" :disabled="!canSave()">Save</button>
+      <button type="submit" form="config-form" class="save-button" :disabled="!canSave()">
+        Save
+      </button>
     </nav>
     <aside class="side-container">
       <div class="dialog">
@@ -430,7 +432,7 @@ export default {
         <!-- TODO: add attribute descriptions when onFocus -->
       </div>
     </aside>
-    <form id="config-form" class="form-container" @submit.prevent="">
+    <form id="config-form" class="form-container" @submit.prevent="saveConfig">
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <!-- Core Settings -->
       <h2 id="core-settings">Core Settings</h2>
@@ -594,7 +596,11 @@ export default {
             type="text"
             :id="newVariableName"
             v-model="newVariableName" />
-          <button title="Enter a variable" @click="handleAddVariable" :disabled="!canAddVariable()">
+          <button
+            type="button"
+            title="Enter a variable"
+            @click="handleAddVariable"
+            :disabled="!canAddVariable()">
             Add Variable
           </button>
         </div>
@@ -607,7 +613,7 @@ export default {
           <h3>
             <pre>{{ variableName }}</pre>
           </h3>
-          <button @click="handleDeleteVariable(variableName)">Delete</button>
+          <button type="button" @click="handleDeleteVariable(variableName)">Delete</button>
         </div>
         <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
           <FormInput
@@ -629,9 +635,11 @@ export default {
               v-model="entry.audience.value"
               :id="variableName + index + '.audience'" />
           </div>
-          <button @click="handleDeleteVariableConfig(variableName, index)">Delete</button>
+          <button type="button" @click="handleDeleteVariableConfig(variableName, index)">
+            Delete
+          </button>
         </div>
-        <button @click="handleAddVariableConfig(variableName)">Add</button>
+        <button type="button" @click="handleAddVariableConfig(variableName)">Add</button>
       </section>
     </form>
   </main>
