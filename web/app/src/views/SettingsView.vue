@@ -2,6 +2,7 @@
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
+import FormInputSwitchCheckbox from '@/components/FormInputSwitchCheckbox.vue';
 import FormInput from '@/components/FormInput.vue';
 import { MetaApi } from '@/manager-api';
 import { getAPIClient } from '@/api-client';
@@ -94,6 +95,8 @@ const initialFormValues = {
     type: inputTypes.boolean,
     label: 'Auto Discoverable',
     value: null,
+    description:
+      'This enables the autodiscovery. The manager uses UPnP/SSDP to broadcast its location on the network so it can be discovered by workers. Enabled by default.',
   },
 
   // Storage
@@ -112,6 +115,14 @@ const initialFormValues = {
       type: inputTypes.boolean,
       label: 'Enable Shaman Storage',
       value: null,
+      description: `Shaman is a file storage server built into Flamenco Manager. It accepts uploaded files via HTTP, and stores them based on their SHA256-checksum and their file length. It can recreate directory structures by symlinking those files. Effectively, it ensures that when you create a new render job, you only have to upload files that are new or have changed.
+                  
+                    Note that Shaman uses symlinking, and thus is incompatible with platforms or storage systems that do not support symbolic links.
+                    
+                    `,
+      moreInfoText: `For more information, see`,
+      moreInfoLinkUrl: `https://flamenco.blender.org/usage/shared-storage/shaman/`,
+      moreInfoLinkLabel: `Shaman Storage System`,
     },
     garbageCollect: {
       period: { type: inputTypes.timeDuration, label: 'Period', value: null },
@@ -143,7 +154,17 @@ const initialFormValues = {
 
   // MQTT
   mqtt: {
-    enabled: { type: inputTypes.boolean, label: 'Enable MQTT Client', value: null },
+    enabled: {
+      type: inputTypes.boolean,
+      label: 'Enable MQTT Client',
+      value: null,
+      description: `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.
+      
+                    `,
+      moreInfoText: 'For more information about the built-in MQTT client, see',
+      moreInfoLinkUrl: 'https://flamenco.blender.org/usage/manager-configuration/mqtt/',
+      moreInfoLinkLabel: `Manager Configuration: MQTT`,
+    },
     client: {
       broker: { type: inputTypes.string, label: 'Broker', value: null },
       clientID: { type: inputTypes.string, label: 'Client ID', value: null },
@@ -168,6 +189,7 @@ export default {
     UpdateListener,
     DropdownSelect,
     FormInput,
+    FormInputSwitchCheckbox,
   },
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
@@ -441,20 +463,12 @@ export default {
           <template v-if="config[key].type === inputTypes.string">
             <FormInput :id="key" v-model:value="config[key].value" :label="config[key].label" />
           </template>
-          <div v-if="config[key].type === inputTypes.boolean" class="form-row">
-            <label class="form-switch-row">
-              <span>{{ config[key].label }}</span>
-              <span class="switch">
-                <input v-model="config[key].value" type="checkbox" />
-                <span class="slider round"></span>
-              </span>
-            </label>
-            <p>
-              {{
-                `This enables the autodiscovery. The manager uses UPnP/SSDP to broadcast its location on the network so it can be discovered by workers. Enabled by default.`
-              }}
-            </p>
-          </div>
+          <template v-if="config[key].type === inputTypes.boolean">
+            <FormInputSwitchCheckbox
+              :label="config[key].label"
+              v-model="config[key].value"
+              :description="config[key].description" />
+          </template>
           <div v-if="config[key].type === inputTypes.timeDuration" class="form-row">
             <label :for="key">
               {{ config[key].label }}
@@ -474,32 +488,15 @@ export default {
           <template v-else>
             <h3>Shaman Storage</h3>
             <template v-for="(shamanSetting, key) in config.shaman" :key="key">
-              <div
-                v-if="shamanSetting.type === inputTypes.boolean && key === 'enabled'"
-                class="form-row">
-                <label class="form-switch-row">
-                  <span>{{ shamanSetting.label }}</span>
-                  <span class="switch">
-                    <input v-model="shamanSetting.value" type="checkbox" />
-                    <span class="slider round"></span>
-                  </span>
-                </label>
-                <p>
-                  {{
-                    `Shaman is a file storage server built into Flamenco Manager. It accepts uploaded files via HTTP, and stores them based on their SHA256-checksum and their file length. It can recreate directory structures by symlinking those files. Effectively, it ensures that when you create a new render job, you only have to upload files that are new or have changed.
-                  
-                    Note that Shaman uses symlinking, and thus is incompatible with platforms or storage systems that do not support symbolic links.
-                    
-                    For more information, see`
-                  }}
-                  <a class="link" href="https://flamenco.blender.org/usage/shared-storage/shaman/"
-                    >{{ `Shaman Storage System` }}
-                  </a>
-                  <span>
-                    {{ `.` }}
-                  </span>
-                </p>
-              </div>
+              <template v-if="shamanSetting.type === inputTypes.boolean">
+                <FormInputSwitchCheckbox
+                  :label="shamanSetting.label"
+                  v-model="shamanSetting.value"
+                  :description="shamanSetting.description"
+                  :moreInfoText="shamanSetting.moreInfoText"
+                  :moreInfoLinkUrl="shamanSetting.moreInfoLinkUrl"
+                  :moreInfoLinkLabel="shamanSetting.moreInfoLinkLabel" />
+              </template>
               <!-- Shaman Garbage Collect -->
               <template v-else-if="key === 'garbageCollect'">
                 <span :class="{ hidden: !config.shaman.enabled.value }"
@@ -547,28 +544,15 @@ export default {
       <h2 id="mqtt">MQTT</h2>
       <section class="form-section">
         <template v-for="(mqttSetting, key) in config.mqtt" :key="key">
-          <div v-if="mqttSetting.type === inputTypes.boolean && key === 'enabled'" class="form-row">
-            <label class="form-switch-row">
-              {{ mqttSetting.label }}
-              <span class="switch">
-                <input v-model="mqttSetting.value" type="checkbox" />
-                <span class="slider round"></span>
-              </span>
-            </label>
-            <p>
-              {{
-                `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.
-
-                For more information about the built-in MQTT client, see`
-              }}
-              <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/mqtt/"
-                >{{ `Manager Configuration: MQTT` }}
-              </a>
-              <span>
-                {{ `.` }}
-              </span>
-            </p>
-          </div>
+          <template v-if="mqttSetting.type === inputTypes.boolean">
+            <FormInputSwitchCheckbox
+              :label="mqttSetting.label"
+              v-model="mqttSetting.value"
+              :description="mqttSetting.description"
+              :moreInfoText="mqttSetting.moreInfoText"
+              :moreInfoLinkUrl="mqttSetting.moreInfoLinkUrl"
+              :moreInfoLinkLabel="mqttSetting.moreInfoLinkLabel" />
+          </template>
           <!-- TODO: hide inputs in a drawer if disabled -->
           <template v-else-if="key === 'client'">
             <template v-for="(clientSetting, key) in mqttSetting" :key="key">
@@ -836,14 +820,6 @@ h3 {
   margin: 0;
 }
 
-.form-switch-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
 .form-row-secondary {
   display: flex;
   align-items: start;
@@ -865,70 +841,5 @@ input:disabled {
 
 label {
   width: 100%;
-}
-
-/* The switch - the box around the slider */
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 52px;
-  height: 30px;
-}
-
-/* Hide default HTML checkbox */
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-/* The slider */
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--color-text-muted);
-  border: var(--border-width) solid var(--border-color);
-  -webkit-transition: 0.4s;
-  transition: 0.4s;
-}
-
-.slider:before {
-  position: absolute;
-  content: '';
-  height: 20px;
-  width: 20px;
-  left: 4px;
-  bottom: 3px;
-  background-color: white;
-  -webkit-transition: 0.4s;
-  transition: 0.4s;
-}
-
-input:checked + .slider {
-  background-color: var(--color-accent);
-}
-
-input:focus + .slider {
-  box-shadow: 0 0 1px var(--color-accent);
-  border: var(--border-width) solid white;
-}
-
-input:checked + .slider:before {
-  -webkit-transform: translateX(20px);
-  -ms-transform: translateX(20px);
-  transform: translateX(20px);
-}
-
-/* Rounded sliders */
-.slider.round {
-  border-radius: 34px;
-}
-
-.slider.round:before {
-  border-radius: 50%;
 }
 </style>
