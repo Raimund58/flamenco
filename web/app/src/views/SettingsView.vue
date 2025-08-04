@@ -408,8 +408,8 @@ export default {
      * Retrieve the config from flamenco-manager.yaml
      */
     async getYamlConfig() {
-      // const config = await this.metaAPI.getConfigurationFile(); // TODO: Add after API is implemented
-      const config = {}; // TODO: Remove after API is implemented
+      // const config = await this.metaAPI.getConfigurationFile(); // TODO: Add after json values for API are implemented
+      const config = {}; // TODO: Remove after json values for API is implemented
       return config;
     },
     // SocketIO connection event handlers:
