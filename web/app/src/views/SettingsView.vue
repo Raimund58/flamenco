@@ -3,7 +3,7 @@ import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
 import FormInputSwitchCheckbox from '@/components/FormInputSwitchCheckbox.vue';
-import FormInput from '@/components/FormInput.vue';
+import FormInputText from '@/components/FormInputText.vue';
 import { MetaApi } from '@/manager-api';
 import { getAPIClient } from '@/api-client';
 
@@ -188,7 +188,7 @@ export default {
     NotificationBar,
     UpdateListener,
     DropdownSelect,
-    FormInput,
+    FormInputText,
     FormInputSwitchCheckbox,
   },
   data: () => ({
@@ -461,7 +461,7 @@ export default {
       <section class="form-section">
         <template v-for="key in inputsByCategory.core" :key="key">
           <template v-if="config[key].type === inputTypes.string">
-            <FormInput :id="key" v-model:value="config[key].value" :label="config[key].label" />
+            <FormInputText :id="key" v-model:value="config[key].value" :label="config[key].label" />
           </template>
           <template v-if="config[key].type === inputTypes.boolean">
             <FormInputSwitchCheckbox
@@ -482,7 +482,7 @@ export default {
       <section class="form-section">
         <template v-for="key in inputsByCategory.storage" :key="key">
           <template v-if="config[key].type === inputTypes.string">
-            <FormInput :id="key" v-model:value="config[key].value" :label="config[key].label" />
+            <FormInputText :id="key" v-model:value="config[key].value" :label="config[key].label" />
           </template>
           <!-- Shaman -->
           <template v-else>
@@ -561,7 +561,7 @@ export default {
                 :class="{
                   hidden: !config.mqtt.enabled.value,
                 }">
-                <FormInput
+                <FormInputText
                   :disabled="!config.mqtt.enabled.value"
                   :id="'mqtt.client.' + key"
                   v-model:value="clientSetting.value"
@@ -600,7 +600,7 @@ export default {
           <button type="button" @click="handleDeleteVariable(variableName)">Delete</button>
         </div>
         <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
-          <FormInput
+          <FormInputText
             required
             :id="variableName + '[' + index + ']' + '.value'"
             v-model:value="entry.value.value"
