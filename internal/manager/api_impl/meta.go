@@ -55,10 +55,8 @@ func (f *Flamenco) GetConfiguration(e echo.Context) error {
 
 func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 	logger := requestLogger(e)
-
-	// Replace the service's config with a blank one
+	
 	var newConf config.Conf
-
 	if err := e.Bind(&newConf); err != nil {
 		logger.Warn().Err(err).Msg("bad request received")
 		return sendAPIError(e, http.StatusBadRequest, err.Error())

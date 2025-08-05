@@ -410,14 +410,11 @@ func TestUpdateConfigurationFile(t *testing.T) {
 	defer finish()
 
 	doTest := func(body config.Conf) config.Conf {
-		// Always start the test with a clean configuration.
-		originalConfig := config.GetTestConfig()
 
 		var replacedConfig config.Conf
 		// Mock the loading and saving of the config.
 		mf.config.EXPECT().Replace(body).Do(func(newConfig config.Conf) {
-			originalConfig = newConfig
-			replacedConfig = originalConfig
+			replacedConfig = newConfig
 		})
 
 		// Call the API.

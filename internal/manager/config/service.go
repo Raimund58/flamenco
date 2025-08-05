@@ -27,10 +27,8 @@ func (s *Service) ForceFirstRun() {
 }
 
 func (s *Service) Replace(config Conf) error {
-	// Save the YAML file to a temp location `flamenco-manager.yaml~`
-	// if successful, rename it to `flamenco-manager.yaml`, overwriting the old file if it exists
 	if err := config.Overwrite(); err != nil {
-		return fmt.Errorf("overwrite config: %w", err)
+		return err
 	}
 
 	// Replace the in-memory config with the new one
