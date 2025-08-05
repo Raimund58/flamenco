@@ -412,17 +412,12 @@ func TestUpdateConfigurationFile(t *testing.T) {
 	doTest := func(body config.Conf) config.Conf {
 		// Always start the test with a clean configuration.
 		originalConfig := config.GetTestConfig()
-		var blankConfig config.Conf
 
-		var savedConfig config.Conf
+		var replacedConfig config.Conf
 		// Mock the loading and saving of the config.
-		mf.config.EXPECT().Replace(blankConfig).Do(func(blankConfig config.Conf) {
-			originalConfig = blankConfig
-		})
-		mf.config.EXPECT().Get().Return(&originalConfig)
-		mf.config.EXPECT().Save().Do(func() error {
-			savedConfig = originalConfig
-			return nil
+		mf.config.EXPECT().Replace(body).Do(func(newConfig config.Conf) {
+			originalConfig = newConfig
+			replacedConfig = originalConfig
 		})
 
 		// Call the API.
@@ -433,7 +428,7 @@ func TestUpdateConfigurationFile(t *testing.T) {
 
 		assertResponseNoContent(t, echoCtx)
 
-		return savedConfig
+		return replacedConfig
 	}
 
 	// Test situation where manager name is updated
@@ -485,7 +480,7 @@ func TestUpdateConfigurationFile(t *testing.T) {
 		assert.Equal(t, form.Variables, updatedConfig.Variables)
 	}
 
-	// Test situation where shaman enabled is omitted always defaults to false
+	// Test situation where shaman enabled is omitted defaults to false
 	{
 		form := config.Conf{
 			Base: config.Base{
