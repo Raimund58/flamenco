@@ -1,5 +1,9 @@
 <template>
-  <div class="form-row">
+  <div
+    :class="{
+      hidden: hidden,
+      'form-row': !hidden,
+    }">
     <label :for="id">{{ label }}</label>
     <input
       :placeholder="placeholder"
@@ -40,6 +44,10 @@ export default {
     },
     placeholder: {
       type: String,
+      required: false,
+    },
+    hidden: {
+      type: Boolean,
       required: false,
     },
   },

@@ -561,17 +561,14 @@ export default {
           <!-- TODO: hide inputs in a drawer if disabled -->
           <template v-else-if="key === 'client'">
             <template v-for="(clientSetting, key) in mqttSetting" :key="key">
-              <div
-                v-if="clientSetting.type === inputTypes.string"
-                :class="{
-                  hidden: !config.mqtt.enabled.value,
-                }">
+              <template v-if="clientSetting.type === inputTypes.string">
                 <FormInputText
+                  :hidden="!config.mqtt.enabled.value"
                   :disabled="!config.mqtt.enabled.value"
                   :id="'mqtt.client.' + key"
                   v-model:value="clientSetting.value"
                   :label="clientSetting.label" />
-              </div>
+              </template>
             </template>
           </template>
         </template>
