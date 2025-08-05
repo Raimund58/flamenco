@@ -4,6 +4,7 @@ import UpdateListener from '@/components/UpdateListener.vue';
 import DropdownSelect from '@/components/DropdownSelect.vue';
 import FormInputSwitchCheckbox from '@/components/FormInputSwitchCheckbox.vue';
 import FormInputText from '@/components/FormInputText.vue';
+import FormInputNumber from '@/components/FormInputNumber.vue';
 import { MetaApi } from '@/manager-api';
 import { getAPIClient } from '@/api-client';
 
@@ -189,6 +190,7 @@ export default {
     UpdateListener,
     DropdownSelect,
     FormInputText,
+    FormInputNumber,
     FormInputSwitchCheckbox,
   },
   data: () => ({
@@ -534,10 +536,13 @@ export default {
             <label :for="key">{{ config[key].label }}</label>
             <DropdownSelect :options="timeDurationOptions" v-model="config[key].value" :id="key" />
           </div>
-          <div v-if="config[key].type === inputTypes.number" class="form-row">
-            <label :for="key">{{ config[key].label }}</label>
-            <input type="number" min="0" v-model="config[key].value" :id="key" />
-          </div>
+          <template v-if="config[key].type === inputTypes.number">
+            <FormInputNumber
+              :label="config[key].label"
+              :min="0"
+              v-model:value="config[key].value"
+              :id="key" />
+          </template>
         </template>
       </section>
       <!-- MQTT -->
@@ -829,10 +834,6 @@ h3 {
 
 input {
   flex: 1;
-}
-
-input[type='number'] {
-  max-width: 75px;
 }
 
 input:disabled {
