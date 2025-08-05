@@ -26,8 +26,17 @@ func (s *Service) ForceFirstRun() {
 	s.forceFirstRun = true
 }
 
-func (s *Service) Replace(config Conf) {
+func (s *Service) Replace(config Conf) error {
+	// Save the YAML file to a temp location `flamenco-manager.yaml~`
+	// if successful, rename it to `flamenco-manager.yaml`, overwriting the old file if it exists
+	if err := config.Overwrite(); err != nil {
+		return fmt.Errorf("overwrite config: %w", err)
+	}
+
+	// Replace the in-memory config with the new one
 	s.config = config
+	log.Info().Str("filename", configFilename).Msg("in-memory configuration file replaced")
+	return nil
 }
 
 // Load parses the flamenco-manager.yaml file, and returns whether this is

@@ -58,17 +58,14 @@ func (f *Flamenco) UpdateConfigurationFile(e echo.Context) error {
 
 	// Replace the service's config with a blank one
 	var newConf config.Conf
-	f.config.Replace(newConf)
 
-	c := f.config.Get()
-
-	if err := e.Bind(&c); err != nil {
+	if err := e.Bind(&newConf); err != nil {
 		logger.Warn().Err(err).Msg("bad request received")
 		return sendAPIError(e, http.StatusBadRequest, err.Error())
 	}
 
 	// Save the final configuration to disk.
-	if err := f.config.Save(); err != nil {
+	if err := f.config.Replace(newConf); err != nil {
 		logger.Error().Err(err).Msg("error saving configuration file")
 		return sendAPIError(e, http.StatusInternalServerError, "setup assistant: error saving configuration file: %v", err)
 	}
