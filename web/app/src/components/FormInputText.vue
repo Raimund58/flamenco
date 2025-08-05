@@ -2,6 +2,7 @@
   <div class="form-row">
     <label :for="id">{{ label }}</label>
     <input
+      :placeholder="placeholder"
       :required="required"
       type="text"
       :disabled="disabled"
@@ -37,6 +38,10 @@ export default {
       type: Boolean,
       required: false,
     },
+    placeholder: {
+      type: String,
+      required: false,
+    },
   },
   emits: ['update:value'],
   data() {
@@ -44,19 +49,11 @@ export default {
       errorMsg: '',
     };
   },
-  computed: {
-    name() {
-      return this.label.toLowerCase();
-    },
-  },
   watch: {},
   methods: {
     onInput(event) {
       // Update the v-model value
       this.$emit('update:value', event.target.value);
-
-      // Can add validation here
-      // this.$emit('input', event.target.value);
     },
     onChange(event) {
       // Supports .lazy
@@ -66,7 +63,6 @@ export default {
       } else {
         this.errorMsg = '';
       }
-      // this.$emit('change', event.target.value);
     },
   },
 };
