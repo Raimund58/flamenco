@@ -997,9 +997,11 @@ func (mr *MockConfigServiceMockRecorder) NewVariableToValueConverter(arg0, arg1 
 }
 
 // Replace mocks base method.
-func (m *MockConfigService) Replace(arg0 config.Conf) {
+func (m *MockConfigService) Replace(arg0 config.Conf) error {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "Replace", arg0)
+	ret := m.ctrl.Call(m, "Replace", arg0)
+	ret0, _ := ret[0].(error)
+	return ret0
 }
 
 // Replace indicates an expected call of Replace.
