@@ -578,6 +578,7 @@ export default {
       <div class="form-row">
         <div class="form-variable-row">
           <input
+            @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
             placeholder="variableName"
             type="text"
             :id="newVariableName"
