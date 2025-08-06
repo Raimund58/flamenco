@@ -508,10 +508,7 @@ export default {
                   v-for="(garbageCollectSetting, key) in shamanSetting"
                   :key="'garbageCollect' + key">
                   <div
-                    :class="{
-                      hidden: !config.shaman.enabled.value,
-                      'form-row': config.shaman.enabled.value,
-                    }"
+                    class="form-row"
                     v-if="garbageCollectSetting.type === inputTypes.timeDuration">
                     <label :for="'shaman.garbageCollect.' + key">{{
                       garbageCollectSetting.label
@@ -563,7 +560,6 @@ export default {
             <template v-for="(clientSetting, key) in mqttSetting" :key="key">
               <template v-if="clientSetting.type === inputTypes.string">
                 <FormInputText
-                  :hidden="!config.mqtt.enabled.value"
                   :disabled="!config.mqtt.enabled.value"
                   :id="'mqtt.client.' + key"
                   v-model:value="clientSetting.value"
