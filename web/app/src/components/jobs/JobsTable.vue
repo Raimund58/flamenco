@@ -1,7 +1,7 @@
 <template>
   <h2 class="column-title">Jobs</h2>
   <div class="btn-bar-group">
-    <job-actions-bar :activeJobID="jobs.activeJobID" />
+    <job-actions-bar :activeJobID="jobs.activeJobID" @mass-select="handleMassSelect" />
     <div class="align-right">
       <status-filter-bar
         :availableStatuses="availableStatuses"
@@ -257,6 +257,21 @@ export default {
       } catch (e) {
         console.error(e);
       }
+    },
+    handleMassSelect() {
+      // Find the most recent updated timestamp from selected jobs
+      const mostRecentlyUpdatedJob = this.jobs.selectedJobs.reduce((mostRecent, current) => {
+        return current.updated > mostRecent.updated ? current.updated : mostRecent;
+      });
+
+      // Find the job rows whose updated timestamp is less than or equal to the most recent updated timestamp
+      const rowsToSelect = this.tabulator.searchRows(
+        'updated',
+        '<=',
+        mostRecentlyUpdatedJob.updated
+      );
+
+      this.tabulator.selectRow(rowsToSelect);
     },
     handleMultiSelect(event, row, tabulator) {
       const position = row.getPosition();
