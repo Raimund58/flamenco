@@ -342,9 +342,7 @@ export default {
      */
     saveConfig() {
       const configToSave = this.exportConfig();
-
-      console.log('saving', configToSave); // TODO: Remove after API is implemented
-      // this.metaAPI.updateConfigurationFile(configToSave); // TODO: Add after API is implemented
+      this.metaAPI.updateConfigurationFile(configToSave);
     },
     /**
      * Imports the config from the backend and populates the form values
@@ -404,14 +402,12 @@ export default {
 
       // make a copy to use for isDirty check
       this.originalConfig = JSON.parse(JSON.stringify(this.config));
-      return existingConfig;
     },
     /**
      * Retrieve the config from flamenco-manager.yaml
      */
     async getYamlConfig() {
-      // const config = await this.metaAPI.getConfigurationFile(); // TODO: Add after json values for API are implemented
-      const config = {}; // TODO: Remove after json values for API is implemented
+      const config = await this.metaAPI.getConfigurationFile();
       return config;
     },
     // SocketIO connection event handlers:
