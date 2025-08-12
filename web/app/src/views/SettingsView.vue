@@ -91,16 +91,19 @@ const initialFormValues = {
     type: inputTypes.string,
     label: 'Database',
     value: null,
+    required: true,
   },
   database_check_period: {
     type: inputTypes.timeDuration,
     label: 'Database Check Period',
     value: null,
+    required: true,
   },
   listen: {
     type: inputTypes.string,
     label: 'Listening IP and Port Number',
     value: null,
+    required: true,
   },
   autodiscoverable: {
     type: inputTypes.boolean,
@@ -120,6 +123,7 @@ const initialFormValues = {
     type: inputTypes.string,
     label: 'Shared Storage Path',
     value: null,
+    required: true,
   },
   shaman: {
     enabled: {
@@ -136,8 +140,8 @@ const initialFormValues = {
       moreInfoLinkLabel: `Shaman Storage System`,
     },
     garbageCollect: {
-      period: { type: inputTypes.timeDuration, label: 'Period', value: null },
-      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: null },
+      period: { type: inputTypes.timeDuration, label: 'Period', value: null, required: true },
+      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: null, required: true },
     },
   },
 
@@ -146,21 +150,25 @@ const initialFormValues = {
     type: inputTypes.timeDuration,
     label: 'Task Timeout',
     value: null,
+    required: true,
   },
   worker_timeout: {
     type: inputTypes.timeDuration,
     label: 'Worker Timeout',
     value: null,
+    required: true,
   },
   blocklist_threshold: {
     type: inputTypes.number,
     label: 'Blocklist Threshold',
     value: null,
+    required: true,
   },
   task_fail_after_softfail_count: {
     type: inputTypes.number,
     label: 'Task Fail after Soft Fail Count',
     value: null,
+    required: true,
   },
 
   // MQTT
@@ -471,6 +479,9 @@ export default {
         <h2 :id="category.id">{{ category.label }}</h2>
         <!-- Variables -->
         <template v-if="category.id === 'variables'">
+          <<<<<<< HEAD =======
+          <h2 id="variables">Variables</h2>
+          >>>>>>> a4c3217a (Add required props for settings form values)
           <div class="form-row">
             <div class="form-variable-row">
               <input
@@ -508,19 +519,17 @@ export default {
                 <label v-if="index === 0" :for="variableName + index + '.platform'">{{
                   entry.platform.label
                 }}</label>
-                <DropdownSelect
-                  :options="platformOptions"
-                  v-model="entry.platform.value"
-                  :id="variableName + index + '.platform'" />
+                <DropdownSelect <<<<<<< HEAD ======= required >>>>>>> a4c3217a (Add required props
+                for settings form values) :options="platformOptions" v-model="entry.platform.value"
+                :id="variableName + index + '.platform'" />
               </div>
               <div class="form-row-secondary">
                 <label v-if="index === 0" :for="variableName + index + '.audience'">{{
                   entry.audience.label
                 }}</label>
-                <DropdownSelect
-                  :options="audienceOptions"
-                  v-model="entry.audience.value"
-                  :id="variableName + index + '.audience'" />
+                <DropdownSelect <<<<<<< HEAD ======= required strict >>>>>>> a4c3217a (Add required
+                props for settings form values) :options="audienceOptions"
+                v-model="entry.audience.value" :id="variableName + index + '.audience'" />
               </div>
               <button type="button" @click="handleDeleteVariableConfig(variableName, index)">
                 Delete
@@ -550,19 +559,20 @@ export default {
                   <template v-else-if="key === 'garbageCollect'">
                     <span>Garbage Collection Settings</span>
                     <template
-                      v-for="(garbageCollectSetting, key) in shamanSetting"
-                      :key="'garbageCollect' + key">
+                      v-for="(garbageCollectSetting, garbageCollectKey) in shamanSetting"
+                      :key="'garbageCollect' + garbageCollectKey">
                       <div
                         class="form-row"
                         v-if="garbageCollectSetting.type === inputTypes.timeDuration">
-                        <label :for="'shaman.garbageCollect.' + key">{{
+                        <label :for="'shaman.garbageCollect.' + garbageCollectKey">{{
                           garbageCollectSetting.label
                         }}</label>
                         <DropdownSelect
+                          :required="config.shaman.garbageCollect[garbageCollectKey].required"
                           :disabled="!config.shaman.enabled.value"
                           :options="timeDurationOptions"
                           v-model="garbageCollectSetting.value"
-                          :id="'shaman.garbageCollect.' + key" />
+                          :id="'shaman.garbageCollect.' + garbageCollectKey" />
                       </div>
                     </template>
                   </template>
@@ -587,6 +597,7 @@ export default {
                     :key="clientKey">
                     <template v-if="clientSetting.type === inputTypes.string">
                       <FormInputText
+                        :required="config.mqtt.client[clientKey].required"
                         :disabled="!config.mqtt.enabled.value"
                         :id="'mqtt.client.' + clientKey"
                         v-model:value="clientSetting.value"
@@ -598,6 +609,7 @@ export default {
               <!-- Render all other input types dynamically -->
               <template v-else-if="config[key].type === inputTypes.string">
                 <FormInputText
+                  :required="config[key].required"
                   :id="key"
                   v-model:value="config[key].value"
                   :label="config[key].label" />
@@ -610,6 +622,7 @@ export default {
               </template>
               <template v-if="config[key].type === inputTypes.number">
                 <FormInputNumber
+                  :required="config[key].required"
                   :label="config[key].label"
                   :min="0"
                   v-model:value="config[key].value"
@@ -620,6 +633,7 @@ export default {
                   {{ config[key].label }}
                 </label>
                 <DropdownSelect
+                  :required="config[key].required"
                   :options="timeDurationOptions"
                   v-model="config[key].value"
                   :id="key" />
