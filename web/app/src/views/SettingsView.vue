@@ -507,7 +507,21 @@ export default {
               <h3>
                 <pre>{{ variableName }}</pre>
               </h3>
-              <button type="button" @click="handleDeleteVariable(variableName)">Delete</button>
+              <button
+                type="button"
+                class="delete-button"
+                @click="handleDeleteVariable(variableName)">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25">
+                  <g id="trash">
+                    <path
+                      class="trash"
+                      d="M20.5 4h-3.64l-.69-2.06a1.37 1.37 0 0 0-1.3-.94h-4.74a1.37 1.37 0 0 0-1.3.94L8.14 4H4.5a.5.5 0 0 0 0 1h.34l1 17.59A1.45 1.45 0 0 0 7.2 24h10.6a1.45 1.45 0 0 0 1.41-1.41L20.16 5h.34a.5.5 0 0 0 0-1zM9.77 2.26a.38.38 0 0 1 .36-.26h4.74a.38.38 0 0 1 .36.26L15.81 4H9.19zm8.44 20.27a.45.45 0 0 1-.41.47H7.2a.45.45 0 0 1-.41-.47L5.84 5h13.32z" />
+                    <path
+                      class="trash"
+                      d="M9.5 10a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 1 0v-7a.5.5 0 0 0-.5-.5zM12.5 9a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 1 0v-9a.5.5 0 0 0-.5-.5zM15.5 10a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 1 0v-7a.5.5 0 0 0-.5-.5z" />
+                  </g>
+                </svg>
+              </button>
             </div>
             <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
               <FormInputText
@@ -515,7 +529,7 @@ export default {
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
                 :label="index === 0 ? entry.value.label : ''" />
-              <div class="form-row-secondary">
+              <div class="form-variable-row-secondary">
                 <label v-if="index === 0" :for="variableName + index + '.platform'">{{
                   entry.platform.label
                 }}</label>
@@ -523,7 +537,7 @@ export default {
                 for settings form values) :options="platformOptions" v-model="entry.platform.value"
                 :id="variableName + index + '.platform'" />
               </div>
-              <div class="form-row-secondary">
+              <div class="form-variable-row-secondary">
                 <label v-if="index === 0" :for="variableName + index + '.audience'">{{
                   entry.audience.label
                 }}</label>
@@ -531,11 +545,16 @@ export default {
                 props for settings form values) :options="audienceOptions"
                 v-model="entry.audience.value" :id="variableName + index + '.audience'" />
               </div>
-              <button type="button" @click="handleDeleteVariableConfig(variableName, index)">
-                Delete
+              <button
+                type="button"
+                class="delete-button with-error-message"
+                @click="handleDeleteVariableConfig(variableName, index)">
+                -
               </button>
             </div>
-            <button type="button" @click="handleAddVariableConfig(variableName)">Add</button>
+            <button type="button" class="add-button" @click="handleAddVariableConfig(variableName)">
+              +
+            </button>
           </section>
         </template>
         <!-- Render all other sections dynamically -->
@@ -659,8 +678,9 @@ export default {
 .yaml-view-container {
   --nav-height: 35px;
   --button-height: 35px;
+  --delete-button-width: 35px;
 
-  --min-form-area-width: 525px;
+  --min-form-area-width: 600px;
   --max-form-area-width: 1fr;
   --min-side-area-width: 250px;
   --max-side-area-width: 425px;
@@ -703,6 +723,41 @@ export default {
 #variables:target {
   color: var(--color-accent-text);
 }
+
+.delete-button {
+  border: var(--color-danger) 1px solid;
+  color: var(--color-danger);
+  background-color: var(--color-background-column);
+  width: var(--delete-button-width);
+  height: var(--delete-button-width);
+}
+
+.delete-button .trash {
+  fill: var(--color-danger);
+  width: 25px;
+  height: 25px;
+}
+
+.delete-button.with-error-message {
+  /* This is the form row height minus the button's height, 
+  giving it proper spacing if an error message appears under the input */
+  margin-top: 25px;
+}
+
+.add-button {
+  border: var(--color-success) 1px solid;
+  color: var(--color-success);
+  background-color: var(--color-background-column);
+}
+
+.delete-button:hover,
+.delete-button:hover .trash,
+.add-button:hover {
+  fill: var(--color-accent);
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+}
+
 .save-button {
   background-color: var(--color-accent-background);
   color: var(--color-accent-text);
@@ -821,12 +876,24 @@ h3 {
 }
 
 .form-variable-row {
-  display: flex;
-  flex-direction: row;
-  align-items: end;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, max-content) minmax(0, max-content) var(
+      --delete-button-width
+    );
+  grid-template-areas: 'value platform audience button';
+  align-items: start;
+  justify-items: center;
   margin-bottom: 15px;
-  gap: var(--row-item-spacer);
+  column-gap: var(--row-item-spacer);
+  row-gap: 8px;
   width: 100%;
+}
+
+.form-variable-row-secondary {
+  display: flex;
+  align-items: start;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .form-variable-header {
@@ -840,13 +907,6 @@ h3 {
 
 .form-variable-header h3 {
   margin: 0;
-}
-
-.form-row-secondary {
-  display: flex;
-  align-items: start;
-  flex-direction: column;
-  gap: 8px;
 }
 
 input {
