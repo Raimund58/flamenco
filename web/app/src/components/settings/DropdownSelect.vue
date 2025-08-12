@@ -100,9 +100,3 @@ export default {
   </select>
   <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
 </template>
-
-<style>
-.error {
-  color: var(--color-status-failed);
-}
-</style>

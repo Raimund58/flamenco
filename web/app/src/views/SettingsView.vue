@@ -481,8 +481,7 @@ export default {
         <template v-if="category.id === 'variables'">
           <<<<<<< HEAD =======
           <h2 id="variables">Variables</h2>
-          >>>>>>> a4c3217a (Add required props for settings form values)
-          <div class="form-row">
+          <div class="form-col">
             <div class="form-variable-row">
               <input
                 @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
@@ -529,7 +528,7 @@ export default {
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
                 :label="index === 0 ? entry.value.label : ''" />
-              <div class="form-variable-row-secondary">
+              <div class="form-variable-col">
                 <label v-if="index === 0" :for="variableName + index + '.platform'">{{
                   entry.platform.label
                 }}</label>
@@ -537,7 +536,7 @@ export default {
                 for settings form values) :options="platformOptions" v-model="entry.platform.value"
                 :id="variableName + index + '.platform'" />
               </div>
-              <div class="form-variable-row-secondary">
+              <div class="form-variable-col">
                 <label v-if="index === 0" :for="variableName + index + '.audience'">{{
                   entry.audience.label
                 }}</label>
@@ -548,6 +547,7 @@ export default {
               <button
                 type="button"
                 class="delete-button with-error-message"
+                :class="['delete-button', { 'margin-top': index === 0 }]"
                 @click="handleDeleteVariableConfig(variableName, index)">
                 -
               </button>
@@ -581,7 +581,7 @@ export default {
                       v-for="(garbageCollectSetting, garbageCollectKey) in shamanSetting"
                       :key="'garbageCollect' + garbageCollectKey">
                       <div
-                        class="form-row"
+                        class="form-col"
                         v-if="garbageCollectSetting.type === inputTypes.timeDuration">
                         <label :for="'shaman.garbageCollect.' + garbageCollectKey">{{
                           garbageCollectSetting.label
@@ -647,7 +647,7 @@ export default {
                   v-model:value="config[key].value"
                   :id="key" />
               </template>
-              <div v-else-if="config[key].type === inputTypes.timeDuration" class="form-row">
+              <div v-else-if="config[key].type === inputTypes.timeDuration" class="form-col">
                 <label :for="key">
                   {{ config[key].label }}
                 </label>
@@ -693,6 +693,21 @@ export default {
   --column-item-spacer: 25px;
   --section-spacer: 25px;
   --container-padding: 25px;
+
+  grid-column-start: col-1;
+  grid-column-end: col-3;
+
+  display: grid;
+  grid-gap: var(--grid-gap);
+  grid-template-areas:
+    'header header'
+    'side main'
+    'footer footer';
+  grid-template-columns: minmax(var(--min-side-area-width), var(--max-side-area-width)) minmax(
+      var(--min-form-area-width),
+      var(--max-form-area-width)
+    );
+  grid-template-rows: var(--nav-height) 1fr;
 }
 
 .hidden {
@@ -738,9 +753,9 @@ export default {
   height: 25px;
 }
 
-.delete-button.with-error-message {
-  /* This is the form row height minus the button's height, 
-  giving it proper spacing if an error message appears under the input */
+.delete-button.margin-top {
+  /* This is calculated by subtracting the button height from the form row height, 
+  aligning it properly with the inputs */
   margin-top: 25px;
 }
 
@@ -799,22 +814,6 @@ button {
   padding: 2px 10px;
   z-index: 100;
 }
-.yaml-view-container {
-  grid-column-start: col-1;
-  grid-column-end: col-3;
-
-  display: grid;
-  grid-gap: var(--grid-gap);
-  grid-template-areas:
-    'header header'
-    'side main'
-    'footer footer';
-  grid-template-columns: minmax(var(--min-side-area-width), var(--max-side-area-width)) minmax(
-      var(--min-form-area-width),
-      var(--max-form-area-width)
-    );
-  grid-template-rows: var(--nav-height) 1fr;
-}
 
 .side-container {
   grid-area: side;
@@ -859,7 +858,7 @@ h3 {
   margin-bottom: 50px;
 }
 
-.form-row {
+.form-col {
   display: flex;
   align-items: start;
   flex-direction: column;
@@ -889,7 +888,7 @@ h3 {
   width: 100%;
 }
 
-.form-variable-row-secondary {
+.form-variable-col {
   display: flex;
   align-items: start;
   flex-direction: column;

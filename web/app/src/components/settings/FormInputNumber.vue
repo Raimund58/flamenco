@@ -1,5 +1,5 @@
 <template>
-  <div class="form-row">
+  <div class="form-col">
     <label :for="id">{{ label }}</label>
     <input
       :required="required"

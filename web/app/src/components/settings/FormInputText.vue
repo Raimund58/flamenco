@@ -2,7 +2,7 @@
   <div
     :class="{
       hidden: hidden,
-      'form-row': !hidden,
+      'form-col': !hidden,
     }">
     <label v-if="label" :for="id">{{ label }}</label>
     <input
