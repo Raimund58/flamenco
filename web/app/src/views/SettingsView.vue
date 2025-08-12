@@ -42,24 +42,32 @@ const inputTypes = {
   audience: 'Audience', // dropdown
 };
 
-const inputsByCategory = {
-  core: ['manager_name', 'database', 'database_check_period', 'listen', 'autodiscoverable'],
-  storage: ['local_manager_storage_path', 'shared_storage_path', 'shaman'],
-  timeoutFailures: [
-    'task_timeout',
-    'worker_timeout',
-    'blocklist_threshold',
-    'task_fail_after_softfail_count',
-  ],
-  // mqtt, variables, and storage.shaman have nesting that needs special handling
-};
-
 const categories = [
-  { link: '#core-settings', label: 'Core Settings' },
-  { link: '#storage', label: 'Storage' },
-  { link: '#timeout-failures', label: 'Timeout & Failures' },
-  { link: '#mqtt', label: 'MQTT' },
-  { link: '#variables', label: 'Variables' },
+  {
+    id: 'core-settings',
+    label: 'Core Settings',
+    settings: ['manager_name', 'database', 'database_check_period', 'listen', 'autodiscoverable'],
+  },
+  {
+    id: 'storage',
+    label: 'Storage',
+    settings: ['local_manager_storage_path', 'shared_storage_path', 'shaman'],
+  },
+  {
+    id: 'timeout-failures',
+    label: 'Timeout & Failures',
+    settings: [
+      'task_timeout',
+      'worker_timeout',
+      'blocklist_threshold',
+      'task_fail_after_softfail_count',
+    ],
+  },
+  {
+    id: 'mqtt',
+    label: 'MQTT',
+  },
+  { id: 'variables', label: 'Variables' },
 ];
 
 // the initialFormValues object matches the hierarchy from flamenco-manager.yaml, making it easy to override and import
@@ -206,7 +214,6 @@ export default {
     platformOptions,
     audienceOptions,
     categories,
-    inputsByCategory,
   }),
   created() {
     this.importConfig();
@@ -422,7 +429,7 @@ export default {
   <main class="yaml-view-container">
     <nav class="nav-container">
       <div v-for="category in categories" :key="category">
-        <a :href="category.link">{{ category.label }}</a>
+        <a :href="'#' + category.id">{{ category.label }}</a>
       </div>
       <!-- TODO: Add a "Reset to Previous Value button" -->
       <button type="submit" form="config-form" class="save-button" :disabled="!canSave()">
@@ -454,172 +461,165 @@ export default {
     </aside>
     <form id="config-form" class="form-container" @submit.prevent="saveConfig">
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
-      <!-- Core Settings -->
-      <h2 id="core-settings">Core Settings</h2>
-      <section class="form-section">
-        <template v-for="key in inputsByCategory.core" :key="key">
-          <template v-if="config[key].type === inputTypes.string">
-            <FormInputText :id="key" v-model:value="config[key].value" :label="config[key].label" />
-          </template>
-          <template v-if="config[key].type === inputTypes.boolean">
-            <FormInputSwitchCheckbox
-              :label="config[key].label"
-              v-model="config[key].value"
-              :description="config[key].description" />
-          </template>
-          <div v-if="config[key].type === inputTypes.timeDuration" class="form-row">
-            <label :for="key">
-              {{ config[key].label }}
-            </label>
-            <DropdownSelect :options="timeDurationOptions" v-model="config[key].value" :id="key" />
-          </div>
-        </template>
-      </section>
-      <!-- Storage -->
-      <h2 id="storage">Storage</h2>
-      <section class="form-section">
-        <template v-for="key in inputsByCategory.storage" :key="key">
-          <template v-if="config[key].type === inputTypes.string">
-            <FormInputText :id="key" v-model:value="config[key].value" :label="config[key].label" />
-          </template>
-          <!-- Shaman -->
-          <template v-else>
-            <h3>Shaman Storage</h3>
-            <template v-for="(shamanSetting, key) in config.shaman" :key="key">
-              <template v-if="shamanSetting.type === inputTypes.boolean">
+      <template v-for="category in categories" :key="category">
+        <h2 :id="category.id">{{ category.label }}</h2>
+        <!-- MQTT -->
+        <template v-if="category.id === 'mqtt'">
+          <section class="form-section">
+            <template v-for="(mqttSetting, key) in config.mqtt" :key="key">
+              <template v-if="mqttSetting.type === inputTypes.boolean">
                 <FormInputSwitchCheckbox
-                  :label="shamanSetting.label"
-                  v-model="shamanSetting.value"
-                  :description="shamanSetting.description"
-                  :moreInfoText="shamanSetting.moreInfoText"
-                  :moreInfoLinkUrl="shamanSetting.moreInfoLinkUrl"
-                  :moreInfoLinkLabel="shamanSetting.moreInfoLinkLabel" />
+                  :label="mqttSetting.label"
+                  v-model="mqttSetting.value"
+                  :description="mqttSetting.description"
+                  :moreInfoText="mqttSetting.moreInfoText"
+                  :moreInfoLinkUrl="mqttSetting.moreInfoLinkUrl"
+                  :moreInfoLinkLabel="mqttSetting.moreInfoLinkLabel" />
               </template>
-              <!-- Shaman Garbage Collect -->
-              <template v-else-if="key === 'garbageCollect'">
-                <span :class="{ hidden: !config.shaman.enabled.value }"
-                  >Garbage Collection Settings</span
-                >
-                <template
-                  v-for="(garbageCollectSetting, key) in shamanSetting"
-                  :key="'garbageCollect' + key">
-                  <div
-                    class="form-row"
-                    v-if="garbageCollectSetting.type === inputTypes.timeDuration">
-                    <label :for="'shaman.garbageCollect.' + key">{{
-                      garbageCollectSetting.label
-                    }}</label>
-                    <DropdownSelect
-                      :disabled="!config.shaman.enabled.value"
-                      :options="timeDurationOptions"
-                      v-model="garbageCollectSetting.value"
-                      :id="'shaman.garbageCollect.' + key" />
-                  </div>
+              <template v-else-if="key === 'client'">
+                <template v-for="(clientSetting, key) in mqttSetting" :key="key">
+                  <template v-if="clientSetting.type === inputTypes.string">
+                    <FormInputText
+                      :disabled="!config.mqtt.enabled.value"
+                      :id="'mqtt.client.' + key"
+                      v-model:value="clientSetting.value"
+                      :label="clientSetting.label" />
+                  </template>
                 </template>
               </template>
             </template>
-          </template>
+          </section>
         </template>
-      </section>
-      <!-- Timeout & Failures -->
-      <h2 id="timeout-failures">Timeout & Failures</h2>
-      <section class="form-section">
-        <template v-for="key in inputsByCategory.timeoutFailures" :key="key">
-          <div v-if="config[key].type === inputTypes.timeDuration" class="form-row">
-            <label :for="key">{{ config[key].label }}</label>
-            <DropdownSelect :options="timeDurationOptions" v-model="config[key].value" :id="key" />
+        <!-- Variables -->
+        <template v-else-if="category.id === 'variables'">
+          <div class="form-row">
+            <div class="form-variable-row">
+              <input
+                @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
+                placeholder="variableName"
+                type="text"
+                :id="newVariableName"
+                v-model="newVariableName" />
+              <button
+                type="button"
+                title="Enter a variable"
+                @click="handleAddVariable"
+                :disabled="!canAddVariable()">
+                Add Variable
+              </button>
+            </div>
           </div>
-          <template v-if="config[key].type === inputTypes.number">
-            <FormInputNumber
-              :label="config[key].label"
-              :min="0"
-              v-model:value="config[key].value"
-              :id="key" />
-          </template>
+          <section
+            class="form-variable-section"
+            v-for="(variable, variableName) in config.variables"
+            :key="variableName">
+            <div class="form-variable-header">
+              <h3>
+                <pre>{{ variableName }}</pre>
+              </h3>
+              <button type="button" @click="handleDeleteVariable(variableName)">Delete</button>
+            </div>
+            <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
+              <FormInputText
+                required
+                :id="variableName + '[' + index + ']' + '.value'"
+                v-model:value="entry.value.value"
+                :label="entry.value.label" />
+              <div class="form-row-secondary">
+                <label :for="variableName + index + '.platform'">{{ entry.platform.label }}</label>
+                <DropdownSelect
+                  :options="platformOptions"
+                  v-model="entry.platform.value"
+                  :id="variableName + index + '.platform'" />
+              </div>
+              <div class="form-row-secondary">
+                <label :for="variableName + index + '.audience'">{{ entry.audience.label }}</label>
+                <DropdownSelect
+                  :options="audienceOptions"
+                  v-model="entry.audience.value"
+                  :id="variableName + index + '.audience'" />
+              </div>
+              <button type="button" @click="handleDeleteVariableConfig(variableName, index)">
+                Delete
+              </button>
+            </div>
+            <button type="button" @click="handleAddVariableConfig(variableName)">Add</button>
+          </section>
         </template>
-      </section>
-      <!-- MQTT -->
-      <h2 id="mqtt">MQTT</h2>
-      <section class="form-section">
-        <template v-for="(mqttSetting, key) in config.mqtt" :key="key">
-          <template v-if="mqttSetting.type === inputTypes.boolean">
-            <FormInputSwitchCheckbox
-              :label="mqttSetting.label"
-              v-model="mqttSetting.value"
-              :description="mqttSetting.description"
-              :moreInfoText="mqttSetting.moreInfoText"
-              :moreInfoLinkUrl="mqttSetting.moreInfoLinkUrl"
-              :moreInfoLinkLabel="mqttSetting.moreInfoLinkLabel" />
-          </template>
-          <!-- TODO: hide inputs in a drawer if disabled -->
-          <template v-else-if="key === 'client'">
-            <template v-for="(clientSetting, key) in mqttSetting" :key="key">
-              <template v-if="clientSetting.type === inputTypes.string">
-                <FormInputText
-                  :disabled="!config.mqtt.enabled.value"
-                  :id="'mqtt.client.' + key"
-                  v-model:value="clientSetting.value"
-                  :label="clientSetting.label" />
+        <!-- Render all other sections dynamically -->
+        <template v-else>
+          <section class="form-section">
+            <template v-for="key in category.settings" :key="key">
+              <!-- Shaman -->
+              <template v-if="key === 'shaman'">
+                <h3>Shaman Storage</h3>
+                <template v-for="(shamanSetting, key) in config.shaman" :key="key">
+                  <template v-if="shamanSetting.type === inputTypes.boolean">
+                    <FormInputSwitchCheckbox
+                      :label="shamanSetting.label"
+                      v-model="shamanSetting.value"
+                      :description="shamanSetting.description"
+                      :moreInfoText="shamanSetting.moreInfoText"
+                      :moreInfoLinkUrl="shamanSetting.moreInfoLinkUrl"
+                      :moreInfoLinkLabel="shamanSetting.moreInfoLinkLabel" />
+                  </template>
+                  <!-- Shaman Garbage Collect -->
+                  <template v-else-if="key === 'garbageCollect'">
+                    <span :class="{ hidden: !config.shaman.enabled.value }"
+                      >Garbage Collection Settings</span
+                    >
+                    <template
+                      v-for="(garbageCollectSetting, key) in shamanSetting"
+                      :key="'garbageCollect' + key">
+                      <div
+                        class="form-row"
+                        v-if="garbageCollectSetting.type === inputTypes.timeDuration">
+                        <label :for="'shaman.garbageCollect.' + key">{{
+                          garbageCollectSetting.label
+                        }}</label>
+                        <DropdownSelect
+                          :disabled="!config.shaman.enabled.value"
+                          :options="timeDurationOptions"
+                          v-model="garbageCollectSetting.value"
+                          :id="'shaman.garbageCollect.' + key" />
+                      </div>
+                    </template>
+                  </template>
+                </template>
               </template>
+              <!-- Render all other input types dynamically -->
+              <template v-else-if="config[key].type === inputTypes.string">
+                <FormInputText
+                  :id="key"
+                  v-model:value="config[key].value"
+                  :label="config[key].label" />
+              </template>
+              <template v-else-if="config[key].type === inputTypes.boolean">
+                <FormInputSwitchCheckbox
+                  :label="config[key].label"
+                  v-model="config[key].value"
+                  :description="config[key].description" />
+              </template>
+              <template v-if="config[key].type === inputTypes.number">
+                <FormInputNumber
+                  :label="config[key].label"
+                  :min="0"
+                  v-model:value="config[key].value"
+                  :id="key" />
+              </template>
+              <div v-else-if="config[key].type === inputTypes.timeDuration" class="form-row">
+                <label :for="key">
+                  {{ config[key].label }}
+                </label>
+                <DropdownSelect
+                  :options="timeDurationOptions"
+                  v-model="config[key].value"
+                  :id="key" />
+              </div>
             </template>
-          </template>
+          </section>
         </template>
-      </section>
-      <!-- Variables -->
-      <h2 id="variables">Variables</h2>
-      <div class="form-row">
-        <div class="form-variable-row">
-          <input
-            @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
-            placeholder="variableName"
-            type="text"
-            :id="newVariableName"
-            v-model="newVariableName" />
-          <button
-            type="button"
-            title="Enter a variable"
-            @click="handleAddVariable"
-            :disabled="!canAddVariable()">
-            Add Variable
-          </button>
-        </div>
-      </div>
-      <section
-        class="form-variable-section"
-        v-for="(variable, variableName) in config.variables"
-        :key="variableName">
-        <div class="form-variable-header">
-          <h3>
-            <pre>{{ variableName }}</pre>
-          </h3>
-          <button type="button" @click="handleDeleteVariable(variableName)">Delete</button>
-        </div>
-        <div class="form-variable-row" v-for="(entry, index) in variable.values" :key="index">
-          <FormInputText
-            required
-            :id="variableName + '[' + index + ']' + '.value'"
-            v-model:value="entry.value.value"
-            :label="entry.value.label" />
-          <div class="form-row-secondary">
-            <label :for="variableName + index + '.platform'">{{ entry.platform.label }}</label>
-            <DropdownSelect
-              :options="platformOptions"
-              v-model="entry.platform.value"
-              :id="variableName + index + '.platform'" />
-          </div>
-          <div class="form-row-secondary">
-            <label :for="variableName + index + '.audience'">{{ entry.audience.label }}</label>
-            <DropdownSelect
-              :options="audienceOptions"
-              v-model="entry.audience.value"
-              :id="variableName + index + '.audience'" />
-          </div>
-          <button type="button" @click="handleDeleteVariableConfig(variableName, index)">
-            Delete
-          </button>
-        </div>
-        <button type="button" @click="handleAddVariableConfig(variableName)">Add</button>
-      </section>
+      </template>
     </form>
   </main>
 
