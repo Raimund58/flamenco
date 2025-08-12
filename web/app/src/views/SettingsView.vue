@@ -216,6 +216,8 @@ export default {
     config: JSON.parse(JSON.stringify(initialFormValues)),
     originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
     newVariableName: '',
+    newVariableErrorMessage: '',
+    newVariableTouched: false,
     metaAPI: new MetaApi(getAPIClient()),
 
     // Static data
@@ -234,18 +236,36 @@ export default {
     },
   },
   methods: {
+    addVariableOnInput() {
+      this.newVariableTouched = true;
+    },
     canAddVariable() {
-      // Duplicate variable name
-      if (this.newVariableName in this.config.variables) {
-        // TODO: add error message here
+      // Don't show an error message if the field is blank e.g. after a user adds a variable name
+      // but still prevent variable addition
+      if (this.newVariableName === '') {
+        this.newVariableErrorMessage = '';
         return false;
       }
 
-      // Whitespace only
-      if (!this.newVariableName.trim()) {
-        // TODO: add error message here
+      // Duplicate variable name
+      if (this.newVariableName in this.config.variables) {
+        this.newVariableErrorMessage = 'Duplicate variable name found.';
         return false;
       }
+  
+      // Whitespace only
+      if (!this.newVariableName.trim()) {
+        this.newVariableErrorMessage = 'Must have at least one non-whitespace character.';
+        return false;
+      }
+
+      // Curly brace detection
+      if (this.newVariableName.match(/[{}]/)) {
+        this.newVariableErrorMessage =
+          'Variable name cannot contain any of the following characters: {}';
+        return false;
+      }
+      this.newVariableErrorMessage = '';
       return true;
     },
     handleAddVariable() {
@@ -484,6 +504,7 @@ export default {
           <div class="form-col">
             <div class="form-variable-row">
               <input
+                @input="addVariableOnInput"
                 @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
                 placeholder="variableName"
                 type="text"
@@ -497,6 +518,15 @@ export default {
                 Add Variable
               </button>
             </div>
+            <span
+              :class="[
+                'error',
+                {
+                  hidden: !newVariableErrorMessage || !newVariableTouched,
+                },
+              ]"
+              >{{ newVariableErrorMessage }}
+            </span>
           </div>
           <section
             class="form-variable-section"
@@ -737,6 +767,10 @@ export default {
 #mqtt:target,
 #variables:target {
   color: var(--color-accent-text);
+}
+
+.error {
+  color: var(--color-status-failed);
 }
 
 .delete-button {
