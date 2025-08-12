@@ -6,7 +6,41 @@ select {
 
 <script>
 export default {
-  props: ['modelValue', 'id', 'disabled', 'options', 'required', 'strict'],
+  data() {
+    return {
+      errorMsg: '',
+    };
+  },
+  props: {
+    modelValue: {
+      type: String,
+      required: true,
+    },
+    id: {
+      type: String,
+      required: true,
+    },
+    // options is a k,v map where
+    // k is the value to be saved in modelValue and
+    // v is the label to be rendered to the user
+    options: {
+      type: Object,
+      required: true,
+    },
+    disabled: {
+      type: Boolean,
+      required: false,
+    },
+    required: {
+      type: Boolean,
+      required: false,
+    },
+    // Input validation to ensure the value matches one of the options
+    strict: {
+      type: Boolean,
+      required: false,
+    },
+  },
   emits: ['update:modelValue'],
   created() {
     // On init, if strict is enabled, and the value is a non-option, print the error message
@@ -22,6 +56,13 @@ export default {
   },
   methods: {
     onChange(event) {
+      // If required is enabled, and the value is empty, print the error message
+      if (event.target.value === '' && this.required) {
+        this.errorMsg = 'Selection required.';
+      } else {
+        this.errorMsg = '';
+      }
+
       // Update the value from the parent component
       this.$emit('update:modelValue', event.target.value);
     },
@@ -30,12 +71,7 @@ export default {
 </script>
 
 <template>
-  <select
-    :required="required"
-    :id="id"
-    :value="modelValue"
-    @change="$emit('update:modelValue', $event.target.value)"
-    :disabled="disabled">
+  <select :required="required" :id="id" :value="modelValue" @change="onChange" :disabled="disabled">
     <!-- The default to show and select if modelValue is a non-option and either an empty string, null, or undefined -->
     <option
       :value="''"
@@ -62,4 +98,11 @@ export default {
       <option :value="o">{{ options[o] }}</option>
     </template>
   </select>
+  <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
 </template>
+
+<style>
+.error {
+  color: var(--color-status-failed);
+}
+</style>
