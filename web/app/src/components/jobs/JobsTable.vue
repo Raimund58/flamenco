@@ -38,6 +38,7 @@ export default {
       availableStatuses: [], // Will be filled after data is loaded from the backend.
       jobs: useJobs(),
       lastSelectedJobPosition: null,
+      _interval_id: 0,
     };
   },
   mounted() {
@@ -98,9 +99,21 @@ export default {
     this.tabulator.on('tableBuilt', this._onTableBuilt);
 
     window.addEventListener('resize', this.recalcTableHeight);
+
+    // Redraw visible rows periodically, to ensure relative 'updated' timestamps
+    // are updated.
+    this._interval_id = window.setInterval(() => {
+      if (!this.tabulator.initialized) return;
+      for (let what_is_this of this.tabulator.rowManager.displayRows) {
+        for (let row_ish_object of what_is_this) {
+          row_ish_object.component.reformat();
+        }
+      }
+    }, 1000);
   },
   unmounted() {
     window.removeEventListener('resize', this.recalcTableHeight);
+    if (this._interval_id) window.clearInterval(this._interval_id);
   },
   watch: {
     activeJobID(newJobID, oldJobID) {
