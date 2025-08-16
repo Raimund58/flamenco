@@ -21,7 +21,7 @@ import (
 var (
 	regexpFileSaved     = regexp.MustCompile(`^Saved: '(.*)'`)
 	regexpFrameRendered = regexp.MustCompile(`^Time: ([0-9:.]+)`)
-	regexpFrameSkipped  = regexp.MustCompile(`^skipping existing frame`)
+	regexpFrameSkipped  = regexp.MustCompile(`^skipping existing frame "(.*)"`)
 )
 
 type BlenderParameters struct {
@@ -203,12 +203,17 @@ func (ce *CommandExecutor) processLineBlender(ctx context.Context, logger zerolo
 
 	{ // Handle "frame skipped" indicator.
 		match := regexpFrameSkipped.FindStringSubmatch(line)
-		if len(match) > 0 {
-			logger.Info().Msg("blender-render: frame skipped")
+		if len(match) >= 2 {
+			filename := match[1]
 
-			err := ce.listener.TaskStep(ctx, taskID)
-			if err != nil {
+			logger = logger.With().Str("outputFile", filename).Logger()
+			logger.Debug().Msg("blender-render: frame skipped")
+
+			if err := ce.listener.TaskStep(ctx, taskID); err != nil {
 				logger.Warn().Err(err).Msg("error submitting task progress to listener")
+			}
+			if err := ce.listener.OutputProduced(ctx, taskID, filename); err != nil {
+				logger.Warn().Err(err).Msg("error submitting output to listener")
 			}
 		}
 	}
