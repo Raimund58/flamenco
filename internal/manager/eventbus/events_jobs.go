@@ -36,12 +36,14 @@ func NewJobUpdate(job *persistence.Job) api.EventJobUpdate {
 // the caller.
 func NewTaskUpdate(task persistence.Task, jobUUID string) api.EventTaskUpdate {
 	taskUpdate := api.EventTaskUpdate{
-		Id:       task.UUID,
-		JobId:    jobUUID,
-		Name:     task.Name,
-		Updated:  task.UpdatedAt.Time,
-		Status:   task.Status,
-		Activity: task.Activity,
+		Id:             task.UUID,
+		JobId:          jobUUID,
+		Name:           task.Name,
+		Updated:        task.UpdatedAt.Time,
+		Status:         task.Status,
+		Activity:       task.Activity,
+		StepsCompleted: int(task.StepsCompleted),
+		StepsTotal:     int(task.StepsTotal),
 	}
 	return taskUpdate
 }

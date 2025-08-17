@@ -77,6 +77,8 @@ CREATE TABLE tasks (
   last_touched_at datetime,
   commands jsonb NOT NULL,
   activity varchar(255) DEFAULT '' NOT NULL,
+  steps_completed integer DEFAULT 0 NOT NULL,
+  steps_total integer DEFAULT 0 NOT NULL,
   PRIMARY KEY (id),
   UNIQUE(job_id, index_in_job),
   CONSTRAINT fk_tasks_job FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE,

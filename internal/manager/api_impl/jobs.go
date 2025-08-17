@@ -730,16 +730,18 @@ func taskJobWorkertoAPI(taskJobWorker persistence.TaskJobWorker) api.Task {
 
 func taskToAPI(task *persistence.Task, jobUUID, workerUUID string) api.Task {
 	apiTask := api.Task{
-		Id:         task.UUID,
-		IndexInJob: int(task.IndexInJob),
-		JobId:      jobUUID,
-		Name:       task.Name,
-		Priority:   int(task.Priority),
-		TaskType:   task.Type,
-		Created:    task.CreatedAt,
-		Updated:    task.UpdatedAt.Time,
-		Status:     task.Status,
-		Activity:   task.Activity,
+		Id:             task.UUID,
+		IndexInJob:     int(task.IndexInJob),
+		JobId:          jobUUID,
+		Name:           task.Name,
+		Priority:       int(task.Priority),
+		TaskType:       task.Type,
+		Created:        task.CreatedAt,
+		Updated:        task.UpdatedAt.Time,
+		Status:         task.Status,
+		Activity:       task.Activity,
+		StepsCompleted: int(task.StepsCompleted),
+		StepsTotal:     int(task.StepsTotal),
 
 		// TODO: update the web frontend just use the UUID, as we have not enough
 		// info here to fill the name & address fields.

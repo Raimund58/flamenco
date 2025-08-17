@@ -63,9 +63,18 @@ export default {
           field: 'status',
           sorter: 'string',
           formatter: (cell) => {
+            const data = cell.getData();
             const status = cell.getData().status;
             const dot = indicator(status);
-            return `${dot} ${status}`;
+
+            if (data.steps_total == 0) {
+              return `${dot} ${status}`;
+            }
+
+            const progress = data.steps_completed / data.steps_total;
+            const width = Math.round(progress * 100);
+            console.log(`formatted task with progress ${width}%`)
+            return `<div class='progress' style='width: ${width}%'></div> ${dot} ${status}`;
           },
         },
         { title: 'Name', field: 'name', sorter: 'string', minWidth: 104 },
@@ -99,7 +108,8 @@ export default {
       rowFormatter(row) {
         const data = row.getData();
         const isActive = data.id === vueComponent.taskID;
-        row.getElement().classList.toggle('active-row', isActive);
+        const rowElement = row.getElement();
+        rowElement.classList.toggle('active-row', isActive);
       },
       initialSort: [{ column: 'updated', dir: 'desc' }],
       layout: 'fitDataFill',
@@ -222,6 +232,7 @@ export default {
       }
     },
     processTaskUpdate(taskUpdate) {
+      console.log("taskUpdate:", taskUpdate);
       // Any updates to tasks i.e. status changes will need to reflect its changes to the rows on Tabulator here.
       // updateData() will only overwrite properties that are actually set on
       // taskUpdate, and leave the rest as-is.
@@ -230,6 +241,9 @@ export default {
           .updateData([taskUpdate])
           .then(this.sortData)
           .then(() => {
+            // Reformat the row, to ensure the progress bar is updated.
+            this._reformatRow(taskUpdate.id);
+
             this.tabulator.redraw();
           }); // Resize columns based on new data.
       }
@@ -370,3 +384,15 @@ export default {
   },
 };
 </script>
+<style>
+.tabulator-cell .progress {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background-color: var(--color-accent);
+}
+
+</style>
