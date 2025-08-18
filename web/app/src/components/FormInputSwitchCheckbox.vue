@@ -112,7 +112,7 @@ label {
 }
 
 /* Hide default HTML checkbox */
-.switch input {
+.switch input[type='checkbox'] {
   opacity: 0;
   width: 0;
   height: 0;
