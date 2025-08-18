@@ -66,6 +66,7 @@ const categories = [
   {
     id: 'mqtt',
     label: 'MQTT',
+    settings: ['mqtt'],
   },
   { id: 'variables', label: 'Variables' },
 ];
@@ -463,35 +464,8 @@ export default {
       <h1 id="flamenco-manager-setup">Flamenco Manager Setup</h1>
       <template v-for="category in categories" :key="category">
         <h2 :id="category.id">{{ category.label }}</h2>
-        <!-- MQTT -->
-        <template v-if="category.id === 'mqtt'">
-          <section class="form-section">
-            <template v-for="(mqttSetting, key) in config.mqtt" :key="key">
-              <template v-if="mqttSetting.type === inputTypes.boolean">
-                <FormInputSwitchCheckbox
-                  :label="mqttSetting.label"
-                  v-model="mqttSetting.value"
-                  :description="mqttSetting.description"
-                  :moreInfoText="mqttSetting.moreInfoText"
-                  :moreInfoLinkUrl="mqttSetting.moreInfoLinkUrl"
-                  :moreInfoLinkLabel="mqttSetting.moreInfoLinkLabel" />
-              </template>
-              <template v-else-if="key === 'client'">
-                <template v-for="(clientSetting, key) in mqttSetting" :key="key">
-                  <template v-if="clientSetting.type === inputTypes.string">
-                    <FormInputText
-                      :disabled="!config.mqtt.enabled.value"
-                      :id="'mqtt.client.' + key"
-                      v-model:value="clientSetting.value"
-                      :label="clientSetting.label" />
-                  </template>
-                </template>
-              </template>
-            </template>
-          </section>
-        </template>
         <!-- Variables -->
-        <template v-else-if="category.id === 'variables'">
+        <template v-if="category.id === 'variables'">
           <div class="form-row">
             <div class="form-variable-row">
               <input
@@ -583,6 +557,33 @@ export default {
                           v-model="garbageCollectSetting.value"
                           :id="'shaman.garbageCollect.' + key" />
                       </div>
+                    </template>
+                  </template>
+                </template>
+              </template>
+              <!-- MQTT -->
+              <template v-else-if="key === 'mqtt'">
+                <template v-for="(mqttSetting, mqttKey) in config.mqtt" :key="mqttKey">
+                  <template v-if="mqttSetting.type === inputTypes.boolean">
+                    <FormInputSwitchCheckbox
+                      :label="mqttSetting.label"
+                      v-model="mqttSetting.value"
+                      :description="mqttSetting.description"
+                      :moreInfoText="mqttSetting.moreInfoText"
+                      :moreInfoLinkUrl="mqttSetting.moreInfoLinkUrl"
+                      :moreInfoLinkLabel="mqttSetting.moreInfoLinkLabel" />
+                  </template>
+                  <!-- MQTT Client -->
+                  <template
+                    v-else-if="mqttKey === 'client'"
+                    v-for="(clientSetting, clientKey) in config.mqtt.client"
+                    :key="clientKey">
+                    <template v-if="clientSetting.type === inputTypes.string">
+                      <FormInputText
+                        :disabled="!config.mqtt.enabled.value"
+                        :id="'mqtt.client.' + clientKey"
+                        v-model:value="clientSetting.value"
+                        :label="clientSetting.label" />
                     </template>
                   </template>
                 </template>
