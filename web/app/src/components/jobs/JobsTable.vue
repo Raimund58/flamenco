@@ -261,7 +261,7 @@ export default {
     handleMassSelect() {
       // Find the most recent updated timestamp from selected jobs
       const mostRecentlyUpdatedJob = this.jobs.selectedJobs.reduce((mostRecent, current) => {
-        return current.updated > mostRecent.updated ? current.updated : mostRecent;
+        return current.updated > mostRecent.updated ? current : mostRecent;
       });
 
       // Find the job rows whose updated timestamp is less than or equal to the most recent updated timestamp
