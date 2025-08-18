@@ -348,9 +348,17 @@ export default {
     /**
      * Exports the form config and overwrites the existing flamenco-manager.yaml
      */
-    saveConfig() {
+    async saveConfig() {
       const configToSave = this.exportConfig();
-      this.metaAPI.updateConfigurationFile(configToSave);
+
+      try {
+        await this.metaAPI.updateConfigurationFile(configToSave);
+
+        // Update the original config so that isDirty reads false after a successful save
+        this.originalConfig = JSON.parse(JSON.stringify(this.config));
+      } catch (e) {
+        console.error(e);
+      }
     },
     /**
      * Imports the config from the backend and populates the form values
