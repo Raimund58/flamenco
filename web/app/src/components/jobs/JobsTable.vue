@@ -272,6 +272,8 @@ export default {
       );
 
       this.tabulator.selectRow(rowsToSelect);
+
+      this.jobs.setSelectedJobs(this.getSelectedJobs()); // Set the selected jobs according to tabulator's selected rows
     },
     handleMultiSelect(event, row, tabulator) {
       const position = row.getPosition();
