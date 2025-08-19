@@ -502,16 +502,20 @@ export default {
                 required
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
-                :label="entry.value.label" />
+                :label="index === 0 ? entry.value.label : ''" />
               <div class="form-row-secondary">
-                <label :for="variableName + index + '.platform'">{{ entry.platform.label }}</label>
+                <label v-if="index === 0" :for="variableName + index + '.platform'">{{
+                  entry.platform.label
+                }}</label>
                 <DropdownSelect
                   :options="platformOptions"
                   v-model="entry.platform.value"
                   :id="variableName + index + '.platform'" />
               </div>
               <div class="form-row-secondary">
-                <label :for="variableName + index + '.audience'">{{ entry.audience.label }}</label>
+                <label v-if="index === 0" :for="variableName + index + '.audience'">{{
+                  entry.audience.label
+                }}</label>
                 <DropdownSelect
                   :options="audienceOptions"
                   v-model="entry.audience.value"
