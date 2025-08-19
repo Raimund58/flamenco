@@ -71,23 +71,12 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 .form-switch-row {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-}
-
-p {
-  line-height: 1.5;
-  color: var(--color-text-hint);
-  margin: 0;
-  white-space: pre-line;
-}
-
-label {
   width: 100%;
 }
 

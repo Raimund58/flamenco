@@ -638,7 +638,7 @@ export default {
   </footer>
 </template>
 
-<style scoped>
+<style>
 .yaml-view-container {
   --nav-height: 35px;
   --button-height: 35px;
@@ -661,6 +661,11 @@ export default {
 .hidden {
   display: none;
 }
+
+.error {
+  color: var(--color-status-failed);
+}
+
 .file-name {
   font-style: italic;
 }
@@ -828,7 +833,7 @@ h3 {
 }
 
 input {
-  flex: 1;
+  height: var(--input-height);
 }
 
 input:disabled {

@@ -4,7 +4,7 @@
       hidden: hidden,
       'form-row': !hidden,
     }">
-    <label :for="id">{{ label }}</label>
+    <label v-if="label" :for="id">{{ label }}</label>
     <input
       :placeholder="placeholder"
       :required="required"
@@ -75,13 +75,3 @@ export default {
   },
 };
 </script>
-
-<style>
-.error {
-  color: var(--color-status-failed);
-}
-
-input {
-  height: var(--input-height);
-}
-</style>

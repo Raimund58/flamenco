@@ -89,20 +89,8 @@ export default {
 };
 </script>
 
-<style>
-.error {
-  color: var(--color-status-failed);
-}
-
-input {
-  height: var(--input-height);
-}
-
+<style scoped>
 input[type='number'] {
   max-width: 75px;
-}
-
-label {
-  width: 100%;
 }
 </style>
