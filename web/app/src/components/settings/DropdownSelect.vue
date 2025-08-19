@@ -42,27 +42,8 @@ export default {
     },
   },
   emits: ['update:modelValue'],
-  created() {
-    // On init, if strict is enabled, and the value is a non-option, print the error message
-    if (
-      this.strict &&
-      !(this.modelValue in this.options) &&
-      this.modelValue !== '' &&
-      this.modelValue !== null &&
-      this.modelValue !== undefined
-    ) {
-      this.errorMsg = 'Invalid option.';
-    }
-  },
   methods: {
     onChange(event) {
-      // If required is enabled, and the value is empty, print the error message
-      if (event.target.value === '' && this.required) {
-        this.errorMsg = 'Selection required.';
-      } else {
-        this.errorMsg = '';
-      }
-
       // Update the value from the parent component
       this.$emit('update:modelValue', event.target.value);
     },
@@ -98,5 +79,4 @@ export default {
       <option :value="o">{{ options[o] }}</option>
     </template>
   </select>
-  <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
 </template>

@@ -1,7 +1,7 @@
 <script>
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
-import DropdownSelect from '@/components/settings/DropdownSelect.vue';
+import FormInputDropdownSelect from '@/components/settings/FormInputDropdownSelect.vue';
 import FormInputSwitchCheckbox from '@/components/settings/FormInputSwitchCheckbox.vue';
 import FormInputText from '@/components/settings/FormInputText.vue';
 import FormInputNumber from '@/components/settings/FormInputNumber.vue';
@@ -206,10 +206,10 @@ export default {
   components: {
     NotificationBar,
     UpdateListener,
-    DropdownSelect,
     FormInputText,
     FormInputNumber,
     FormInputSwitchCheckbox,
+    FormInputDropdownSelect,
   },
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
@@ -564,22 +564,18 @@ export default {
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
                 :label="index === 0 ? entry.value.label : ''" />
-              <div class="form-variable-col">
-                <label v-if="index === 0" :for="variableName + index + '.platform'">{{
-                  entry.platform.label
-                }}</label>
-                <DropdownSelect <<<<<<< HEAD ======= required >>>>>>> a4c3217a (Add required props
-                for settings form values) :options="platformOptions" v-model="entry.platform.value"
+              <FormInputDropdownSelect
+                required
+                :label="index === 0 ? entry.platform.label : ''"
+                :options="platformOptions"
+                v-model="entry.platform.value"
                 :id="variableName + index + '.platform'" />
-              </div>
-              <div class="form-variable-col">
-                <label v-if="index === 0" :for="variableName + index + '.audience'">{{
-                  entry.audience.label
-                }}</label>
-                <DropdownSelect <<<<<<< HEAD ======= required strict >>>>>>> a4c3217a (Add required
-                props for settings form values) :options="audienceOptions"
-                v-model="entry.audience.value" :id="variableName + index + '.audience'" />
-              </div>
+              <FormInputDropdownSelect
+                required
+                :label="index === 0 ? entry.audience.label : ''"
+                :options="audienceOptions"
+                v-model="entry.audience.value"
+                :id="variableName + index + '.audience'" />
               <button
                 type="button"
                 class="delete-button with-error-message"
@@ -616,19 +612,16 @@ export default {
                     <template
                       v-for="(garbageCollectSetting, garbageCollectKey) in shamanSetting"
                       :key="'garbageCollect' + garbageCollectKey">
-                      <div
-                        class="form-col"
-                        v-if="garbageCollectSetting.type === inputTypes.timeDuration">
-                        <label :for="'shaman.garbageCollect.' + garbageCollectKey">{{
-                          garbageCollectSetting.label
-                        }}</label>
-                        <DropdownSelect
+                      <template v-if="garbageCollectSetting.type === inputTypes.timeDuration">
+                        <FormInputDropdownSelect
+                          strict
                           :required="config.shaman.garbageCollect[garbageCollectKey].required"
+                          :label="garbageCollectSetting.label"
                           :disabled="!config.shaman.enabled.value"
                           :options="timeDurationOptions"
                           v-model="garbageCollectSetting.value"
                           :id="'shaman.garbageCollect.' + garbageCollectKey" />
-                      </div>
+                      </template>
                     </template>
                   </template>
                 </template>
@@ -683,16 +676,14 @@ export default {
                   v-model:value="config[key].value"
                   :id="key" />
               </template>
-              <div v-else-if="config[key].type === inputTypes.timeDuration" class="form-col">
-                <label :for="key">
-                  {{ config[key].label }}
-                </label>
-                <DropdownSelect
+              <template v-else-if="config[key].type === inputTypes.timeDuration">
+                <FormInputDropdownSelect
                   :required="config[key].required"
+                  :label="config[key].label"
                   :options="timeDurationOptions"
                   v-model="config[key].value"
                   :id="key" />
-              </div>
+              </template>
             </template>
           </section>
         </template>
