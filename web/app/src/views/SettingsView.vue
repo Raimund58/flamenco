@@ -572,6 +572,7 @@ export default {
                 :id="variableName + index + '.platform'" />
               <FormInputDropdownSelect
                 required
+                strict
                 :label="index === 0 ? entry.audience.label : ''"
                 :options="audienceOptions"
                 v-model="entry.audience.value"
