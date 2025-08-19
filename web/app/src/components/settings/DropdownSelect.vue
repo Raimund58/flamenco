@@ -1,6 +1,6 @@
 <style scoped>
 select {
-  height: 35px;
+  height: var(--input-height);
 }
 </style>
 

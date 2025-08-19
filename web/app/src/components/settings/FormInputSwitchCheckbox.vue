@@ -72,14 +72,6 @@ export default {
 </script>
 
 <style>
-.form-row {
-  display: flex;
-  align-items: start;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
 .form-switch-row {
   display: flex;
   flex-direction: row;
@@ -93,10 +85,6 @@ p {
   color: var(--color-text-hint);
   margin: 0;
   white-space: pre-line;
-}
-
-.link {
-  text-decoration: underline;
 }
 
 label {

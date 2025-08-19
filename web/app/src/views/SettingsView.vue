@@ -834,8 +834,4 @@ input {
 input:disabled {
   background-color: var(--color-background-column);
 }
-
-label {
-  width: 100%;
-}
 </style>

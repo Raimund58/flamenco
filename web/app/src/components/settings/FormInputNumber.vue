@@ -90,32 +90,16 @@ export default {
 </script>
 
 <style>
-.hidden {
-  display: none;
-}
-
 .error {
   color: var(--color-status-failed);
 }
 
-.form-row {
-  display: flex;
-  align-items: start;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
 input {
-  height: 35px;
+  height: var(--input-height);
 }
 
 input[type='number'] {
   max-width: 75px;
-}
-
-input:disabled {
-  background-color: var(--color-background-column);
 }
 
 label {
