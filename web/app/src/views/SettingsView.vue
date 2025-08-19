@@ -252,7 +252,7 @@ export default {
         this.newVariableErrorMessage = 'Duplicate variable name found.';
         return false;
       }
-  
+
       // Whitespace only
       if (!this.newVariableName.trim()) {
         this.newVariableErrorMessage = 'Must have at least one non-whitespace character.';
@@ -472,25 +472,31 @@ export default {
         <a :href="'#' + category.id">{{ category.label }}</a>
       </div>
       <!-- TODO: Add a "Reset to Previous Value button" -->
-      <button type="submit" form="config-form" class="save-button" :disabled="!canSave()">
+      <button
+        type="submit"
+        form="config-form"
+        class="action-button margin-left-auto"
+        :disabled="!canSave()">
         Save
       </button>
     </nav>
     <aside class="side-container">
       <div class="dialog">
-        <div class="dialog-content">
-          <h2>Settings</h2>
-          <p>
-            This editor allows you to configure the settings for the Flamenco Server. These changes
-            will directly edit the
-            <span class="file-name"> flamenco-manager.yaml </span>
-            file. For more information, see
-            <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">
-              Manager Configuration
-            </a>
-          </p>
+        <div class="flex-col gap-col-spacer">
+          <div class="flex-col">
+            <h2>Settings</h2>
+            <p class="text-color-hint">
+              This editor allows you to configure the settings for the Flamenco Server. These
+              changes will directly edit the
+              <span class="file-name"> flamenco-manager.yaml </span>
+              file. For more information, see
+              <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">
+                Manager Configuration</a
+              >
+            </p>
+          </div>
+          <!-- TODO: add attribute descriptions when onFocus -->
         </div>
-        <!-- TODO: add attribute descriptions when onFocus -->
       </div>
     </aside>
     <form id="config-form" class="form-container" @submit.prevent="saveConfig">
@@ -723,6 +729,7 @@ export default {
   --column-item-spacer: 25px;
   --section-spacer: 25px;
   --container-padding: 25px;
+  --text-spacer: 8px;
 
   grid-column-start: col-1;
   grid-column-end: col-3;
@@ -807,27 +814,37 @@ export default {
   border: 1px solid var(--color-accent);
 }
 
-.save-button {
+.margin-left-auto {
+  margin-left: auto;
+}
+
+.margin-top-auto {
+  margin-top: auto;
+}
+
+.action-button {
   background-color: var(--color-accent-background);
   color: var(--color-accent-text);
   padding: 5px 64px;
   border-radius: var(--border-radius);
-  margin-left: auto;
   border: var(--border-width) solid var(--color-accent);
 }
-.save-button:hover {
+.action-button:hover {
   background-color: var(--color-accent);
 }
-.save-button:active {
+.action-button:active {
   color: var(--color-accent);
   background-color: var(--color-accent-background);
 }
 
 p {
   line-height: 1.5;
-  color: var(--color-text-hint);
   margin: 0;
   white-space: pre-line;
+  color: var(--color-text);
+}
+.text-color-hint {
+  color: var(--color-text-hint);
 }
 
 button {
@@ -847,6 +864,7 @@ button {
   background-color: var(--color-background-column);
   padding: 2px 10px;
   z-index: 100;
+  border-radius: var(--border-radius);
 }
 
 .side-container {
@@ -860,8 +878,19 @@ button {
   position: sticky;
   top: 70px;
   padding: var(--side-padding);
-  flex: 1;
+  display: flex;
 }
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.gap-text-spacer {
+  gap: var(--text-spacer);
+}
+.gap-col-spacer {
+  gap: var(--column-item-spacer);
+}
+
 .form-container {
   display: flex;
   flex-direction: column;
@@ -896,7 +925,7 @@ h3 {
   display: flex;
   align-items: start;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--text-spacer);
   width: 100%;
 }
 
@@ -918,7 +947,6 @@ h3 {
   justify-items: center;
   margin-bottom: 15px;
   column-gap: var(--row-item-spacer);
-  row-gap: 8px;
   width: 100%;
 }
 
@@ -926,7 +954,7 @@ h3 {
   display: flex;
   align-items: start;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--text-spacer);
 }
 
 .form-variable-header {
