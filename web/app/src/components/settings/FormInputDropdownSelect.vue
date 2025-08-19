@@ -72,6 +72,16 @@ export default {
   },
   watch: {
     modelValue() {
+      // If the value gets populated after component creation, check for strictness again
+      this.enforceStrict();
+    },
+  },
+  created() {
+    // Check for strictness upon component creation
+    this.enforceStrict();
+  },
+  methods: {
+    enforceStrict() {
       // If strict is enabled and the current selection is not in the provided options, print an error message.
       if (
         this.strict &&
@@ -83,8 +93,6 @@ export default {
         this.errorMsg = 'Invalid option.';
       }
     },
-  },
-  methods: {
     onChange(event) {
       // If required is enabled, and the value is empty, print the error message
       if (event.target.value === '' && this.required) {
