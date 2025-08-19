@@ -1,10 +1,10 @@
 <script>
 import NotificationBar from '@/components/footer/NotificationBar.vue';
 import UpdateListener from '@/components/UpdateListener.vue';
-import DropdownSelect from '@/components/DropdownSelect.vue';
-import FormInputSwitchCheckbox from '@/components/FormInputSwitchCheckbox.vue';
-import FormInputText from '@/components/FormInputText.vue';
-import FormInputNumber from '@/components/FormInputNumber.vue';
+import DropdownSelect from '@/components/settings/DropdownSelect.vue';
+import FormInputSwitchCheckbox from '@/components/settings/FormInputSwitchCheckbox.vue';
+import FormInputText from '@/components/settings/FormInputText.vue';
+import FormInputNumber from '@/components/settings/FormInputNumber.vue';
 import { MetaApi } from '@/manager-api';
 import { getAPIClient } from '@/api-client';
 
