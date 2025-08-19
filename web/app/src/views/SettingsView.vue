@@ -230,8 +230,10 @@ export default {
       if (this.newVariableName in this.config.variables) {
         // TODO: add error message here
         return false;
-        // Whitespace only
-      } else if (!this.newVariableName.trim()) {
+      }
+
+      // Whitespace only
+      if (!this.newVariableName.trim()) {
         // TODO: add error message here
         return false;
       }
@@ -450,19 +452,13 @@ export default {
         <div class="dialog-content">
           <h2>Settings</h2>
           <p>
-            {{
-              `This editor allows you to configure the settings for the Flamenco Server. These changes will directly edit the`
-            }}
-            <span class="file-name">
-              {{ `flamenco-manager.yaml` }}
-            </span>
-            {{ `file. For more information, see` }}
-            <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">{{
-              `Manager Configuration`
-            }}</a>
-            <span>
-              {{ `.` }}
-            </span>
+            This editor allows you to configure the settings for the Flamenco Server. These changes
+            will directly edit the
+            <span class="file-name"> flamenco-manager.yaml </span>
+            file. For more information, see
+            <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">
+              Manager Configuration
+            </a>
           </p>
         </div>
         <!-- TODO: add attribute descriptions when onFocus -->
