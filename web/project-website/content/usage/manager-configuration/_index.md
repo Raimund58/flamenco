@@ -288,6 +288,12 @@ The configuration for the broker and client.
 
 ---
 
+`clientID` string
+
+An identifier that each MQTT client uses to identify itself.
+
+---
+
 `broker` string
 
 The URL for the MQTT server.
