@@ -547,9 +547,7 @@ export default {
                   </template>
                   <!-- Shaman Garbage Collect -->
                   <template v-else-if="key === 'garbageCollect'">
-                    <span :class="{ hidden: !config.shaman.enabled.value }"
-                      >Garbage Collection Settings</span
-                    >
+                    <span>Garbage Collection Settings</span>
                     <template
                       v-for="(garbageCollectSetting, key) in shamanSetting"
                       :key="'garbageCollect' + key">
