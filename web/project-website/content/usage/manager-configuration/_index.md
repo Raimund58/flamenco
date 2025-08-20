@@ -97,6 +97,12 @@ The file path for the SQLite database.
 
 ---
 
+`database_check_period` [duration format](#durations)
+
+The amount of time before info retrieved from the database is considered stale and re-verified for any changes.
+
+---
+
 `listen` string
 
 The IP and port (e.g., `:8080`, `192.168.0.1:8080`, or `[::]:8080`) Flamenco Manager will listen on.
