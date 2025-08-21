@@ -99,7 +99,17 @@ The file path for the SQLite database.
 
 `database_check_period` [duration format](#durations)
 
-The amount of time before info retrieved from the database is considered stale and re-verified for any changes.
+How frequently the database is checked for internal consistency.
+
+This check always happens at startup of Flamenco Manager. By setting this to a
+non-zero duration, the check is also performed while Flamenco Manager is
+running.
+
+It is not typically necessary to set this; it was implemented to help find a
+bug, which has been fixed in Flamenco 3.6 ([#104305][bug-104305]). The setting
+may be removed in the future.
+
+[bug-104305]: https://projects.blender.org/studio/flamenco/issues/104305
 
 ---
 
