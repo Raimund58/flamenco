@@ -613,6 +613,7 @@ func (sm *StateMachine) requeueTasks(
 			api.TaskStatusFailed,
 			api.TaskStatusPaused,
 			api.TaskStatusSoftFailed,
+			api.TaskStatusActive,
 		}
 		// Re-queue only the non-completed tasks.
 		err = sm.persist.UpdateJobsTaskStatusesConditional(ctx, job,

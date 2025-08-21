@@ -680,6 +680,43 @@ func TestSetJobStatusFailedToRequeueing(t *testing.T) {
 	assertResponseNoContent(t, echoCtx)
 }
 
+func TestSetJobStatusActiveToRequeueing(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	defer mockCtrl.Finish()
+
+	mf := newMockedFlamenco(mockCtrl)
+
+	jobID := "28a9b096-d77e-438c-9be2-74397038298c"
+	statusUpdate := api.JobStatusChange{
+		Status: api.JobStatusRequeueing,
+		Reason: "requeueing active job",
+	}
+	dbJob := persistence.Job{
+		UUID:   jobID,
+		Name:   "active job",
+		Status: api.JobStatusActive,
+	}
+
+	// Set up expectations.
+	echoCtx := mf.prepareMockedJSONRequest(statusUpdate)
+	ctx := echoCtx.Request().Context()
+	mf.persistence.EXPECT().FetchJob(moremock.ContextWithDeadline(), jobID).Return(&dbJob, nil)
+	
+	// The key test: verify the API calls JobStatusChange with the active job
+	mf.stateMachine.EXPECT().JobStatusChange(ctx, jobID, statusUpdate.Status, "requeueing active job")
+	
+	// The SetJobStatus implementation always clears failure lists and blocklists for any job
+	// being requeued, regardless of its current status
+	mf.persistence.EXPECT().ClearFailureListOfJob(ctx, &dbJob)
+	mf.persistence.EXPECT().ClearJobBlocklist(ctx, &dbJob)
+
+	// Do the call.
+	err := mf.flamenco.SetJobStatus(echoCtx, jobID)
+	require.NoError(t, err)
+
+	assertResponseNoContent(t, echoCtx)
+}
+
 func TestSetTaskStatusQueued(t *testing.T) {
 	mockCtrl := gomock.NewController(t)
 	defer mockCtrl.Finish()

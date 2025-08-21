@@ -16,7 +16,7 @@ const JOB_ACTIONS = Object.freeze({
   },
   REQUEUE: {
     status: 'requeueing',
-    prerequisiteStatuses: ['canceled', 'completed', 'failed', 'paused'],
+    prerequisiteStatuses: ['active', 'canceled', 'completed', 'failed', 'paused'],
   },
   DELETE: {
     status: 'delete-requested',
