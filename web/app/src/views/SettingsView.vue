@@ -126,9 +126,9 @@ const initialFormValues = {
       label: 'Enable Shaman Storage',
       value: null,
       description: `Shaman is a file storage server built into Flamenco Manager. It accepts uploaded files via HTTP, and stores them based on their SHA256-checksum and their file length. It can recreate directory structures by symlinking those files. Effectively, it ensures that when you create a new render job, you only have to upload files that are new or have changed.
-                  
+
                     Note that Shaman uses symlinking, and thus is incompatible with platforms or storage systems that do not support symbolic links.
-                    
+
                     `,
       moreInfoText: `For more information, see`,
       moreInfoLinkUrl: `https://flamenco.blender.org/usage/shared-storage/shaman/`,
@@ -169,7 +169,7 @@ const initialFormValues = {
       label: 'Enable MQTT Client',
       value: null,
       description: `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.
-      
+
                     `,
       moreInfoText: 'For more information about the built-in MQTT client, see',
       moreInfoLinkUrl: 'https://flamenco.blender.org/usage/manager-configuration/mqtt/',
