@@ -9,6 +9,7 @@ import { MetaApi } from '@/manager-api';
 import { getAPIClient } from '@/api-client';
 
 const timeDurationOptions = {
+  '0s': 'Zero',
   '1m0s': '1 Minute', // worker timeout
   '5m0s': '5 Minutes',
   '10m0s': '10 Minutes', // task timeout, DB check period
