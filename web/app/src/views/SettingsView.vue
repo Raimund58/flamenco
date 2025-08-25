@@ -784,7 +784,7 @@ export default {
 }
 
 .delete-button.margin-top {
-  /* This is calculated by subtracting the button height from the form row height, 
+  /* This is calculated by subtracting the button height from the form row height,
   aligning it properly with the inputs */
   margin-top: 25px;
 }
