@@ -503,7 +503,6 @@ export default {
         <h2 :id="category.id">{{ category.label }}</h2>
         <!-- Variables -->
         <template v-if="category.id === 'variables'">
-          <<<<<<< HEAD =======
           <h2 id="variables">Variables</h2>
           <div class="form-col">
             <div class="form-variable-row">
