@@ -325,9 +325,11 @@ type EventJobUpdate struct {
 	Priority       int        `json:"priority"`
 
 	// Indicates that the client should refresh all the job's tasks. This is sent for mass updates, where updating each individual task would generate too many updates to be practical.
-	RefreshTasks bool      `json:"refresh_tasks"`
-	Status       JobStatus `json:"status"`
-	Type         string    `json:"type"`
+	RefreshTasks   bool      `json:"refresh_tasks"`
+	Status         JobStatus `json:"status"`
+	StepsCompleted int       `json:"steps_completed"`
+	StepsTotal     int       `json:"steps_total"`
+	Type           string    `json:"type"`
 
 	// Timestamp of last update
 	Updated time.Time `json:"updated"`
@@ -446,8 +448,10 @@ type Job struct {
 	DeleteRequestedAt *time.Time `json:"delete_requested_at,omitempty"`
 
 	// UUID of the Job
-	Id     string    `json:"id"`
-	Status JobStatus `json:"status"`
+	Id             string    `json:"id"`
+	Status         JobStatus `json:"status"`
+	StepsCompleted int       `json:"steps_completed"`
+	StepsTotal     int       `json:"steps_total"`
 
 	// Timestamp of last update.
 	Updated time.Time `json:"updated"`

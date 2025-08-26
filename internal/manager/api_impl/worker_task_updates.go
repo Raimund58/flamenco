@@ -171,7 +171,7 @@ func (f *Flamenco) doTaskUpdateSteps(
 		Int64("stepsTotal", dbTask.StepsTotal).
 		Logger()
 
-	if err := f.persist.SaveTaskStepsCompleted(ctx, dbTask.ID, stepsCompleted); err != nil {
+	if err := f.persist.SaveTaskStepsCompleted(ctx, dbTask.JobID, dbTask.ID, stepsCompleted); err != nil {
 		logger.Error().AnErr("cause", err).Msg("error changing task's completed step count")
 		return false, fmt.Errorf("changing completed step count of task %s to %d: %w",
 			dbTask.UUID, stepsCompleted, err)

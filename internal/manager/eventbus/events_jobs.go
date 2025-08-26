@@ -15,12 +15,14 @@ import (
 // the caller.
 func NewJobUpdate(job *persistence.Job) api.EventJobUpdate {
 	jobUpdate := api.EventJobUpdate{
-		Id:       job.UUID,
-		Name:     &job.Name,
-		Updated:  job.UpdatedAt.Time,
-		Status:   job.Status,
-		Type:     job.JobType,
-		Priority: int(job.Priority),
+		Id:             job.UUID,
+		Name:           &job.Name,
+		Updated:        job.UpdatedAt.Time,
+		Status:         job.Status,
+		Type:           job.JobType,
+		Priority:       int(job.Priority),
+		StepsCompleted: int(job.StepsCompleted),
+		StepsTotal:     int(job.StepsTotal),
 	}
 
 	if job.DeleteRequestedAt.Valid {

@@ -81,39 +81,39 @@ func TestTaskStatusChangeActiveToCompleted(t *testing.T) {
 	mocks.expectSaveTaskWithStatus(t, task1, api.TaskStatusCompleted)
 	mocks.expectWriteTaskLogTimestamped(t, task1, job.UUID, "task changed status active -> completed")
 	mocks.persist.EXPECT().CountTasksOfJobInStatus(ctx, job, api.TaskStatusCompleted).Return(1, 3, nil) // 1 of 3 complete.
-	mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, task1.ID, int64(1))
+	mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, job.ID, task1.ID, int64(1))
 	mocks.expectFetchJobOfTask(task1, job)
 	mocks.expectBroadcastTaskChange(task1, job.UUID, api.TaskStatusActive, api.TaskStatusCompleted, 1)
 
 	require.NoError(t, sm.TaskStatusChange(ctx, task1, api.TaskStatusCompleted))
 
-	// // Second task hickup: T: active > soft-failed --> J: active > active
-	// mocks.expectSaveTaskWithStatus(t, task2, api.TaskStatusSoftFailed)
-	// mocks.expectWriteTaskLogTimestamped(t, task2, job.UUID, "task changed status active -> soft-failed")
-	// mocks.expectBroadcastTaskChange(task2, job.UUID, api.TaskStatusActive, api.TaskStatusSoftFailed, 1)
-	// mocks.expectFetchJobOfTask(task2, job)
-	// require.NoError(t, sm.TaskStatusChange(ctx, task2, api.TaskStatusSoftFailed))
+	// Second task hickup: T: active > soft-failed --> J: active > active
+	mocks.expectSaveTaskWithStatus(t, task2, api.TaskStatusSoftFailed)
+	mocks.expectWriteTaskLogTimestamped(t, task2, job.UUID, "task changed status active -> soft-failed")
+	mocks.expectBroadcastTaskChange(task2, job.UUID, api.TaskStatusActive, api.TaskStatusSoftFailed, 0)
+	mocks.expectFetchJobOfTask(task2, job)
+	require.NoError(t, sm.TaskStatusChange(ctx, task2, api.TaskStatusSoftFailed))
 
-	// // Second task completing: T: soft-failed > completed --> J: active > active
-	// mocks.expectSaveTaskWithStatus(t, task2, api.TaskStatusCompleted)
-	// mocks.expectWriteTaskLogTimestamped(t, task2, job.UUID, "task changed status soft-failed -> completed")
-	// mocks.expectBroadcastTaskChange(task2, job.UUID, api.TaskStatusSoftFailed, api.TaskStatusCompleted, 1)
-	// mocks.persist.EXPECT().CountTasksOfJobInStatus(ctx, job, api.TaskStatusCompleted).Return(2, 3, nil) // 2 of 3 complete.
-	// mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, task2.ID, int64(1))
-	// mocks.expectFetchJobOfTask(task2, job)
-	// require.NoError(t, sm.TaskStatusChange(ctx, task2, api.TaskStatusCompleted))
+	// Second task completing: T: soft-failed > completed --> J: active > active
+	mocks.expectSaveTaskWithStatus(t, task2, api.TaskStatusCompleted)
+	mocks.expectWriteTaskLogTimestamped(t, task2, job.UUID, "task changed status soft-failed -> completed")
+	mocks.expectBroadcastTaskChange(task2, job.UUID, api.TaskStatusSoftFailed, api.TaskStatusCompleted, 1)
+	mocks.persist.EXPECT().CountTasksOfJobInStatus(ctx, job, api.TaskStatusCompleted).Return(2, 3, nil) // 2 of 3 complete.
+	mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, job.ID, task2.ID, int64(1))
+	mocks.expectFetchJobOfTask(task2, job)
+	require.NoError(t, sm.TaskStatusChange(ctx, task2, api.TaskStatusCompleted))
 
-	// // Third task completing: T: active > completed --> J: active > completed
-	// mocks.expectSaveTaskWithStatus(t, task3, api.TaskStatusCompleted)
-	// mocks.expectWriteTaskLogTimestamped(t, task3, job.UUID, "task changed status active -> completed")
-	// mocks.expectBroadcastTaskChange(task3, job.UUID, api.TaskStatusActive, api.TaskStatusCompleted, 1)
-	// mocks.persist.EXPECT().CountTasksOfJobInStatus(ctx, job, api.TaskStatusCompleted).Return(3, 3, nil) // 3 of 3 complete.
-	// mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, task3.ID, int64(1))
-	// mocks.expectSaveJobWithStatus(t, job, api.JobStatusCompleted)
-	// mocks.expectBroadcastJobChange(job, api.JobStatusActive, api.JobStatusCompleted)
-	// mocks.expectFetchJobOfTask(task3, job)
+	// Third task completing: T: active > completed --> J: active > completed
+	mocks.expectSaveTaskWithStatus(t, task3, api.TaskStatusCompleted)
+	mocks.expectWriteTaskLogTimestamped(t, task3, job.UUID, "task changed status active -> completed")
+	mocks.expectBroadcastTaskChange(task3, job.UUID, api.TaskStatusActive, api.TaskStatusCompleted, 1)
+	mocks.persist.EXPECT().CountTasksOfJobInStatus(ctx, job, api.TaskStatusCompleted).Return(3, 3, nil) // 3 of 3 complete.
+	mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, job.ID, task3.ID, int64(1))
+	mocks.expectSaveJobWithStatus(t, job, api.JobStatusCompleted)
+	mocks.expectBroadcastJobChange(job, api.JobStatusActive, api.JobStatusCompleted)
+	mocks.expectFetchJobOfTask(task3, job)
 
-	// require.NoError(t, sm.TaskStatusChange(ctx, task3, api.TaskStatusCompleted))
+	require.NoError(t, sm.TaskStatusChange(ctx, task3, api.TaskStatusCompleted))
 }
 
 func TestTaskStatusChangeQueuedToFailed(t *testing.T) {
@@ -190,7 +190,7 @@ func TestTaskStatusChangeRequeueOnCompletedJob(t *testing.T) {
 
 	// Queueing of the task should reset its steps to 0.
 	// The subsequent requeueing of the job should trigger a recount of all the job's tasks.
-	mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, task.ID, int64(0))
+	mocks.persist.EXPECT().SaveTaskStepsCompleted(ctx, job.ID, task.ID, int64(0))
 	mocks.persist.EXPECT().UpdateJobsTaskStepCounts(ctx, job.ID)
 
 	require.NoError(t, sm.TaskStatusChange(ctx, task, api.TaskStatusQueued))

@@ -135,7 +135,8 @@ INSERT INTO jobs (
   settings,
   metadata,
   storage_shaman_checkout_id,
-  worker_tag_id
+  worker_tag_id,
+  steps_total
 )
 VALUES (
   ?1,
@@ -149,7 +150,8 @@ VALUES (
   ?8,
   ?9,
   ?10,
-  ?11
+  ?11,
+  ?12
 )
 `
 
@@ -165,6 +167,7 @@ type CreateJobParams struct {
 	Metadata                json.RawMessage
 	StorageShamanCheckoutID string
 	WorkerTagID             sql.NullInt64
+	StepsTotal              int64
 }
 
 func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) (int64, error) {
@@ -180,6 +183,7 @@ func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) (int64, er
 		arg.Metadata,
 		arg.StorageShamanCheckoutID,
 		arg.WorkerTagID,
+		arg.StepsTotal,
 	)
 	if err != nil {
 		return 0, err
@@ -257,7 +261,7 @@ func (q *Queries) DeleteJob(ctx context.Context, uuid string) error {
 }
 
 const fetchJob = `-- name: FetchJob :one
-SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id FROM jobs
+SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id, steps_completed, steps_total FROM jobs
 WHERE uuid = ? LIMIT 1
 `
 
@@ -280,6 +284,8 @@ func (q *Queries) FetchJob(ctx context.Context, uuid string) (Job, error) {
 		&i.DeleteRequestedAt,
 		&i.StorageShamanCheckoutID,
 		&i.WorkerTagID,
+		&i.StepsCompleted,
+		&i.StepsTotal,
 	)
 	return i, err
 }
@@ -330,7 +336,7 @@ func (q *Queries) FetchJobBlocklist(ctx context.Context, jobuuid string) ([]Fetc
 }
 
 const fetchJobByID = `-- name: FetchJobByID :one
-SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id FROM jobs
+SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id, steps_completed, steps_total FROM jobs
 WHERE id = ? LIMIT 1
 `
 
@@ -353,6 +359,8 @@ func (q *Queries) FetchJobByID(ctx context.Context, id int64) (Job, error) {
 		&i.DeleteRequestedAt,
 		&i.StorageShamanCheckoutID,
 		&i.WorkerTagID,
+		&i.StepsCompleted,
+		&i.StepsTotal,
 	)
 	return i, err
 }
@@ -411,7 +419,7 @@ func (q *Queries) FetchJobUUIDsUpdatedBefore(ctx context.Context, updatedAtMax s
 }
 
 const fetchJobs = `-- name: FetchJobs :many
-SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id fRoM jobs
+SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id, steps_completed, steps_total fRoM jobs
 `
 
 // Fetch all jobs in the database.
@@ -439,6 +447,8 @@ func (q *Queries) FetchJobs(ctx context.Context) ([]Job, error) {
 			&i.DeleteRequestedAt,
 			&i.StorageShamanCheckoutID,
 			&i.WorkerTagID,
+			&i.StepsCompleted,
+			&i.StepsTotal,
 		); err != nil {
 			return nil, err
 		}
@@ -483,7 +493,7 @@ func (q *Queries) FetchJobsDeletionRequested(ctx context.Context) ([]string, err
 }
 
 const fetchJobsInStatus = `-- name: FetchJobsInStatus :many
-SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id FROM jobs WHERE status IN (/*SLICE:statuses*/?)
+SELECT id, created_at, updated_at, uuid, name, job_type, priority, status, activity, settings, metadata, delete_requested_at, storage_shaman_checkout_id, worker_tag_id, steps_completed, steps_total FROM jobs WHERE status IN (/*SLICE:statuses*/?)
 `
 
 func (q *Queries) FetchJobsInStatus(ctx context.Context, statuses []api.JobStatus) ([]Job, error) {
@@ -520,6 +530,8 @@ func (q *Queries) FetchJobsInStatus(ctx context.Context, statuses []api.JobStatu
 			&i.DeleteRequestedAt,
 			&i.StorageShamanCheckoutID,
 			&i.WorkerTagID,
+			&i.StepsCompleted,
+			&i.StepsTotal,
 		); err != nil {
 			return nil, err
 		}
@@ -1432,6 +1444,35 @@ func (q *Queries) Test_FetchTaskFailures(ctx context.Context) ([]TaskFailure, er
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateJobStepsCompleted = `-- name: UpdateJobStepsCompleted :exec
+UPDATE jobs
+SET
+  updated_at = ?1,
+  steps_completed = (
+    SELECT COALESCE(SUM(tasks.steps_completed), 0)
+    FROM tasks
+    WHERE tasks.job_id = ?2
+  ),
+  steps_total = (
+    SELECT COALESCE(SUM(tasks.steps_total), 0)
+    FROM tasks
+    WHERE tasks.job_id = ?2
+  )
+WHERE id = ?2
+`
+
+type UpdateJobStepsCompletedParams struct {
+	UpdatedAt sql.NullTime
+	ID        int64
+}
+
+// Sum the steps_completed of all this job's tasks, and store it on the job.
+// This could use 'UPDATE FROM' syntax, once https://github.com/sqlc-dev/sqlc/issues/3132 is fixed.
+func (q *Queries) UpdateJobStepsCompleted(ctx context.Context, arg UpdateJobStepsCompletedParams) error {
+	_, err := q.db.ExecContext(ctx, updateJobStepsCompleted, arg.UpdatedAt, arg.ID)
+	return err
 }
 
 const updateJobsTaskStatuses = `-- name: UpdateJobsTaskStatuses :exec

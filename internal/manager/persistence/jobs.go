@@ -598,17 +598,38 @@ func (db *DB) SaveTaskActivity(ctx context.Context, t *Task) error {
 	return nil
 }
 
-func (db *DB) SaveTaskStepsCompleted(ctx context.Context, taskID int64, stepsCompleted int64) error {
-	queries := db.queries()
+// SaveTaskStepsCompleted updates the task's step completion counter,
+// and updates the job for the new completion count as well.
+func (db *DB) SaveTaskStepsCompleted(ctx context.Context, jobID, taskID int64, stepsCompleted int64) error {
+	qtx, err := db.queriesWithTX()
+	if err != nil {
+		return err
+	}
+	defer qtx.rollback()
 
-	err := queries.UpdateTaskStepsCompleted(ctx, sqlc.UpdateTaskStepsCompletedParams{
-		UpdatedAt:      db.nowNullable(),
+	now := db.nowNullable()
+
+	err = qtx.queries.UpdateTaskStepsCompleted(ctx, sqlc.UpdateTaskStepsCompletedParams{
+		UpdatedAt:      now,
 		ID:             taskID,
 		StepsCompleted: stepsCompleted,
 	})
 	if err != nil {
 		return taskError(err, "saving task steps completed")
 	}
+
+	err = qtx.queries.UpdateJobStepsCompleted(ctx, sqlc.UpdateJobStepsCompletedParams{
+		UpdatedAt: now,
+		ID:        jobID,
+	})
+	if err != nil {
+		return jobError(err, "updating job for task steps completed")
+	}
+
+	if err := qtx.commit(); err != nil {
+		return taskError(err, "committing task steps completed")
+	}
+
 	return nil
 }
 
@@ -836,6 +857,14 @@ func (db *DB) UpdateJobsTaskStepCounts(ctx context.Context, jobID int64) error {
 	})
 	if err != nil {
 		return taskError(err, "updating completed step count on job %q", jobID)
+	}
+
+	err = qtx.queries.UpdateJobStepsCompleted(ctx, sqlc.UpdateJobStepsCompletedParams{
+		UpdatedAt: now,
+		ID:        jobID,
+	})
+	if err != nil {
+		return jobError(err, "updating job for task steps completed")
 	}
 
 	return qtx.commit()

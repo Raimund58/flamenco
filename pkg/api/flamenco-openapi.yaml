@@ -1943,13 +1943,15 @@ components:
             activity:
               type: string
               description: Description of the last activity on this job.
+            "steps_completed": { type: integer }
+            "steps_total": { type: integer }
             delete_requested_at:
               type: string
               format: date-time
               description: >
                 If job deletion was requested, this is the timestamp at which
                 that request was stored on Flamenco Manager.
-          required: [id, created, updated, status, activity]
+          required: [id, created, updated, status, activity, steps_completed, steps_total]
 
     JobSettings:
       type: object
@@ -2358,6 +2360,8 @@ components:
             Indicates that the client should refresh all the job's tasks. This
             is sent for mass updates, where updating each individual task would
             generate too many updates to be practical.
+        "steps_completed": { type: integer }
+        "steps_total": { type: integer }
 
         # Deletion-related info:
         "delete_requested_at":
@@ -2371,7 +2375,7 @@ components:
           description: >
             When a job was just deleted, this is set to `true`.
             If this is specified, only the 'id' field is set, the rest will be empty.
-      required: [id, updated, status, type, priority, refresh_tasks]
+      required: [id, updated, status, type, priority, refresh_tasks, steps_completed, steps_total]
 
     EventTaskUpdate:
       type: object

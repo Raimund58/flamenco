@@ -12,7 +12,8 @@ INSERT INTO jobs (
   settings,
   metadata,
   storage_shaman_checkout_id,
-  worker_tag_id
+  worker_tag_id,
+  steps_total
 )
 VALUES (
   @created_at,
@@ -26,7 +27,8 @@ VALUES (
   @settings,
   @metadata,
   @storage_shaman_checkout_id,
-  @worker_tag_id
+  @worker_tag_id,
+  @steps_total
 );
 
 -- name: CreateTask :execlastid
@@ -179,6 +181,24 @@ UPDATE tasks SET
   updated_at = @updated_at,
   activity = @activity
 WHERE id=@id;
+
+-- name: UpdateJobStepsCompleted :exec
+-- Sum the steps_completed of all this job's tasks, and store it on the job.
+-- This could use 'UPDATE FROM' syntax, once https://github.com/sqlc-dev/sqlc/issues/3132 is fixed.
+UPDATE jobs
+SET
+  updated_at = @updated_at,
+  steps_completed = (
+    SELECT COALESCE(SUM(tasks.steps_completed), 0)
+    FROM tasks
+    WHERE tasks.job_id = @id
+  ),
+  steps_total = (
+    SELECT COALESCE(SUM(tasks.steps_total), 0)
+    FROM tasks
+    WHERE tasks.job_id = @id
+  )
+WHERE id = @id;
 
 -- name: UpdateTaskStepsCompleted :exec
 UPDATE tasks SET

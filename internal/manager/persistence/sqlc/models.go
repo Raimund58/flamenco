@@ -28,6 +28,8 @@ type Job struct {
 	DeleteRequestedAt       sql.NullTime
 	StorageShamanCheckoutID string
 	WorkerTagID             sql.NullInt64
+	StepsCompleted          int64
+	StepsTotal              int64
 }
 
 type JobBlock struct {

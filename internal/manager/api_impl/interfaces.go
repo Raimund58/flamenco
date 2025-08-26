@@ -43,7 +43,7 @@ type PersistenceService interface {
 	FetchTaskJobUUID(ctx context.Context, taskID string) (string, error)
 	FetchTaskFailureList(context.Context, *persistence.Task) ([]*persistence.Worker, error)
 	SaveTaskActivity(ctx context.Context, t *persistence.Task) error
-	SaveTaskStepsCompleted(ctx context.Context, taskID int64, stepsCompleted int64) error
+	SaveTaskStepsCompleted(ctx context.Context, jobID, taskID int64, stepsCompleted int64) error
 	// TaskTouchedByWorker marks the task as 'touched' by a worker. This is used for timeout detection.
 	TaskTouchedByWorker(ctx context.Context, taskUUID string) error
 

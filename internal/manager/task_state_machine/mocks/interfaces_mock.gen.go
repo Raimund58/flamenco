@@ -211,17 +211,17 @@ func (mr *MockPersistenceServiceMockRecorder) SaveTaskStatus(arg0, arg1 interfac
 }
 
 // SaveTaskStepsCompleted mocks base method.
-func (m *MockPersistenceService) SaveTaskStepsCompleted(arg0 context.Context, arg1, arg2 int64) error {
+func (m *MockPersistenceService) SaveTaskStepsCompleted(arg0 context.Context, arg1, arg2, arg3 int64) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SaveTaskStepsCompleted", arg0, arg1, arg2)
+	ret := m.ctrl.Call(m, "SaveTaskStepsCompleted", arg0, arg1, arg2, arg3)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // SaveTaskStepsCompleted indicates an expected call of SaveTaskStepsCompleted.
-func (mr *MockPersistenceServiceMockRecorder) SaveTaskStepsCompleted(arg0, arg1, arg2 interface{}) *gomock.Call {
+func (mr *MockPersistenceServiceMockRecorder) SaveTaskStepsCompleted(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveTaskStepsCompleted", reflect.TypeOf((*MockPersistenceService)(nil).SaveTaskStepsCompleted), arg0, arg1, arg2)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveTaskStepsCompleted", reflect.TypeOf((*MockPersistenceService)(nil).SaveTaskStepsCompleted), arg0, arg1, arg2, arg3)
 }
 
 // UpdateJobsTaskStatuses mocks base method.

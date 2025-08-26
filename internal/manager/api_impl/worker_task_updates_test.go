@@ -141,7 +141,7 @@ func TestTaskUpdateStepsCompleted(t *testing.T) {
 	mf.logStorage.EXPECT().Write(gomock.Any(), jobID, taskID, "line1\nline2\n").Times(2)
 
 	// Expect the step count to be updated and broadcast.
-	mf.persistence.EXPECT().SaveTaskStepsCompleted(gomock.Any(), mockTask.ID, int64(2))
+	mf.persistence.EXPECT().SaveTaskStepsCompleted(gomock.Any(), mockJob.ID, mockTask.ID, int64(2))
 	mf.broadcaster.EXPECT().BroadcastTaskUpdate(api.EventTaskUpdate{
 		Activity:       "testing",
 		Id:             mockTask.UUID,
@@ -168,7 +168,7 @@ func TestTaskUpdateStepsCompleted(t *testing.T) {
 
 	// Do another update, the step count should be clamped to the task's total step count.
 	taskUpdate.StepsCompleted = ptr(47)
-	mf.persistence.EXPECT().SaveTaskStepsCompleted(gomock.Any(), mockTask.ID, int64(3))
+	mf.persistence.EXPECT().SaveTaskStepsCompleted(gomock.Any(), mockJob.ID, mockTask.ID, int64(3))
 	mf.broadcaster.EXPECT().BroadcastTaskUpdate(api.EventTaskUpdate{
 		Activity:       "testing",
 		Id:             mockTask.UUID,

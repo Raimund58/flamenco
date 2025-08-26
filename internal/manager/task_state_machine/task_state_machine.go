@@ -119,13 +119,13 @@ func (sm *StateMachine) taskStatusChangeOnly(
 		switch newTaskStatus {
 		case api.TaskStatusCompleted:
 			task.StepsCompleted = task.StepsTotal // Completing means completing.
-			if err := sm.persist.SaveTaskStepsCompleted(ctx, task.ID, task.StepsCompleted); err != nil {
+			if err := sm.persist.SaveTaskStepsCompleted(ctx, task.JobID, task.ID, task.StepsCompleted); err != nil {
 				return fmt.Errorf("saving task step count to database: %w", err)
 			}
 
 		case api.TaskStatusQueued:
 			task.StepsCompleted = 0 // Queueing means starting over.
-			if err := sm.persist.SaveTaskStepsCompleted(ctx, task.ID, task.StepsCompleted); err != nil {
+			if err := sm.persist.SaveTaskStepsCompleted(ctx, task.JobID, task.ID, task.StepsCompleted); err != nil {
 				return fmt.Errorf("saving task step count to database: %w", err)
 			}
 		}
