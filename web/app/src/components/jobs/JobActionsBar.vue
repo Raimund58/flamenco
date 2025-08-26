@@ -26,6 +26,12 @@
       v-on:click="onButtonDelete">
       Delete...
     </button>
+    <button
+      title="Select all jobs with updated timestamps equal to or less than a selected job's updated timestamp. Helpful for managing jobs updated before a certain timestamp."
+      :disabled="!jobs.selectedJobs.length"
+      v-on:click="onButtonMassSelect">
+      Select Preceding Jobs
+    </button>
   </div>
 </template>
 
@@ -57,7 +63,11 @@ export default {
       this._hideDeleteJobPopup();
     },
   },
+  emits: ['mass-select'],
   methods: {
+    onButtonMassSelect() {
+      this.$emit('mass-select');
+    },
     onButtonDelete() {
       this._startJobDeletionFlow();
     },
@@ -144,12 +154,17 @@ export default {
   background-color: var(--color-background-popover);
   border-radius: var(--border-radius);
   border: var(--border-color) var(--border-width);
+  box-shadow:
+    inset 0 0 0.3em var(--color-danger),
+    0 0 0.3rem var(--color-background),
+    0 0 3rem var(--color-background);
+  box-sizing: border-box;
   color: var(--color-text);
   display: flex;
-  height: 3.5em;
+  flex-wrap: wrap;
   left: 0;
   margin: 0;
-  padding: 1rem 1rem;
+  padding: 0.5rem 1rem;
   position: absolute;
   right: 0;
   top: 0;

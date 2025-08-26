@@ -71,15 +71,13 @@ can use the above example to create `flamenco-manager.yaml` yourself.
 
 ## Definitions
 
-The configuration is stored in a [YAML](https://spacelift.io/blog/yaml#basic-yaml-syntax) file.
+The configuration is stored in a [YAML](https://spacelift.io/blog/yaml#basic-yaml-syntax) file. Each attribute is defined below.
 
-Each attribute is defined below.
-
-## Durations
+### Duration Format
 
 Durations are written in [Go's notation for durations][ParseDuration]. Examples
 are `1h` for 1 hour, or `1m30s` for 1 minute and 30 seconds. To avoid ambiguity,
-hours are the largest available unit; there are days that not exactly `24h`.
+hours are the largest available unit; there are days that are not exactly `24h`.
 
 [ParseDuration]: https://pkg.go.dev/time#ParseDuration
 
@@ -96,6 +94,22 @@ The name of the Flamenco Manager.
 `database` string
 
 The file path for the SQLite database.
+
+---
+
+`database_check_period` [duration format](#durations)
+
+How frequently the database is checked for internal consistency.
+
+This check always happens at startup of Flamenco Manager. By setting this to a
+non-zero duration, the check is also performed while Flamenco Manager is
+running.
+
+It is not typically necessary to set this; it was implemented to help find a
+bug, which has been fixed in Flamenco 3.6 ([#104305][bug-104305]). The setting
+may be removed in the future.
+
+[bug-104305]: https://projects.blender.org/studio/flamenco/issues/104305
 
 ---
 
@@ -281,6 +295,12 @@ mqtt:
 `client` map
 
 The configuration for the broker and client.
+
+---
+
+`clientID` string
+
+An identifier that each MQTT client uses to identify itself.
 
 ---
 
