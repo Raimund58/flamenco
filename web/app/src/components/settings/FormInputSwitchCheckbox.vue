@@ -7,7 +7,7 @@
         <span class="slider round"></span>
       </span>
     </label>
-    <p>
+    <p class="text-color-hint">
       {{ description }}
       <template v-if="moreInfoText">
         {{ moreInfoText }}
