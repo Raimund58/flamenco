@@ -444,15 +444,19 @@ export default {
         <a :href="'#' + category.id">{{ category.label }}</a>
       </div>
       <!-- TODO: Add a "Reset to Previous Value button" -->
-      <button type="submit" form="config-form" class="save-button" :disabled="!canSave()">
+      <button
+        type="submit"
+        form="config-form"
+        class="action-button margin-left-auto"
+        :disabled="!canSave()">
         Save
       </button>
     </nav>
     <aside class="side-container">
       <div class="dialog">
-        <div class="dialog-content">
+        <div class="flex-col gap-col-spacer">
           <h2>Settings</h2>
-          <p>
+          <p class="text-color-hint">
             This editor allows you to configure the settings for the Flamenco Server. These changes
             will directly edit the
             <span class="file-name"> flamenco-manager.yaml </span>
@@ -659,6 +663,7 @@ export default {
   --column-item-spacer: 25px;
   --section-spacer: 25px;
   --container-padding: 25px;
+  --text-spacer: 8px;
 }
 
 .hidden {
@@ -689,27 +694,35 @@ export default {
 #variables:target {
   color: var(--color-accent-text);
 }
-.save-button {
+.margin-left-auto {
+  margin-left: auto;
+}
+.margin-top-auto {
+  margin-top: auto;
+}
+.action-button {
   background-color: var(--color-accent-background);
   color: var(--color-accent-text);
   padding: 5px 64px;
   border-radius: var(--border-radius);
-  margin-left: auto;
   border: var(--border-width) solid var(--color-accent);
 }
-.save-button:hover {
+.action-button:hover {
   background-color: var(--color-accent);
 }
-.save-button:active {
+.action-button:active {
   color: var(--color-accent);
   background-color: var(--color-accent-background);
 }
 
 p {
   line-height: 1.5;
-  color: var(--color-text-hint);
+  color: var(--color-text);
   margin: 0;
   white-space: pre-line;
+}
+.text-color-hint {
+  color: var(--color-text-hint);
 }
 
 button {
@@ -729,6 +742,7 @@ button {
   background-color: var(--color-background-column);
   padding: 2px 10px;
   z-index: 100;
+  border-radius: var(--border-radius);
 }
 .yaml-view-container {
   grid-column-start: col-1;
@@ -751,6 +765,17 @@ button {
   grid-area: side;
   margin: var(--container-margin);
 }
+.flex-col {
+  display: flex;
+  flex-direction: column;
+}
+.gap-text-spacer {
+  gap: var(--text-spacer);
+}
+.gap-col-spacer {
+  gap: var(--column-item-spacer);
+}
+
 .dialog {
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
@@ -758,7 +783,7 @@ button {
   position: sticky;
   top: 70px;
   padding: var(--side-padding);
-  flex: 1;
+  display: flex;
 }
 .form-container {
   display: flex;
@@ -794,7 +819,7 @@ h3 {
   display: flex;
   align-items: start;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--text-spacer);
   width: 100%;
 }
 
@@ -832,7 +857,7 @@ h3 {
   display: flex;
   align-items: start;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--text-spacer);
 }
 
 input {
