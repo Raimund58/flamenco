@@ -9,6 +9,8 @@
       :value="value"
       :min="min"
       :max="max"
+      @focus="$emit('focus', id)"
+      @blur="$emit('blur', id)"
       @input="onInput"
       @change="onChange" />
     <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
@@ -52,7 +54,7 @@ export default {
       required: false,
     },
   },
-  emits: ['update:value'],
+  emits: ['update:value, focus, blur'],
   data() {
     return {
       errorMsg: '',

@@ -701,6 +701,8 @@ export default {
               </template>
               <template v-if="config[key].type === inputTypes.number">
                 <FormInputNumber
+                  @focus="handleFocus"
+                  @blur="handleBlur"
                   :label="config[key].label"
                   :min="0"
                   v-model:value="config[key].value"
