@@ -250,6 +250,7 @@ export default {
     originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
     newVariableName: '',
     metaAPI: new MetaApi(getAPIClient()),
+    focusedSetting: {},
 
     // Static data
     inputTypes,
@@ -267,6 +268,41 @@ export default {
     },
   },
   methods: {
+    // Sets the boilerplate description on the focus of a variable value
+    handleFocusVariableValue() {
+      this.focusedSetting = {
+        label: 'Value',
+        description: 'The contents of the variable',
+      };
+    },
+    /**
+     * Grabs the information of the setting on focus and stores its state
+     * @param id the id of the element that was focused on
+     */
+    handleFocus(id) {
+      // If the id has a period, break it into tokens to access nested attributes
+      if (id.includes('.')) {
+        const tokens = id.split('.');
+
+        let val = {};
+
+        tokens.forEach((token, i) => {
+          if (i === 0) val = this.config[token];
+          else val = val[token];
+        });
+
+        this.focusedSetting = val;
+      } else {
+        this.focusedSetting = this.config[id];
+      }
+    },
+    /**
+     * Resets the state of the previously focused setting
+     * @param id the id of the element that was focused on
+     */
+    handleBlur(id) {
+      this.focusedSetting = {};
+    },
     canAddVariable() {
       // Duplicate variable name
       if (this.newVariableName in this.config.variables) {
@@ -496,18 +532,22 @@ export default {
     <aside class="side-container">
       <div class="dialog">
         <div class="flex-col gap-col-spacer">
-          <h2>Settings</h2>
-          <p class="text-color-hint">
-            This editor allows you to configure the settings for the Flamenco Server. These changes
-            will directly edit the
-            <span class="file-name"> flamenco-manager.yaml </span>
-            file. For more information, see
-            <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">
-              Manager Configuration
-            </a>
-          </p>
+          <div class="flex-col">
+            <p class="text-color-hint">
+              This editor allows you to configure the settings for the Flamenco Server. These
+              changes will directly edit the
+              <span class="file-name"> flamenco-manager.yaml </span>
+              file. For more information, see
+              <a class="link" href="https://flamenco.blender.org/usage/manager-configuration/">
+                Manager Configuration</a
+              >
+            </p>
+          </div>
+          <div class="flex-col gap-text-spacer">
+            <h3>{{ focusedSetting.label }}</h3>
+            <p>{{ focusedSetting.description }}</p>
+          </div>
         </div>
-        <!-- TODO: add attribute descriptions when onFocus -->
       </div>
     </aside>
     <form id="config-form" class="form-container" @submit.prevent="saveConfig">
@@ -548,7 +588,9 @@ export default {
                 required
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
-                :label="index === 0 ? entry.value.label : ''" />
+                :label="index === 0 ? entry.value.label : ''"
+                @focus="handleFocusVariableValue"
+                @blur="handleBlur" />
               <div class="form-row-secondary">
                 <label v-if="index === 0" :for="variableName + index + '.platform'">{{
                   entry.platform.label
@@ -635,7 +677,9 @@ export default {
                         :disabled="!config.mqtt.enabled.value"
                         :id="'mqtt.client.' + clientKey"
                         v-model:value="clientSetting.value"
-                        :label="clientSetting.label" />
+                        :label="clientSetting.label"
+                        @focus="handleFocus"
+                        @blur="handleBlur" />
                     </template>
                   </template>
                 </template>
@@ -643,6 +687,8 @@ export default {
               <!-- Render all other input types dynamically -->
               <template v-else-if="config[key].type === inputTypes.string">
                 <FormInputText
+                  @focus="handleFocus"
+                  @blur="handleBlur"
                   :id="key"
                   v-model:value="config[key].value"
                   :label="config[key].label" />
