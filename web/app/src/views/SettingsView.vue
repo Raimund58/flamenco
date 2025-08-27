@@ -465,6 +465,12 @@ export default {
               Manager Configuration
             </a>
           </p>
+          <button
+            class="action-button margin-top-auto"
+            @click="importConfig()"
+            :disabled="!isDirty">
+            Restore Settings
+          </button>
         </div>
         <!-- TODO: add attribute descriptions when onFocus -->
       </div>
