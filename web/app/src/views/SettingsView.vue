@@ -86,28 +86,33 @@ const initialFormValues = {
     type: inputTypes.string,
     label: 'Name',
     value: null,
+    description: `The name of the Flamenco Manager.`,
   },
   database: {
     type: inputTypes.string,
     label: 'Database',
     value: null,
+    description: `The file path for the SQLite database.`,
   },
   database_check_period: {
     type: inputTypes.timeDuration,
     label: 'Database Check Period',
     value: null,
+    description: '', // TODO: add description
   },
   listen: {
     type: inputTypes.string,
     label: 'Listening IP and Port Number',
     value: null,
+    description: `The IP and port (e.g., :8080, 192.168.0.1:8080, or [::]:8080) Flamenco Manager will listen on.
+  
+  This is the only port that is needed for Flamenco Manager, and will be used for the web interface, the API, and file submission via the Shaman system.`,
   },
   autodiscoverable: {
     type: inputTypes.boolean,
     label: 'Auto Discoverable',
     value: null,
-    description:
-      'This enables the autodiscovery. The manager uses UPnP/SSDP to broadcast its location on the network so it can be discovered by workers. Enabled by default.',
+    description: `This enables the autodiscovery. The manager uses UPnP/SSDP to broadcast its location on the network so it can be discovered by workers. Enabled by default.`,
   },
 
   // Storage
@@ -115,11 +120,15 @@ const initialFormValues = {
     type: inputTypes.string,
     label: 'Local Manager Storage Path',
     value: null,
+    description: `The path where the Manager stores local files (e.g., logs, last-rendered images, etc.).
+
+These files are only necessary for the manager. Workers never need to access this directly, as the files are accessible via the web interface.`,
   },
   shared_storage_path: {
     type: inputTypes.string,
     label: 'Shared Storage Path',
     value: null,
+    description: `The Shared Storage path where files shared between Manager and Worker(s) live (e.g., rendered output files, or the .blend files of render jobs).`,
   },
   shaman: {
     enabled: {
@@ -136,8 +145,18 @@ const initialFormValues = {
       moreInfoLinkLabel: `Shaman Storage System`,
     },
     garbageCollect: {
-      period: { type: inputTypes.timeDuration, label: 'Period', value: null },
-      maxAge: { type: inputTypes.timeDuration, label: 'Max Age', value: null },
+      period: {
+        type: inputTypes.timeDuration,
+        label: 'Period',
+        value: null,
+        description: `The period of time determining the frequency of garbage collection performed on file store.`,
+      },
+      maxAge: {
+        type: inputTypes.timeDuration,
+        label: 'Max Age',
+        value: null,
+        description: `The minimum lifespan of files required in order to be garbage collected.`,
+      },
     },
   },
 
@@ -146,21 +165,27 @@ const initialFormValues = {
     type: inputTypes.timeDuration,
     label: 'Task Timeout',
     value: null,
+    description: `The Manager will consider a Worker to be “problematic” if it hasn't heard anything from that Worker for this amount of time. When that happens, the Worker will be shown on the Manager in error status.`,
   },
   worker_timeout: {
     type: inputTypes.timeDuration,
     label: 'Worker Timeout',
     value: null,
+    description: `The amount of time since the worker's last sign of life (e.g., asking for a task to perform, or checking if it's allowed to perform its current task) before getting marked “timed out” and sent to error status`,
   },
   blocklist_threshold: {
     type: inputTypes.number,
     label: 'Blocklist Threshold',
     value: null,
+    description: `The number of failures allowed on a type of task per job before banning a worker from that task type on that job.
+
+For example, when a worker fails multiple blender tasks on one job, it's concluded that the job is too heavy for its hardware, and thus it gets blocked from doing more of those. It is then still allowed to do file management, video encoding tasks, or blender tasks on another job.`,
   },
   task_fail_after_softfail_count: {
     type: inputTypes.number,
     label: 'Task Fail after Soft Fail Count',
     value: null,
+    description: `The number of workers allowed to have failed a task before hard-failing the task.`,
   },
 
   // MQTT
@@ -177,15 +202,31 @@ const initialFormValues = {
       moreInfoLinkLabel: `Manager Configuration: MQTT`,
     },
     client: {
-      broker: { type: inputTypes.string, label: 'Broker', value: null },
-      clientID: { type: inputTypes.string, label: 'Client ID', value: null },
+      broker: {
+        type: inputTypes.string,
+        label: 'Broker',
+        value: null,
+        description: `The URL for the MQTT server.`,
+      },
+      clientID: { type: inputTypes.string, label: 'Client ID', value: null, description: '' }, // TODO: add description
       topic_prefix: {
         type: inputTypes.string,
         label: 'Topic Prefix',
         value: null,
+        description: `The word to prefix each topic (e.g., flamenco).`,
       },
-      username: { type: inputTypes.string, label: 'Username', value: null },
-      password: { type: inputTypes.string, label: 'Password', value: null },
+      username: {
+        type: inputTypes.string,
+        label: 'Username',
+        value: null,
+        description: `The username of the broker/client.`,
+      },
+      password: {
+        type: inputTypes.string,
+        label: 'Password',
+        value: null,
+        description: `The password of the broker/client.`,
+      },
     },
   },
 
