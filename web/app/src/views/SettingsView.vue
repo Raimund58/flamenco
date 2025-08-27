@@ -272,7 +272,21 @@ export default {
     handleFocusVariableValue() {
       this.focusedSetting = {
         label: 'Value',
-        description: 'The contents of the variable',
+        description: 'The contents of the variable.',
+      };
+    },
+    // Sets the boilerplate description on the focus of a variable value
+    handleFocusVariablePlatform() {
+      this.focusedSetting = {
+        label: 'Platform',
+        description: 'The operating system in which this variable configuration will be used.',
+      };
+    },
+    // Sets the boilerplate description on the focus of a variable value
+    handleFocusVariableAudience() {
+      this.focusedSetting = {
+        label: 'Audience',
+        description: 'The audience who this variable configuration will be used for.',
       };
     },
     /**
@@ -598,7 +612,9 @@ export default {
                 <DropdownSelect
                   :options="platformOptions"
                   v-model="entry.platform.value"
-                  :id="variableName + index + '.platform'" />
+                  :id="variableName + index + '.platform'"
+                  @focus="handleFocusVariablePlatform"
+                  @blur="handleBlur" />
               </div>
               <div class="form-row-secondary">
                 <label v-if="index === 0" :for="variableName + index + '.audience'">{{
@@ -607,7 +623,9 @@ export default {
                 <DropdownSelect
                   :options="audienceOptions"
                   v-model="entry.audience.value"
-                  :id="variableName + index + '.audience'" />
+                  :id="variableName + index + '.audience'"
+                  @focus="handleFocusVariableAudience"
+                  @blur="handleBlur" />
               </div>
               <button type="button" @click="handleDeleteVariableConfig(variableName, index)">
                 Delete
@@ -646,6 +664,8 @@ export default {
                           garbageCollectSetting.label
                         }}</label>
                         <DropdownSelect
+                          @focus="handleFocus"
+                          @blur="handleBlur"
                           :disabled="!config.shaman.enabled.value"
                           :options="timeDurationOptions"
                           v-model="garbageCollectSetting.value"
@@ -713,6 +733,8 @@ export default {
                   {{ config[key].label }}
                 </label>
                 <DropdownSelect
+                  @focus="handleFocus"
+                  @blur="handleBlur"
                   :options="timeDurationOptions"
                   v-model="config[key].value"
                   :id="key" />

@@ -7,7 +7,7 @@ select {
 <script>
 export default {
   props: ['modelValue', 'id', 'disabled', 'options'],
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue, focus, blur'],
 };
 </script>
 
@@ -17,6 +17,8 @@ export default {
     :id="id"
     :value="modelValue"
     @change="$emit('update:modelValue', $event.target.value)"
+    @focus="$emit('focus', id)"
+    @blur="$emit('blur', id)"
     :disabled="disabled">
     <!-- This option only shows if its current value does not match any of the preset options. -->
     <option v-if="!(modelValue in options)" :value="modelValue" selected>
