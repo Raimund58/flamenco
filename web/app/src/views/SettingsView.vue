@@ -769,7 +769,7 @@ export default {
   color: var(--color-status-failed);
 }
 
-.delete-button {
+button.delete-button {
   border: var(--color-danger) 1px solid;
   color: var(--color-danger);
   background-color: var(--color-background-column);
@@ -777,27 +777,27 @@ export default {
   height: var(--delete-button-width);
 }
 
-.delete-button .trash {
+button.delete-button .trash {
   fill: var(--color-danger);
   width: 25px;
   height: 25px;
 }
 
-.delete-button.margin-top {
-  /* This is calculated by subtracting the button height from the form row height,
+button.delete-button.margin-top {
+  /* This is calculated by subtracting the button height from the form row height, 
   aligning it properly with the inputs */
   margin-top: 25px;
 }
 
-.add-button {
+button.add-button {
   border: var(--color-success) 1px solid;
   color: var(--color-success);
   background-color: var(--color-background-column);
 }
 
-.delete-button:hover,
-.delete-button:hover .trash,
-.add-button:hover {
+button.delete-button:hover,
+button.delete-button:hover .trash,
+button.add-button:hover {
   fill: var(--color-accent);
   color: var(--color-accent);
   border: 1px solid var(--color-accent);
@@ -811,17 +811,17 @@ export default {
   margin-top: auto;
 }
 
-.action-button {
+button.action-button {
   background-color: var(--color-accent-background);
   color: var(--color-accent-text);
   padding: 5px 64px;
   border-radius: var(--border-radius);
   border: var(--border-width) solid var(--color-accent);
 }
-.action-button:hover {
+button.action-button:hover {
   background-color: var(--color-accent);
 }
-.action-button:active {
+button.action-button:active {
   color: var(--color-accent);
   background-color: var(--color-accent-background);
 }
