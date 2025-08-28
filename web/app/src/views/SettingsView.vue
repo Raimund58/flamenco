@@ -109,6 +109,8 @@ const initialFormValues = {
     type: inputTypes.boolean,
     label: 'Auto Discoverable',
     value: null,
+    description:
+      'This enables the autodiscovery. The manager uses UPnP/SSDP to broadcast its location on the network so it can be discovered by workers. Enabled by default.',
   },
 
   // Storage
