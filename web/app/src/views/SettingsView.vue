@@ -503,9 +503,8 @@ export default {
         <h2 :id="category.id">{{ category.label }}</h2>
         <!-- Variables -->
         <template v-if="category.id === 'variables'">
-          <h2 id="variables">Variables</h2>
           <div class="form-col">
-            <div class="form-variable-row">
+            <div class="form-row gap-col-spacer">
               <input
                 @input="addVariableOnInput"
                 @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
@@ -915,6 +914,11 @@ h3 {
   align-items: start;
   flex-direction: column;
   gap: var(--text-spacer);
+  width: 100%;
+}
+
+.form-row {
+  display: flex;
   width: 100%;
 }
 
