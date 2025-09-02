@@ -55,22 +55,32 @@ export default {
   data() {
     return {
       errorMsg: '',
+      timeout: 0,
     };
   },
-  watch: {},
+  watch: {
+    value() {
+      this.debounce(this.renderErrorMessage);
+    },
+  },
   methods: {
     onInput(event) {
       // Update the v-model value
       this.$emit('update:value', event.target.value);
     },
-    onChange(event) {
-      // Supports .lazy
-      // Can add validation here
-      if (event.target.value === '' && this.required) {
+    renderErrorMessage(value) {
+      if (value === '' && this.required) {
         this.errorMsg = 'This field is required.';
       } else {
         this.errorMsg = '';
       }
+    },
+    debounce(fn) {
+      if (this.timeout) clearTimeout(this.timeout);
+
+      this.timeout = setTimeout(() => {
+        fn(this.value);
+      }, 250); // delay by 250ms
     },
   },
 };
