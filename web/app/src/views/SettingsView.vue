@@ -954,9 +954,6 @@ p {
 .text-color-hint {
   color: var(--color-text-hint);
 }
-.text-color-hint {
-  color: var(--color-text-hint);
-}
 
 button {
   height: var(--button-height);
@@ -982,17 +979,6 @@ button {
   grid-area: side;
   margin: var(--container-margin);
 }
-.flex-col {
-  display: flex;
-  flex-direction: column;
-}
-.gap-text-spacer {
-  gap: var(--text-spacer);
-}
-.gap-col-spacer {
-  gap: var(--column-item-spacer);
-}
-
 .dialog {
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
