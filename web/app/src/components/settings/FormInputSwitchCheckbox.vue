@@ -1,5 +1,5 @@
 <template>
-  <div class="form-row">
+  <div class="form-col">
     <label class="form-switch-row">
       <span>{{ label }}</span>
       <span class="switch">
