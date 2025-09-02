@@ -99,7 +99,15 @@ const initialFormValues = {
     type: inputTypes.timeDuration,
     label: 'Database Check Period',
     value: null,
-    description: '', // TODO: add description
+    description: `How frequently the database is checked for internal consistency.
+
+This check always happens at startup of Flamenco Manager. By setting this to a
+non-zero duration, the check is also performed while Flamenco Manager is
+running.
+
+It is not typically necessary to set this; it was implemented to help find a
+bug, which has been fixed in Flamenco 3.6. The setting
+may be removed in the future.`,
     required: true,
   },
   listen: {
@@ -154,14 +162,14 @@ These files are only necessary for the manager. Workers never need to access thi
         label: 'Period',
         value: null,
         description: `The period of time determining the frequency of garbage collection performed on file store.`,
-        required: true 
+        required: true,
       },
       maxAge: {
         type: inputTypes.timeDuration,
         label: 'Max Age',
         value: null,
         description: `The minimum lifespan of files required in order to be garbage collected.`,
-        required: true 
+        required: true,
       },
     },
   },
@@ -328,6 +336,7 @@ export default {
      */
     handleBlur(id) {
       this.focusedSetting = {};
+    },
     addVariableOnInput() {
       this.newVariableTouched = true;
     },
@@ -654,17 +663,17 @@ export default {
               <FormInputText
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
-                :label="index === 0 ? entry.value.label : ''" 
-                 @focus="handleFocusVariableValue"
+                :label="index === 0 ? entry.value.label : ''"
+                @focus="handleFocusVariableValue"
                 @blur="handleBlur" />
               <FormInputDropdownSelect
                 required
                 :label="index === 0 ? entry.platform.label : ''"
                 :options="platformOptions"
                 v-model="entry.platform.value"
-                :id="variableName + index + '.platform'" 
+                :id="variableName + index + '.platform'"
                 @focus="handleFocusVariablePlatform"
-                  @blur="handleBlur" />
+                @blur="handleBlur" />
               <FormInputDropdownSelect
                 required
                 strict
@@ -673,8 +682,7 @@ export default {
                 v-model="entry.audience.value"
                 :id="variableName + index + '.audience'"
                 @focus="handleFocusVariableAudience"
-                  @blur="handleBlur"
-                 />
+                @blur="handleBlur" />
               <button
                 type="button"
                 class="delete-button with-error-message"
@@ -713,7 +721,7 @@ export default {
                       :key="'garbageCollect' + garbageCollectKey">
                       <template v-if="garbageCollectSetting.type === inputTypes.timeDuration">
                         <FormInputDropdownSelect
-                        @focus="handleFocus"
+                          @focus="handleFocus"
                           @blur="handleBlur"
                           strict
                           :required="config.shaman.garbageCollect[garbageCollectKey].required"
@@ -785,7 +793,7 @@ export default {
               </template>
               <template v-else-if="config[key].type === inputTypes.timeDuration">
                 <FormInputDropdownSelect
-                @focus="handleFocus"
+                  @focus="handleFocus"
                   @blur="handleBlur"
                   :required="config[key].required"
                   :label="config[key].label"
