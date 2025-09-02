@@ -19,6 +19,8 @@
 </template>
 
 <script>
+import { debounce } from '@/components/settings/helpers';
+
 export default {
   name: 'FormInputText',
   props: {
@@ -60,7 +62,7 @@ export default {
   },
   watch: {
     value() {
-      this.debounce(this.renderErrorMessage);
+      debounce(this.renderErrorMessage, this.timeout);
     },
   },
   methods: {
@@ -68,19 +70,12 @@ export default {
       // Update the v-model value
       this.$emit('update:value', event.target.value);
     },
-    renderErrorMessage(value) {
-      if (value === '' && this.required) {
+    renderErrorMessage() {
+      if (this.value === '' && this.required) {
         this.errorMsg = 'This field is required.';
       } else {
         this.errorMsg = '';
       }
-    },
-    debounce(fn) {
-      if (this.timeout) clearTimeout(this.timeout);
-
-      this.timeout = setTimeout(() => {
-        fn(this.value);
-      }, 250); // delay by 250ms
     },
   },
 };

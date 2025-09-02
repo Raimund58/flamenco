@@ -15,6 +15,8 @@
 
 <script>
 import DropdownSelect from '@/components/settings/DropdownSelect.vue';
+import { debounce } from '@/components/settings/helpers';
+
 export default {
   name: 'FormInputDropdownSelect',
   components: {
@@ -58,6 +60,7 @@ export default {
   data() {
     return {
       errorMsg: '',
+      timeout: 0,
     };
   },
   computed: {
@@ -74,7 +77,7 @@ export default {
     modelValue() {
       // If the value gets populated after component creation, check for strictness again
       this.enforceStrict();
-      this.debounce(this.renderErrorMessage);
+      debounce(this.renderErrorMessage, this.timeout);
     },
   },
   created() {
@@ -98,20 +101,13 @@ export default {
       // Update the value from the parent component
       this.$emit('update:modelValue', event.target.value);
     },
-    renderErrorMessage(value) {
+    renderErrorMessage() {
       // If required is enabled, and the value is empty, print the error message
-      if (value === '' && this.required) {
+      if (this.modelValue === '' && this.required) {
         this.errorMsg = 'Selection required.';
       } else {
         this.errorMsg = '';
       }
-    },
-    debounce(fn) {
-      if (this.timeout) clearTimeout(this.timeout);
-
-      this.timeout = setTimeout(() => {
-        fn(this.modelValue);
-      }, 250); // delay by 250ms
     },
   },
 };
