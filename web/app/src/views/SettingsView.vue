@@ -863,7 +863,6 @@ button {
   grid-area: side;
   margin: var(--container-margin);
 }
-
 .dialog {
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
