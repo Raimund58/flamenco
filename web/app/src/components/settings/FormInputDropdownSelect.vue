@@ -74,6 +74,7 @@ export default {
     modelValue() {
       // If the value gets populated after component creation, check for strictness again
       this.enforceStrict();
+      this.debounce(this.renderErrorMessage);
     },
   },
   created() {
@@ -94,15 +95,23 @@ export default {
       }
     },
     onChange(event) {
+      // Update the value from the parent component
+      this.$emit('update:modelValue', event.target.value);
+    },
+    renderErrorMessage(value) {
       // If required is enabled, and the value is empty, print the error message
-      if (event.target.value === '' && this.required) {
+      if (value === '' && this.required) {
         this.errorMsg = 'Selection required.';
       } else {
         this.errorMsg = '';
       }
+    },
+    debounce(fn) {
+      if (this.timeout) clearTimeout(this.timeout);
 
-      // Update the value from the parent component
-      this.$emit('update:modelValue', event.target.value);
+      this.timeout = setTimeout(() => {
+        fn(this.modelValue);
+      }, 250); // delay by 250ms
     },
   },
 };
