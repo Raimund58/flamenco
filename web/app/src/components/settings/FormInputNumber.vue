@@ -9,13 +9,14 @@
       :value="value"
       :min="min"
       :max="max"
-      @input="onInput"
-      @change="onChange" />
+      @input="onInput" />
     <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
   </div>
 </template>
 
 <script>
+import { debounce } from '@/components/settings/helpers';
+
 export default {
   name: 'FormInputNumber',
   props: {
@@ -56,6 +57,7 @@ export default {
   data() {
     return {
       errorMsg: '',
+      timeout: 0,
     };
   },
   computed: {
@@ -63,25 +65,27 @@ export default {
       return this.label.toLowerCase();
     },
   },
-  watch: {},
+  watch: {
+    value() {
+      debounce(this.renderErrorMessage, this.timeout);
+    },
+  },
   methods: {
     onInput(event) {
       // Update the v-model value
       this.$emit('update:value', event.target.value);
     },
-    onChange(event) {
-      // Supports .lazy
-      // Can add validation here
-      if (event.target.value === '' && this.required) {
+    renderErrorMessage() {
+      if (this.value === '' && this.required) {
         this.errorMsg = 'This field is required.';
       } else {
         this.errorMsg = '';
       }
 
-      if (event.target.value < this.min) {
+      if (this.value < this.min) {
         this.errorMsg = `The value cannot be below ${this.min}`;
       }
-      if (event.target.value > this.max) {
+      if (this.value > this.max) {
         this.errorMsg = `The value cannot be above ${this.max}`;
       }
     },
