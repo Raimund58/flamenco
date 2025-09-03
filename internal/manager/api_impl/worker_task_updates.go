@@ -115,20 +115,35 @@ func (f *Flamenco) doTaskUpdate(
 		_ = f.logStorage.Write(logger, jobUUID, dbTask.UUID, *update.Log)
 	}
 
+	// If necessary, update the task update steps.
+	didUpdateSteps := false
 	if update.StepsCompleted != nil {
-		didUpdateSteps, err := f.doTaskUpdateSteps(ctx, logger, dbTask, int64(*update.StepsCompleted))
+		var err error
+		didUpdateSteps, err = f.doTaskUpdateSteps(ctx, logger, dbTask, int64(*update.StepsCompleted))
 		if err != nil {
 			return err
 		}
 
-		if !shouldUpdateTaskStatus && didUpdateSteps {
-			// Only broadcast an update when necessary, and when the code below will not.
-			taskUpdate := eventbus.NewTaskUpdate(*dbTask, jobUUID)
-			f.broadcaster.BroadcastTaskUpdate(taskUpdate)
+		if didUpdateSteps {
+			// An update to the steps of a task also reflects on the steps of its job.
+			dbJob, err := f.persist.FetchJobByID(ctx, dbTask.JobID)
+			if err != nil {
+				logger.Error().
+					AnErr("cause", err).
+					Str("task", dbTask.UUID).
+					Msg("error fetching job of task")
+			} else {
+				jobUpdate := eventbus.NewJobUpdate(dbJob)
+				f.broadcaster.BroadcastJobUpdate(jobUpdate)
+			}
 		}
 	}
 
 	if !shouldUpdateTaskStatus {
+		if didUpdateSteps {
+			taskUpdate := eventbus.NewTaskUpdate(*dbTask, jobUUID)
+			f.broadcaster.BroadcastTaskUpdate(taskUpdate)
+		}
 		return dbErrActivity
 	}
 

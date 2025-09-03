@@ -56,9 +56,17 @@ export default {
           field: 'status',
           sorter: 'string',
           formatter: (cell) => {
+            const data = cell.getData();
             const status = cell.getData().status;
             const dot = indicator(status);
-            return `${dot} ${status}`;
+
+            if (data.steps_total == 0) {
+              return `${dot} ${status}`;
+            }
+
+            const progress = data.steps_completed / data.steps_total;
+            const width = Math.round(progress * 100);
+            return `<div class='progress' style='width: ${width}%'></div> ${dot} ${status}`;
           },
         },
         { title: 'Name', field: 'name', sorter: 'string' },

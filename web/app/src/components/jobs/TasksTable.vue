@@ -72,7 +72,6 @@ export default {
 
             const progress = data.steps_completed / data.steps_total;
             const width = Math.round(progress * 100);
-            console.log(`formatted task with progress ${width}%`)
             return `<div class='progress' style='width: ${width}%'></div> ${dot} ${status}`;
           },
         },
