@@ -66,7 +66,8 @@ export default {
 
             const progress = data.steps_completed / data.steps_total;
             const width = Math.round(progress * 100);
-            return `<div class='progress' style='width: ${width}%'></div> ${dot} ${status}`;
+            const doneClass = (data.steps_completed >= data.steps_total) ? 'done' : '';
+            return `<div class='progress ${doneClass}' style='width: ${width}%'></div><div class='progress-remainder ${doneClass}' style='width: ${100-width}%'></div> ${dot} ${status}`;
           },
         },
         { title: 'Name', field: 'name', sorter: 'string' },

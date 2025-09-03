@@ -72,7 +72,8 @@ export default {
 
             const progress = data.steps_completed / data.steps_total;
             const width = Math.round(progress * 100);
-            return `<div class='progress' style='width: ${width}%'></div> ${dot} ${status}`;
+            const doneClass = (data.steps_completed >= data.steps_total) ? 'done' : '';
+            return `<div class='progress ${doneClass}' style='width: ${width}%'></div><div class='progress-remainder ${doneClass}' style='width: ${100-width}%'></div> ${dot} ${status}`;
           },
         },
         { title: 'Name', field: 'name', sorter: 'string', minWidth: 104 },
@@ -395,15 +396,3 @@ export default {
   },
 };
 </script>
-<style>
-.tabulator-cell .progress {
-    content: '';
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 2px;
-    background-color: var(--color-accent);
-}
-
-</style>
