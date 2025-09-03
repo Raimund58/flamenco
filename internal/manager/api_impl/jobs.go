@@ -683,6 +683,9 @@ func jobDBtoAPI(ctx context.Context, persist PersistenceService, dbJob *persiste
 		Updated:  dbJob.UpdatedAt.Time,
 		Status:   api.JobStatus(dbJob.Status),
 		Activity: dbJob.Activity,
+
+		StepsCompleted: int(dbJob.StepsCompleted),
+		StepsTotal:     int(dbJob.StepsTotal),
 	}
 
 	{ // Parse job settings JSON.
