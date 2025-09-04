@@ -41,7 +41,7 @@ export default {
       required: false,
     },
   },
-  emits: ['update:modelValue, focus, blur'],
+  emits: ['update:modelValue, focus'],
   methods: {
     onChange(event) {
       // Update the value from the parent component
@@ -58,7 +58,6 @@ export default {
     :value="modelValue"
     @change="onChange"
     @focus="$emit('focus', id)"
-    @blur="$emit('blur', id)"
     :disabled="disabled">
     <!-- The default to show and select if modelValue is a non-option and either an empty string, null, or undefined -->
     <option

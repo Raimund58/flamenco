@@ -315,13 +315,6 @@ export default {
         this.focusedSetting = this.config[id];
       }
     },
-    /**
-     * Resets the state of the previously focused setting
-     * @param id the id of the element that was focused on
-     */
-    handleBlur(id) {
-      this.focusedSetting = {};
-    },
     addVariableOnInput() {
       this.newVariableTouched = true;
     },
@@ -649,16 +642,14 @@ export default {
                 :id="variableName + '[' + index + ']' + '.value'"
                 v-model:value="entry.value.value"
                 :label="index === 0 ? entry.value.label : ''"
-                @focus="handleFocusVariableValue"
-                @blur="handleBlur" />
+                @focus="handleFocusVariableValue" />
               <FormInputDropdownSelect
                 required
                 :label="index === 0 ? entry.platform.label : ''"
                 :options="platformOptions"
                 v-model="entry.platform.value"
                 :id="variableName + index + '.platform'"
-                @focus="handleFocusVariablePlatform"
-                @blur="handleBlur" />
+                @focus="handleFocusVariablePlatform" />
               <FormInputDropdownSelect
                 required
                 strict
@@ -666,8 +657,7 @@ export default {
                 :options="audienceOptions"
                 v-model="entry.audience.value"
                 :id="variableName + index + '.audience'"
-                @focus="handleFocusVariableAudience"
-                @blur="handleBlur" />
+                @focus="handleFocusVariableAudience" />
               <button
                 type="button"
                 class="delete-button with-error-message"
@@ -707,7 +697,6 @@ export default {
                       <template v-if="garbageCollectSetting.type === inputTypes.timeDuration">
                         <FormInputDropdownSelect
                           @focus="handleFocus"
-                          @blur="handleBlur"
                           strict
                           :required="config.shaman.garbageCollect[garbageCollectKey].required"
                           :label="garbageCollectSetting.label"
@@ -744,8 +733,7 @@ export default {
                         :id="'mqtt.client.' + clientKey"
                         v-model:value="clientSetting.value"
                         :label="clientSetting.label"
-                        @focus="handleFocus"
-                        @blur="handleBlur" />
+                        @focus="handleFocus" />
                     </template>
                   </template>
                 </template>
@@ -754,7 +742,6 @@ export default {
               <template v-else-if="config[key].type === inputTypes.string">
                 <FormInputText
                   @focus="handleFocus"
-                  @blur="handleBlur"
                   :required="config[key].required"
                   :id="key"
                   v-model:value="config[key].value"
@@ -769,7 +756,6 @@ export default {
               <template v-if="config[key].type === inputTypes.number">
                 <FormInputNumber
                   @focus="handleFocus"
-                  @blur="handleBlur"
                   :required="config[key].required"
                   :label="config[key].label"
                   :min="0"
@@ -779,7 +765,6 @@ export default {
               <template v-else-if="config[key].type === inputTypes.timeDuration">
                 <FormInputDropdownSelect
                   @focus="handleFocus"
-                  @blur="handleBlur"
                   :required="config[key].required"
                   :label="config[key].label"
                   :options="timeDurationOptions"

@@ -8,7 +8,6 @@
       :options="options"
       v-model="model"
       @focus="$emit('focus', id)"
-      @blur="$emit('blur', id)"
       @change="onChange"
       :id="id" />
     <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
@@ -56,7 +55,7 @@ export default {
       required: false,
     },
   },
-  emits: ['update:modelValue, focus, blur'],
+  emits: ['update:modelValue, focus'],
   data() {
     return {
       errorMsg: '',
