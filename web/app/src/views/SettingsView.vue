@@ -226,7 +226,12 @@ For example, when a worker fails multiple blender tasks on one job, it's conclud
         value: null,
         description: `The URL for the MQTT server.`,
       },
-      clientID: { type: inputTypes.string, label: 'Client ID', value: null, description: '' }, // TODO: add description
+      clientID: {
+        type: inputTypes.string,
+        label: 'Client ID',
+        value: null,
+        description: `An identifier that each MQTT client uses to identify itself.`,
+      },
       topic_prefix: {
         type: inputTypes.string,
         label: 'Topic Prefix',
