@@ -15,8 +15,6 @@
 </template>
 
 <script>
-import { debounce } from '@/components/settings/validation';
-
 export default {
   name: 'FormInputNumber',
   props: {
@@ -67,10 +65,7 @@ export default {
   },
   watch: {
     value() {
-      this.validation_timeout_handle = debounce(
-        this.renderErrorMessage,
-        this.validation_timeout_handle
-      );
+      this.renderErrorMessage();
     },
   },
   methods: {

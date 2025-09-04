@@ -15,7 +15,6 @@
 
 <script>
 import DropdownSelect from '@/components/settings/DropdownSelect.vue';
-import { debounce } from '@/components/settings/validation';
 
 export default {
   name: 'FormInputDropdownSelect',
@@ -75,12 +74,7 @@ export default {
   },
   watch: {
     modelValue() {
-      // If the value gets populated after component creation, check for strictness again
-
-      this.validation_timeout_handle = debounce(
-        this.renderErrorMessage,
-        this.validation_timeout_handle
-      );
+      this.renderErrorMessage();
     },
   },
   created() {
@@ -112,6 +106,7 @@ export default {
         this.errorMsg = '';
       }
 
+      // If the value gets populated after component creation, check for strictness again
       this.enforceStrict();
     },
   },
