@@ -55,7 +55,6 @@ export default {
   data() {
     return {
       errorMsg: '',
-      validation_timeout_handle: 0,
     };
   },
   watch: {
