@@ -494,6 +494,7 @@ export default {
             </a>
           </p>
           <button
+            title="Restore form to match the settings on flamenco-manager.yaml"
             class="action-button margin-top-auto"
             @click="importConfig()"
             :disabled="!isDirty">
