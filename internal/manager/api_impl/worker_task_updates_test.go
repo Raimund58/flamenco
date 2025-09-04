@@ -108,7 +108,13 @@ func TestTaskUpdateStepsCompleted(t *testing.T) {
 	// Construct the task that's supposed to be updated.
 	taskID := "181eab68-1123-4790-93b1-94309a899411"
 	jobID := "e4719398-7cfa-4877-9bab-97c2d6c158b5"
-	mockJob := persistence.Job{ID: 1234, UUID: jobID}
+	mockJob := persistence.Job{
+		ID:             1234,
+		UUID:           jobID,
+		Name:           "mock jobs",
+		StepsCompleted: 0,
+		StepsTotal:     3,
+	}
 	mockTask := persistence.Task{
 		ID:         47,
 		UUID:       taskID,
@@ -152,6 +158,18 @@ func TestTaskUpdateStepsCompleted(t *testing.T) {
 		StepsTotal:     3,
 	})
 
+	mockJobWith2CompletedSteps := mockJob
+	mockJobWith2CompletedSteps.StepsCompleted = 2
+	mf.persistence.EXPECT().FetchJobByID(gomock.Any(), mockJob.ID).
+		Return(&mockJobWith2CompletedSteps, nil)
+	mf.broadcaster.EXPECT().BroadcastJobUpdate(api.EventJobUpdate{
+		Id:             mockJob.UUID,
+		Name:           &mockJob.Name,
+		Status:         mockJob.Status,
+		StepsCompleted: 2,
+		StepsTotal:     3,
+	})
+
 	// Expect a 'touch' of the task.
 	mf.persistence.EXPECT().TaskTouchedByWorker(gomock.Any(), taskID).Times(2)
 	mf.persistence.EXPECT().WorkerSeen(gomock.Any(), &worker).Times(2)
@@ -175,6 +193,18 @@ func TestTaskUpdateStepsCompleted(t *testing.T) {
 		JobId:          jobID,
 		Name:           mockTask.Name,
 		Status:         mockTask.Status,
+		StepsCompleted: 3,
+		StepsTotal:     3,
+	})
+
+	mockJobWith3CompletedSteps := mockJob
+	mockJobWith3CompletedSteps.StepsCompleted = 3
+	mf.persistence.EXPECT().FetchJobByID(gomock.Any(), mockJob.ID).
+		Return(&mockJobWith3CompletedSteps, nil)
+	mf.broadcaster.EXPECT().BroadcastJobUpdate(api.EventJobUpdate{
+		Id:             mockJob.UUID,
+		Name:           &mockJob.Name,
+		Status:         mockJob.Status,
 		StepsCompleted: 3,
 		StepsTotal:     3,
 	})
