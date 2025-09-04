@@ -76,7 +76,7 @@ export default {
   watch: {
     modelValue() {
       // If the value gets populated after component creation, check for strictness again
-      this.enforceStrict();
+
       this.validation_timeout_handle = debounce(
         this.renderErrorMessage,
         this.validation_timeout_handle
@@ -111,6 +111,8 @@ export default {
       } else {
         this.errorMsg = '';
       }
+
+      this.enforceStrict();
     },
   },
 };
