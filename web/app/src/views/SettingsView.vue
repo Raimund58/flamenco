@@ -99,24 +99,14 @@ const initialFormValues = {
     type: inputTypes.timeDuration,
     label: 'Database Check Period',
     value: null,
-    description: `How frequently the database is checked for internal consistency.
-
-This check always happens at startup of Flamenco Manager. By setting this to a
-non-zero duration, the check is also performed while Flamenco Manager is
-running.
-
-It is not typically necessary to set this; it was implemented to help find a
-bug, which has been fixed in Flamenco 3.6. The setting
-may be removed in the future.`,
+    description: `How frequently the database is checked for internal consistency.\n\nThis check always happens at startup of Flamenco Manager. By setting this to a non-zero duration, the check is also performed while Flamenco Manager is running.\n\nIt is not typically necessary to set this; it was implemented to help find a bug, which has been fixed in Flamenco 3.6. The setting may be removed in the future.`,
     required: true,
   },
   listen: {
     type: inputTypes.string,
     label: 'Listening IP and Port Number',
     value: null,
-    description: `The IP and port (e.g., :8080, 192.168.0.1:8080, or [::]:8080) Flamenco Manager will listen on.
-  
-  This is the only port that is needed for Flamenco Manager, and will be used for the web interface, the API, and file submission via the Shaman system.`,
+    description: `The IP and port (e.g., :8080, 192.168.0.1:8080, or [::]:8080) Flamenco Manager will listen on.\n\nThis is the only port that is needed for Flamenco Manager, and will be used for the web interface, the API, and file submission via the Shaman system.`,
     required: true,
   },
   autodiscoverable: {
@@ -131,9 +121,7 @@ may be removed in the future.`,
     type: inputTypes.string,
     label: 'Local Manager Storage Path',
     value: null,
-    description: `The path where the Manager stores local files (e.g., logs, last-rendered images, etc.).
-
-These files are only necessary for the manager. Workers never need to access this directly, as the files are accessible via the web interface.`,
+    description: `The path where the Manager stores local files (e.g., logs, last-rendered images, etc.).\n\nThese files are only necessary for the manager. Workers never need to access this directly, as the files are accessible via the web interface.`,
   },
   shared_storage_path: {
     type: inputTypes.string,
@@ -147,11 +135,7 @@ These files are only necessary for the manager. Workers never need to access thi
       type: inputTypes.boolean,
       label: 'Enable Shaman Storage',
       value: null,
-      description: `Shaman is a file storage server built into Flamenco Manager. It accepts uploaded files via HTTP, and stores them based on their SHA256-checksum and their file length. It can recreate directory structures by symlinking those files. Effectively, it ensures that when you create a new render job, you only have to upload files that are new or have changed.
-
-                    Note that Shaman uses symlinking, and thus is incompatible with platforms or storage systems that do not support symbolic links.
-
-                    `,
+      description: `Shaman is a file storage server built into Flamenco Manager. It accepts uploaded files via HTTP, and stores them based on their SHA256-checksum and their file length. It can recreate directory structures by symlinking those files. Effectively, it ensures that when you create a new render job, you only have to upload files that are new or have changed.\n\nNote that Shaman uses symlinking, and thus is incompatible with platforms or storage systems that do not support symbolic links.\n\n`,
       moreInfoText: `For more information, see`,
       moreInfoLinkUrl: `https://flamenco.blender.org/usage/shared-storage/shaman/`,
       moreInfoLinkLabel: `Shaman Storage System`,
@@ -193,9 +177,7 @@ These files are only necessary for the manager. Workers never need to access thi
     type: inputTypes.number,
     label: 'Blocklist Threshold',
     value: null,
-    description: `The number of failures allowed on a type of task per job before banning a worker from that task type on that job.
-
-For example, when a worker fails multiple blender tasks on one job, it's concluded that the job is too heavy for its hardware, and thus it gets blocked from doing more of those. It is then still allowed to do file management, video encoding tasks, or blender tasks on another job.`,
+    description: `The number of failures allowed on a type of task per job before banning a worker from that task type on that job.\n\nFor example, when a worker fails multiple blender tasks on one job, it's concluded that the job is too heavy for its hardware, and thus it gets blocked from doing more of those. It is then still allowed to do file management, video encoding tasks, or blender tasks on another job.`,
     required: true,
   },
   task_fail_after_softfail_count: {
@@ -212,9 +194,7 @@ For example, when a worker fails multiple blender tasks on one job, it's conclud
       type: inputTypes.boolean,
       label: 'Enable MQTT Client',
       value: null,
-      description: `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.
-
-                    `,
+      description: `Flamenco Manager can send its internal events to an MQTT broker. Other MQTT clients can listen to those events, in order to respond to what happens on the render farm.\n\n`,
       moreInfoText: 'For more information about the built-in MQTT client, see',
       moreInfoLinkUrl: 'https://flamenco.blender.org/usage/manager-configuration/mqtt/',
       moreInfoLinkLabel: `Manager Configuration: MQTT`,
