@@ -125,7 +125,8 @@ func (f *Flamenco) doTaskUpdate(
 		}
 
 		if didUpdateSteps {
-			// An update to the steps of a task also reflects on the steps of its job.
+			// An update to the steps of a task also reflects on the steps of its job,
+			// so send out a job update to let the world know.
 			dbJob, err := f.persist.FetchJobByID(ctx, dbTask.JobID)
 			if err != nil {
 				logger.Error().
