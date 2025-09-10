@@ -67,10 +67,7 @@ export default {
   },
   watch: {
     value() {
-      this.validation_timeout_handle = debounce(
-        this.renderErrorMessage,
-        this.validation_timeout_handle
-      );
+      this.validation_timeout_handle = debounce(this.validateInput, this.validation_timeout_handle);
     },
   },
   methods: {
@@ -78,7 +75,7 @@ export default {
       // Update the v-model value
       this.$emit('update:value', event.target.value);
     },
-    renderErrorMessage() {
+    validateInput() {
       if (this.value === '' && this.required) {
         this.errorMsg = 'This field is required.';
       } else {
