@@ -59,7 +59,7 @@ export default {
   },
   watch: {
     value() {
-      this.renderErrorMessage();
+      this.validateInput();
     },
   },
   methods: {
@@ -67,7 +67,7 @@ export default {
       // Update the v-model value
       this.$emit('update:value', event.target.value);
     },
-    renderErrorMessage() {
+    validateInput() {
       if (this.value === '' && this.required) {
         this.errorMsg = 'This field is required.';
       } else {

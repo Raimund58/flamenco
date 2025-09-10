@@ -73,7 +73,7 @@ export default {
   },
   watch: {
     modelValue() {
-      this.renderErrorMessage();
+      this.validateInput();
     },
   },
   created() {
@@ -97,7 +97,7 @@ export default {
       // Update the value from the parent component
       this.$emit('update:modelValue', event.target.value);
     },
-    renderErrorMessage() {
+    validateInput() {
       // If required is enabled, and the value is empty, print the error message
       if (this.modelValue === '' && this.required) {
         this.errorMsg = 'Selection required.';
