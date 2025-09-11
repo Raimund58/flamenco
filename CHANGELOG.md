@@ -13,7 +13,8 @@ bugs in actually-released versions.
 - Remove the "extra checkout paths" feature from the Shaman system and thus the configuration file ([#104403](https://projects.blender.org/studio/flamenco/issues/104403)).
 - Add a new "Worker" column to the Job Task table indicating which worker the task is assigned to.
 - When the Worker starts up, it now correctly logs its configuration with the same keys as in the `flamenco-worker.yaml` file ([37b073b8d56b](https://projects.blender.org/studio/flamenco/commit/37b073b8d56bafc19f1bbf8abd79ee1f7a75d336))
-- Add support for absolute paths for the manager-local storage([dbf23f1a41a7](https://projects.blender.org/studio/flamenco/commit/dbf23f1a41a77403ee679a4287c3bdaa63cca11c)). Earlier this was always taken as relative to the Manager's executable.
+- Add support for absolute paths for the manager-local storage ([dbf23f1a41a7](https://projects.blender.org/studio/flamenco/commit/dbf23f1a41a77403ee679a4287c3bdaa63cca11c)). Earlier this was always taken as relative to the Manager's executable.
+- Add support for "steps" to commands, tasks, and jobs, and show the per-step progress in the jobs and tasks lists ([26ab8879](https://projects.blender.org/studio/flamenco/commit/26ab8879efcbe4abb7b0a42e6e39ac0fa69b3e24)).
 - Update Go & dependencies to fix security vulnerabilities:
   - https://pkg.go.dev/vuln/GO-2025-3751
   - https://pkg.go.dev/vuln/GO-2025-3750
@@ -43,7 +44,7 @@ bugs in actually-released versions.
 - Number the tasks in a job, indicating their creation order. This gives the web interface something to sort on that doesn't change on task updates.
 - Add `shellSplit(someString)` function to the job compiler scripts. This splits a string into an array of strings using shell/CLI semantics.
 - Make it possible to script job submissions in Blender, by executing the `bpy.ops.flamenco.submit_job(job_name="jobname")` operator.
-- Security updates of some deendencies:
+- Security updates of some dependencies:
   - [GO-2024-2937: Parsing a corrupt or malicious image with invalid color indices can cause a panic](https://pkg.go.dev/vuln/GO-2024-2937)
 - Web interface: list the job's worker tag in the job details.
 - Ensure the submitted scene is rendered in a multi-scene blend file.
