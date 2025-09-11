@@ -254,6 +254,8 @@ export default {
     newVariableName: '',
     newVariableErrorMessage: '',
     newVariableTouched: false,
+    showSubmissionBanner: false,
+    submissionErrorMessage: '',
     metaAPI: new MetaApi(getAPIClient()),
     focusedSetting: {},
 
@@ -386,7 +388,6 @@ export default {
       this.config.variables[variableName].values.splice(index, 1);
     },
     canSave() {
-      // TODO: include checks for form validation
       return this.isDirty;
     },
     /**
@@ -466,8 +467,13 @@ export default {
 
         // Update the original config so that isDirty reads false after a successful save
         this.originalConfig = JSON.parse(JSON.stringify(this.config));
+        this.submissionErrorMessage = '';
       } catch (e) {
         console.error(e);
+        this.submissionErrorMessage = e.body.message;
+        console.log(this.submissionErrorMessage);
+      } finally {
+        this.showSubmissionBanner = true;
       }
     },
     /**
@@ -558,6 +564,17 @@ export default {
         :disabled="!canSave()">
         Save
       </button>
+      <div
+        class="banner"
+        :class="{
+          success: !this.submissionErrorMessage,
+          error: this.submissionErrorMessage,
+          hidden: !showSubmissionBanner,
+        }">
+        {{
+          this.submissionErrorMessage ? this.submissionErrorMessage : 'Settings successfully saved.'
+        }}
+      </div>
     </nav>
     <aside class="side-container">
       <div class="dialog">
@@ -789,6 +806,31 @@ export default {
 </template>
 
 <style>
+.banner {
+  position: absolute;
+  min-width: 300px;
+  height: 20px;
+  border: 1px solid orange;
+  background-color: var(--color-background-column);
+  border-radius: var(--border-radius);
+  padding: 5px 50px;
+  max-width: calc(100% - 100px);
+  text-align: center;
+  text-overflow: ellipsis;
+  text-wrap: nowrap;
+  overflow: clip;
+}
+.banner.success {
+  border: 1px solid var(--color-success);
+  background-color: #325328;
+  color: var(--color-success);
+}
+.banner.error {
+  border: 1px solid var(--color-status-failed);
+  background-color: #551719;
+  color: var(--color-status-failed);
+}
+
 .yaml-view-container {
   --nav-height: 35px;
   --button-height: 35px;
@@ -941,7 +983,7 @@ button {
   justify-content: center;
   background-color: var(--color-background-column);
   padding: 2px 10px;
-  z-index: 100;
+  z-index: 10;
   border-radius: var(--border-radius);
 }
 
