@@ -236,6 +236,10 @@ export default {
     },
   },
   methods: {
+    undoEdits() {
+      // Restore the original config that was imported upon page load or last succssfully exported on form submission
+      this.config = JSON.parse(JSON.stringify(this.originalConfig));
+    },
     addVariableOnInput() {
       this.newVariableTouched = true;
     },
@@ -496,9 +500,9 @@ export default {
           <button
             title="Restore form to match the settings on flamenco-manager.yaml"
             class="action-button margin-top-auto"
-            @click="importConfig()"
+            @click="undoEdits()"
             :disabled="!isDirty">
-            Restore Settings
+           Undo Edits 
           </button>
         </div>
       </div>
