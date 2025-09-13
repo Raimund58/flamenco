@@ -82,7 +82,7 @@ func RegisterOrSignOn(ctx context.Context, configWrangler WorkerConfigWithCreden
 }
 
 // (Re-)register ourselves at the Manager.
-// Logs a fatal error if unsuccesful.
+// Logs a fatal error if unsuccessful.
 func register(ctx context.Context, cfg WorkerConfig, client FlamencoClient) WorkerCredentials {
 	// Construct our new password.
 	secret := make([]byte, 32)
