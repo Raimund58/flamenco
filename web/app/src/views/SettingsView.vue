@@ -467,12 +467,19 @@ export default {
 
         // Update the original config so that isDirty reads false after a successful save
         this.originalConfig = JSON.parse(JSON.stringify(this.config));
+
+        // Discard any existing error message on the banner
         this.submissionErrorMessage = '';
+
+        // Hide the success banner after 3 seconds
+        setTimeout(() => {
+          this.showSubmissionBanner = false;
+        }, 3000);
       } catch (e) {
-        console.error(e);
-        this.submissionErrorMessage = e.body.message;
-        console.log(this.submissionErrorMessage);
+        // Pass on the error message to the banner
+        this.submissionErrorMessage = `Failed to save: ${e.body.message}`;
       } finally {
+        // Always show the banner on submit whether successful or not
         this.showSubmissionBanner = true;
       }
     },
@@ -809,16 +816,13 @@ export default {
 .banner {
   position: absolute;
   min-width: 300px;
-  height: 20px;
-  border: 1px solid orange;
+  top: 0;
+  min-height: 20px;
   background-color: var(--color-background-column);
   border-radius: var(--border-radius);
   padding: 5px 50px;
   max-width: calc(100% - 100px);
   text-align: center;
-  text-overflow: ellipsis;
-  text-wrap: nowrap;
-  overflow: clip;
 }
 .banner.success {
   border: 1px solid var(--color-success);
