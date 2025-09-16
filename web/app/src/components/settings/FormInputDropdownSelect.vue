@@ -1,12 +1,13 @@
 <template>
   <div class="form-col">
-    <label v-if="label" :for="id">{{ label }}</label>
+    <label :class="{ disabled: disabled }" v-if="label" :for="id">{{ label }}</label>
     <DropdownSelect
       :required="required"
       :strict="strict"
       :disabled="disabled"
       :options="options"
       v-model="model"
+      @focus="$emit('focus', id)"
       @change="onChange"
       :id="id" />
     <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
@@ -56,7 +57,7 @@ export default {
       required: false,
     },
   },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue, focus'],
   data() {
     return {
       errorMsg: '',

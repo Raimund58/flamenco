@@ -9,7 +9,8 @@
       :value="value"
       :min="min"
       :max="max"
-      @input="onInput" />
+      @input="onInput"
+      @focus="$emit('focus', id)" />
     <span :class="{ hidden: !errorMsg, error: errorMsg }">{{ errorMsg }}</span>
   </div>
 </template>
@@ -53,7 +54,7 @@ export default {
       required: false,
     },
   },
-  emits: ['update:value'],
+  emits: ['update:value, focus'],
   data() {
     return {
       errorMsg: '',
@@ -73,7 +74,7 @@ export default {
   methods: {
     onInput(event) {
       // Update the v-model value
-      this.$emit('update:value', event.target.value);
+      this.$emit('update:value', Number(event.target.value));
     },
     validateInput() {
       if (this.value === '' && this.required) {
