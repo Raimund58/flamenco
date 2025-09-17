@@ -266,6 +266,19 @@ export default {
   }),
   created() {
     this.importConfig();
+
+    // Confirm with user before leaving the page if the form is dirty
+    window.onbeforeunload = (event) => {
+      if (this.isDirty) {
+        event.preventDefault();
+        event.returnValue = true;
+        return true;
+      }
+    };
+  },
+  unmounted() {
+    // Remove the event listener
+    window.onbeforeunload = null;
   },
   computed: {
     isDirty() {
