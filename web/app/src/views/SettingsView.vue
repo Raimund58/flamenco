@@ -476,8 +476,10 @@ export default {
           this.showSubmissionBanner = false;
         }, 3000);
       } catch (e) {
+        console.error(e)
         // Pass on the error message to the banner
-        this.submissionErrorMessage = `Failed to save: ${e.body.message}`;
+        const errorMessage = e.body?.message ?? e.error.message
+        this.submissionErrorMessage = `Failed to save: ${errorMessage}`;
       } finally {
         // Always show the banner on submit whether successful or not
         this.showSubmissionBanner = true;
