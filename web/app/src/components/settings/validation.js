@@ -8,11 +8,11 @@
  * and fn will be executed after 250ms after that keystroke. But if another keystroke happens again before the timer gets to 0,
  * it will interrupt that timer, reset it to 250ms and fn will only get executed when the new timer reaches 0, and so on.
  * @param {*} fn the custom function
- * @param {*} timeoutId the timer ID
+ * @param {*} validation_timeout_handle the timer ID
  * @returns the new timer ID
  */
-export const debounce = (fn, timeoutId) => {
-  if (timeoutId) clearTimeout(timeoutId);
+export const debounce = (fn, validation_timeout_handle) => {
+  if (timeoutId) clearTimeout(validation_timeout_handle);
 
   return setTimeout(() => {
     fn();
