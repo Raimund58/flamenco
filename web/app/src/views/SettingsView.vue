@@ -266,7 +266,8 @@ export default {
   }),
   created() {
     this.importConfig();
-
+  },
+  mounted() {
     // Confirm with user before leaving the page if the form is dirty
     window.onbeforeunload = (event) => {
       if (this.isDirty) {
@@ -276,7 +277,7 @@ export default {
       }
     };
   },
-  unmounted() {
+  beforeUnmount() {
     // Remove the event listener
     window.onbeforeunload = null;
   },
