@@ -267,8 +267,24 @@ export default {
   created() {
     this.importConfig();
   },
+  beforeRouteLeave(to, from, next) {
+    // Confirm with the user about unsaved edits before navigating to another route within the web app (and in Chrome back/forward arrows)
+    if (this.isDirty) {
+      // A boolean flag in your component data
+      const answer = window.confirm(
+        'Are you sure you want to leave this page? Changes you made may not be saved.'
+      );
+      if (answer) {
+        next(); // Allow navigation
+      } else {
+        next(false); // Prevent navigation
+      }
+    } else {
+      next(); // Allow navigation
+    }
+  },
   mounted() {
-    // Confirm with user before leaving the page if the form is dirty
+    // Confirm with the user about unsaved edits before leaving the page through refresh and tab close (and in Firefox back/forward arrows)
     window.onbeforeunload = (event) => {
       if (this.isDirty) {
         event.preventDefault();
