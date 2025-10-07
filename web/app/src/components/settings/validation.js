@@ -12,7 +12,7 @@
  * @returns the new timer ID
  */
 export const debounce = (fn, validation_timeout_handle) => {
-  if (timeoutId) clearTimeout(validation_timeout_handle);
+  if (validation_timeout_handle) clearTimeout(validation_timeout_handle);
 
   return setTimeout(() => {
     fn();
