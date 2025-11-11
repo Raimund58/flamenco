@@ -270,7 +270,7 @@ export default {
     this.importConfig();
   },
   /**
-   * Confirm with the user about unsaved edits before navigating to another route within the web app 
+   * Confirm with the user about unsaved edits before navigating to another route within the web app
    * (and in Chrome back/forward arrows)
    */
   beforeRouteLeave(to, from, next) {
@@ -410,6 +410,10 @@ export default {
     handleDeleteVariable(variableName) {
       delete this.config.variables[variableName];
     },
+    handleEditVariable(variableName) {
+      // copy the current variable data to the new variable
+      // delete the current variable name
+    },
     /**
      * Adds a blank config for the specified variable
      * @param variableName the variable name to delete a config from
@@ -518,9 +522,9 @@ export default {
           this.showSubmissionBanner = false;
         }, 3000);
       } catch (e) {
-        console.error(e)
+        console.error(e);
         // Pass on the error message to the banner
-        const errorMessage = e.body?.message ?? e.error.message
+        const errorMessage = e.body?.message ?? e.error.message;
         this.submissionErrorMessage = `Failed to save: ${errorMessage}`;
       } finally {
         // Always show the banner on submit whether successful or not
@@ -711,6 +715,18 @@ export default {
             <div class="form-variable-header">
               <h3>
                 <pre>{{ variableName }}</pre>
+                <button type="button" class="edit-button" @click="handleEditVariable(variableName)">
+                  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <g id="SVGRepo_bgCarrier" stroke-width="0" />
+                    <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" />
+                    <g id="SVGRepo_iconCarrier">
+                      <path
+                        d="M12 5H9C7.11438 5 6.17157 5 5.58579 5.58579C5 6.17157 5 7.11438 5 9V15C5 16.8856 5 17.8284 5.58579 18.4142C6.17157 19 7.11438 19 9 19H15C16.8856 19 17.8284 19 18.4142 18.4142C19 17.8284 19 16.8856 19 15V12M9.31899 12.6911L15.2486 6.82803C15.7216 6.36041 16.4744 6.33462 16.9782 6.76876C17.5331 7.24688 17.5723 8.09299 17.064 8.62034L11.2329 14.6702L9 15L9.31899 12.6911Z"
+                        stroke-linecap="round"
+                        stroke-linejoin="round" />
+                    </g>
+                  </svg>
+                </button>
               </h3>
               <button
                 type="button"
@@ -987,6 +1003,15 @@ export default {
   color: var(--color-status-failed);
 }
 
+button.edit-button {
+  stroke: white;
+  background-color: var(--color-background-column);
+  outline: none;
+  border: none;
+  width: 30px;
+  padding: 0;
+}
+
 button.delete-button {
   border: var(--color-danger) 1px solid;
   color: var(--color-danger);
@@ -1011,6 +1036,10 @@ button.add-button {
   border: var(--color-success) 1px solid;
   color: var(--color-success);
   background-color: var(--color-background-column);
+}
+
+button.edit-button:hover {
+  stroke: var(--color-accent);
 }
 
 button.delete-button:hover,
@@ -1180,6 +1209,10 @@ h3 {
 
 .form-variable-header h3 {
   margin: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
 }
 
 input {
