@@ -364,6 +364,19 @@ export default {
     addVariableOnInput() {
       this.newVariableTouched = true;
     },
+    editVariableOnInput(variableName) {
+      this.isEditingVariableName[variableName].touched = true;
+    },
+    canEditVariable(variableName) {
+      const newName = this.isEditingVariableName[variableName].name;
+      const errorMessage = this.validateVariableName(newName);
+
+      if (this.isEditingVariableName[variableName].touched) {
+        this.isEditingVariableName[variableName].errorMessage = errorMessage;
+      }
+      // returns false if there is an errorMessage or if the variable name is empty
+      return !errorMessage && newName !== '';
+    },
     canAddVariable() {
       // Validate the variable name
       const errorMessage = this.validateVariableName(this.newVariableName);
@@ -417,8 +430,24 @@ export default {
       delete this.config.variables[variableName];
     },
     handleEditVariable(variableName) {
+      this.isEditingVariableName[variableName] = {
+        name: variableName,
+        errorMessage: '',
+        touched: false,
+      };
+    },
+    saveEditVariable(variableName) {
       // copy the current variable data to the new variable
-      // delete the current variable name
+      const copyData = this.config.variables[variableName];
+      this.config.variables[this.isEditingVariableName[variableName].name] = copyData;
+
+      // delete the current variable name from config
+      this.handleDeleteVariable(variableName);
+
+      delete this.isEditingVariableName[variableName];
+    },
+    cancelEditVariable(variableName) {
+      delete this.isEditingVariableName[variableName];
     },
     /**
      * Adds a blank config for the specified variable
@@ -720,19 +749,54 @@ export default {
             :key="variableName">
             <div class="form-variable-header">
               <h3>
-                <pre>{{ variableName }}</pre>
-                <button type="button" class="edit-button" @click="handleEditVariable(variableName)">
-                  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <g id="SVGRepo_bgCarrier" stroke-width="0" />
-                    <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" />
-                    <g id="SVGRepo_iconCarrier">
-                      <path
-                        d="M12 5H9C7.11438 5 6.17157 5 5.58579 5.58579C5 6.17157 5 7.11438 5 9V15C5 16.8856 5 17.8284 5.58579 18.4142C6.17157 19 7.11438 19 9 19H15C16.8856 19 17.8284 19 18.4142 18.4142C19 17.8284 19 16.8856 19 15V12M9.31899 12.6911L15.2486 6.82803C15.7216 6.36041 16.4744 6.33462 16.9782 6.76876C17.5331 7.24688 17.5723 8.09299 17.064 8.62034L11.2329 14.6702L9 15L9.31899 12.6911Z"
+                <template v-if="!isEditingVariableName[variableName]">
+                  <pre>{{ variableName }}</pre>
+                  <button
+                    type="button"
+                    class="edit-button"
+                    @click="handleEditVariable(variableName)">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                      <g id="SVGRepo_bgCarrier" stroke-width="0" />
+                      <g
+                        id="SVGRepo_tracerCarrier"
                         stroke-linecap="round"
                         stroke-linejoin="round" />
-                    </g>
-                  </svg>
-                </button>
+                      <g id="SVGRepo_iconCarrier">
+                        <path
+                          d="M12 5H9C7.11438 5 6.17157 5 5.58579 5.58579C5 6.17157 5 7.11438 5 9V15C5 16.8856 5 17.8284 5.58579 18.4142C6.17157 19 7.11438 19 9 19H15C16.8856 19 17.8284 19 18.4142 18.4142C19 17.8284 19 16.8856 19 15V12M9.31899 12.6911L15.2486 6.82803C15.7216 6.36041 16.4744 6.33462 16.9782 6.76876C17.5331 7.24688 17.5723 8.09299 17.064 8.62034L11.2329 14.6702L9 15L9.31899 12.6911Z"
+                          stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </g>
+                    </svg>
+                  </button>
+                </template>
+                <template v-else>
+                  <input
+                    @input="editVariableOnInput(variableName)"
+                    @keydown.enter.prevent="
+                      canEditVariable(variableName) ? saveEditVariable(variableName) : null
+                    "
+                    placeholder="variableName"
+                    type="text"
+                    :id="editVariableName"
+                    v-model="isEditingVariableName[variableName].name" />
+                  <button
+                    type="button"
+                    :disabled="!canEditVariable(variableName)"
+                    @click="saveEditVariable(variableName)">
+                    Save
+                  </button>
+                  <button type="button" @click="cancelEditVariable(variableName)">Cancel</button>
+                  <span
+                    :class="[
+                      'error',
+                      {
+                        hidden: !isEditingVariableName[variableName].errorMessage,
+                      },
+                    ]"
+                    >{{ isEditingVariableName[variableName].errorMessage }}
+                  </span>
+                </template>
               </h3>
               <button
                 type="button"
