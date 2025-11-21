@@ -371,7 +371,8 @@ export default {
       const newName = this.isEditingVariableName[variableName].name;
       const errorMessage = this.validateVariableName(newName);
 
-      if (this.isEditingVariableName[variableName].touched) {
+      // Only show an error message if the field has been touched AND the edited var name is different than the original
+      if (this.isEditingVariableName[variableName].touched && variableName !== newName) {
         this.isEditingVariableName[variableName].errorMessage = errorMessage;
       }
       // returns false if there is an errorMessage or if the variable name is empty
@@ -717,7 +718,7 @@ export default {
         <!-- Variables -->
         <template v-if="category.id === 'variables'">
           <div class="form-col">
-            <div class="form-row gap-col-spacer">
+            <div class="form-row gap-text-spacer">
               <input
                 @input="addVariableOnInput"
                 @keydown.enter.prevent="canAddVariable() ? handleAddVariable() : null"
@@ -747,9 +748,15 @@ export default {
             class="form-variable-section"
             v-for="(variable, variableName) in config.variables"
             :key="variableName">
-            <div class="form-variable-header">
-              <h3>
-                <template v-if="!isEditingVariableName[variableName]">
+            <div
+              :class="[
+                {
+                  'form-variable-header': !isEditingVariableName[variableName],
+                  'form-variable-header-edit': isEditingVariableName[variableName],
+                },
+              ]">
+              <template v-if="!isEditingVariableName[variableName]">
+                <h3>
                   <pre>{{ variableName }}</pre>
                   <button
                     type="button"
@@ -769,24 +776,32 @@ export default {
                       </g>
                     </svg>
                   </button>
-                </template>
-                <template v-else>
-                  <input
-                    @input="editVariableOnInput(variableName)"
-                    @keydown.enter.prevent="
-                      canEditVariable(variableName) ? saveEditVariable(variableName) : null
-                    "
-                    placeholder="variableName"
-                    type="text"
-                    :id="editVariableName"
-                    v-model="isEditingVariableName[variableName].name" />
-                  <button
-                    type="button"
-                    :disabled="!canEditVariable(variableName)"
-                    @click="saveEditVariable(variableName)">
-                    Save
-                  </button>
-                  <button type="button" @click="cancelEditVariable(variableName)">Cancel</button>
+                </h3>
+              </template>
+              <template v-else>
+                <div class="form-col">
+                  <div class="form-row gap-text-spacer">
+                    <input
+                      @input="editVariableOnInput(variableName)"
+                      @keydown.enter.prevent="
+                        canEditVariable(variableName) ? saveEditVariable(variableName) : null
+                      "
+                      placeholder="variableName"
+                      type="text"
+                      :id="editVariableName"
+                      v-model="isEditingVariableName[variableName].name" />
+                    <div class="form-row gap-text-spacer">
+                      <button
+                        type="button"
+                        :disabled="!canEditVariable(variableName)"
+                        @click="saveEditVariable(variableName)">
+                        Save
+                      </button>
+                      <button type="button" @click="cancelEditVariable(variableName)">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
                   <span
                     :class="[
                       'error',
@@ -796,8 +811,8 @@ export default {
                     ]"
                     >{{ isEditingVariableName[variableName].errorMessage }}
                   </span>
-                </template>
-              </h3>
+                </div>
+              </template>
               <button
                 type="button"
                 class="delete-button"
@@ -1088,6 +1103,7 @@ button.delete-button {
   background-color: var(--color-background-column);
   width: var(--delete-button-width);
   height: var(--delete-button-width);
+  flex-shrink: 0;
 }
 
 button.delete-button .trash {
@@ -1275,6 +1291,15 @@ h3 {
   justify-content: space-between;
   width: 100%;
   margin: var(--section-spacer) 0 5px 0;
+}
+
+.form-variable-header-edit {
+  display: flex;
+  flex-direction: row;
+  align-items: start;
+  justify-content: space-between;
+  width: 100%;
+  margin: var(--section-spacer) 0 22px 0;
 }
 
 .form-variable-header h3 {
