@@ -247,10 +247,12 @@ export default {
     FormInputSwitchCheckbox,
     FormInputDropdownSelect,
   },
+
   data: () => ({
     // Make a deep copy so it can be compared to the original for isDirty check to work
     config: JSON.parse(JSON.stringify(initialFormValues)),
     originalConfig: JSON.parse(JSON.stringify(initialFormValues)),
+    isEditingVariableName: {}, // the var name(s) being edited gets stored here
     newVariableName: '',
     newVariableErrorMessage: '',
     newVariableTouched: false,
@@ -363,33 +365,37 @@ export default {
       this.newVariableTouched = true;
     },
     canAddVariable() {
+      // Validate the variable name
+      const errorMessage = this.validateVariableName(this.newVariableName);
+      // Set the error message, if any
+      this.newVariableErrorMessage = errorMessage;
+
       // Don't show an error message if the field is blank e.g. after a user adds a variable name
       // but still prevent variable addition
-      if (this.newVariableName === '') {
-        this.newVariableErrorMessage = '';
-        return false;
-      }
+      return !errorMessage && this.newVariableName !== ''; // returns false if there is an errorMessage or if the variable name is empty
+    },
+    validateVariableName(variableName) {
+      let errorMessage = '';
 
       // Duplicate variable name
-      if (this.newVariableName in this.config.variables) {
-        this.newVariableErrorMessage = 'Duplicate variable name found.';
-        return false;
+      if (variableName in this.config.variables) {
+        errorMessage = 'Duplicate variable name found.';
+        return errorMessage;
       }
 
       // Whitespace only
-      if (!this.newVariableName.trim()) {
-        this.newVariableErrorMessage = 'Must have at least one non-whitespace character.';
-        return false;
+      if (!variableName.trim()) {
+        errorMessage = 'Must have at least one non-whitespace character.';
+        return errorMessage;
       }
 
       // Curly brace detection
-      if (this.newVariableName.match(/[{}]/)) {
-        this.newVariableErrorMessage =
-          'Variable name cannot contain any of the following characters: {}';
-        return false;
+      if (variableName.match(/[{}]/)) {
+        errorMessage = 'Variable name cannot contain any of the following characters: {}';
+        return errorMessage;
       }
-      this.newVariableErrorMessage = '';
-      return true;
+
+      return errorMessage;
     },
     handleAddVariable() {
       this.config.variables = {
