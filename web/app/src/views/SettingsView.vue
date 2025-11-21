@@ -313,6 +313,9 @@ export default {
     isDirty() {
       return JSON.stringify(this.originalConfig) !== JSON.stringify(this.config);
     },
+    sortedVariableNames() {
+      return Object.keys(this.config.variables).sort();
+    },
   },
   methods: {
     undoEdits() {
@@ -746,8 +749,9 @@ export default {
           </div>
           <section
             class="form-variable-section"
-            v-for="(variable, variableName) in config.variables"
+            v-for="variableName in sortedVariableNames"
             :key="variableName">
+            {{ void(variable = config.variables[variableName]) }}
             <div
               :class="[
                 {
