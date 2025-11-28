@@ -427,13 +427,17 @@ export default {
     handleDeleteVariable(variableName) {
       delete this.config.variables[variableName];
     },
-    handleEditVariable(variableName) {
+    showVariableNameEditor(variableName) {
       this.isEditingVariableName[variableName] = {
         name: variableName,
         errorMessage: '',
         touched: false,
       };
     },
+    /**
+     * Save the variable under its new name.
+     * This just updates the in-memory config, and doesn't save it to the back-end.
+      */
     saveEditVariable(variableName) {
       // copy the current variable data to the new variable
       const copyData = this.config.variables[variableName];
@@ -759,7 +763,7 @@ export default {
                   <button
                     type="button"
                     class="edit-button"
-                    @click="handleEditVariable(variableName)">
+                    @click="showVariableNameEditor(variableName)">
                     <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                       <g id="SVGRepo_bgCarrier" stroke-width="0" />
                       <g
