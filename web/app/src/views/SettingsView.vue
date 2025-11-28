@@ -439,11 +439,14 @@ export default {
      * This just updates the in-memory config, and doesn't save it to the back-end.
       */
     saveEditVariable(variableName) {
-      // copy the current variable data to the new variable
+      // Leading & trailing whitespace should be removed.
+      variableName = variableName.trim();
+
+      // Copy the current variable data to the new variable.
       const copyData = this.config.variables[variableName];
       this.config.variables[this.isEditingVariableName[variableName].name] = copyData;
 
-      // delete the current variable name from config
+      // Delete the current variable name from config.
       this.handleDeleteVariable(variableName);
 
       delete this.isEditingVariableName[variableName];
