@@ -392,27 +392,21 @@ export default {
       return !errorMessage && this.newVariableName !== ''; // returns false if there is an errorMessage or if the variable name is empty
     },
     validateVariableName(variableName) {
-      let errorMessage = '';
-
       // Duplicate variable name
       if (variableName in this.config.variables) {
-        errorMessage = 'Duplicate variable name found.';
-        return errorMessage;
+        return 'Duplicate variable name found.';
       }
 
       // Whitespace only
       if (!variableName.trim()) {
-        errorMessage = 'Must have at least one non-whitespace character.';
-        return errorMessage;
+        return 'Must have at least one non-whitespace character.';
       }
 
       // Curly brace detection
       if (variableName.match(/[{}]/)) {
-        errorMessage = 'Variable name cannot contain any of the following characters: {}';
-        return errorMessage;
+        return 'Variable name cannot contain any of the following characters: {}';
       }
-
-      return errorMessage;
+      return '';
     },
     handleAddVariable() {
       this.config.variables = {
