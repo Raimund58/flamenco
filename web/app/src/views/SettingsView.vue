@@ -792,7 +792,7 @@ export default {
                       "
                       placeholder="variableName"
                       type="text"
-                      :id="editVariableName"
+                      :id="'edit_'+variableName"
                       v-model="isEditingVariableName[variableName].name" />
                     <div class="form-row gap-text-spacer">
                       <button
