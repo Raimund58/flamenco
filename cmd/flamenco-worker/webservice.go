@@ -28,7 +28,10 @@ import (
 const (
 	TimeoutShutdown = time.Second * 10
 
-	developmentWebInterfacePort = 8081
+	// Ports for the Worker webserver to listen on.
+	// Manager listens on 8080+8081, so just use the next ones available.
+	webInterfacePort          = 8082
+	webInterfacePortWebappDev = 8083
 )
 
 // runAPIServer runs the API server.
@@ -36,7 +39,7 @@ const (
 // provided context closes).
 func runAPIServer(ctx context.Context) error {
 	// TODO: find a random unused port if this one is in use.
-	listen := ":8080"
+	listen := fmt.Sprintf(":%d", webInterfacePort)
 
 	urls, err := own_url.AvailableURLs("http", listen)
 	if err != nil {
@@ -173,7 +176,7 @@ func runWebService(ctx context.Context, e *echo.Echo, listen string) error {
 		defer close(serverStopped)
 		err := e.Start(listen)
 		if err == http.ErrServerClosed {
-			log.Info().Msg("HTTP server shut down")
+			log.Debug().Msg("HTTP server shut down")
 		} else {
 			log.Warn().Err(err).Msg("HTTP server unexpectedly shut down")
 			httpStartErr = err
@@ -182,7 +185,7 @@ func runWebService(ctx context.Context, e *echo.Echo, listen string) error {
 
 	select {
 	case <-ctx.Done():
-		log.Info().Msg("HTTP server stopping because application is shutting down")
+		log.Debug().Msg("HTTP server stopping because application is shutting down")
 
 		// Do a clean shutdown of the HTTP server.
 		shutdownCtx, shutdownCtxCancel := context.WithTimeout(context.Background(), TimeoutShutdown)
@@ -224,10 +227,10 @@ func corsOrigins(urls []url.URL) []string {
 		// Allow the `yarn run dev` webserver do cross-origin requests.
 		url.Path = ""
 		url.Fragment = ""
-		url.Host = fmt.Sprintf("%s:%d", url.Hostname(), developmentWebInterfacePort)
+		url.Host = fmt.Sprintf("%s:%d", url.Hostname(), webInterfacePortWebappDev)
 		origins[i] = url.String()
 	}
-	origins = append(origins, fmt.Sprintf("http://localhost:%d", developmentWebInterfacePort))
+	origins = append(origins, fmt.Sprintf("http://localhost:%d", webInterfacePortWebappDev))
 	log.Debug().Str("origins", strings.Join(origins, " ")).Msg("acceptable CORS origins")
 	return origins
 }

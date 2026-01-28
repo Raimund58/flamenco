@@ -90,9 +90,12 @@ func main() {
 		defer discoverCancel()
 		managerURL, err := worker.AutodiscoverManager(discoverCtx)
 		if err != nil {
-			logFatalManagerDiscoveryError(err, discoverTimeout)
+			logManagerDiscoveryError(err, discoverTimeout)
+		} else {
+			log.Info().Str("manager", managerURL).Msg("found Manager")
 		}
-		log.Info().Str("manager", managerURL).Msg("found Manager")
+		go shutdown()
+		<-shutdownComplete
 		return
 	}
 
@@ -130,6 +133,21 @@ func main() {
 	workerCtx, workerCtxCancel := context.WithCancel(context.Background())
 	wg := sync.WaitGroup{}
 
+	shutdownComplete = make(chan struct{})
+
+	// Handle Ctrl+C
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		for signum := range c {
+			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down.")
+
+			// Run the shutdown sequence in a goroutine, so that multiple Ctrl+C presses can be handled in parallel.
+			workerCtxCancel()
+			go shutdown()
+		}
+	}()
+
 	// Start the API server.
 	wg.Go(func() {
 		errApiServer := runAPIServer(workerCtx)
@@ -143,10 +161,13 @@ func main() {
 
 	// Give the auto-discovery some time to find a Manager.
 	discoverTimeout := 10 * time.Minute
-	discoverCtx, discoverCancel := context.WithTimeout(context.Background(), discoverTimeout)
+	discoverCtx, discoverCancel := context.WithTimeout(workerCtx, discoverTimeout)
 	defer discoverCancel()
 	if err := worker.MaybeAutodiscoverManager(discoverCtx, &configWrangler); err != nil {
-		logFatalManagerDiscoveryError(err, discoverTimeout)
+		logManagerDiscoveryError(err, discoverTimeout)
+		go shutdown()
+		<-shutdownComplete
+		os.Exit(1)
 	}
 
 	// Startup can take arbitrarily long, as it only ends when the Manager can be
@@ -154,8 +175,6 @@ func main() {
 	// Worker to wait for it indefinitely.
 	startupCtx := context.Background()
 	client, startupState := worker.RegisterOrSignOn(startupCtx, &configWrangler)
-
-	shutdownComplete = make(chan struct{})
 
 	timeService := clock.New()
 	buffer = upstreamBufferOrDie(client, timeService)
@@ -183,20 +202,6 @@ func main() {
 	cmdRunner := worker.NewCommandExecutor(cliRunner, listener, timeService)
 	taskRunner := worker.NewTaskExecutor(cmdRunner, listener)
 	w = worker.NewWorker(client, taskRunner)
-
-	// Handle Ctrl+C
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt)
-	signal.Notify(c, syscall.SIGTERM)
-	go func() {
-		for signum := range c {
-			log.Info().Str("signal", signum.String()).Msg("signal received, shutting down.")
-
-			// Run the shutdown sequence in a goroutine, so that multiple Ctrl+C presses can be handled in parallel.
-			workerCtxCancel()
-			go shutdown()
-		}
-	}()
 
 	wg.Go(func() { listener.Run(workerCtx) })
 
@@ -323,13 +328,18 @@ func upstreamBufferOrDie(client worker.FlamencoClient, timeService clock.Clock) 
 	return buffer
 }
 
-func logFatalManagerDiscoveryError(err error, discoverTimeout time.Duration) {
-	if errors.Is(err, context.DeadlineExceeded) {
-		log.Fatal().Stringer("timeout", discoverTimeout).
+func logManagerDiscoveryError(err error, discoverTimeout time.Duration) {
+	switch {
+	case err == nil:
+		return
+	case errors.Is(err, context.DeadlineExceeded):
+		log.Error().Stringer("timeout", discoverTimeout).
 			Msgf("could not discover Manager in time, see %s", website.CannotFindManagerHelpURL)
-	} else {
-		log.Fatal().Err(err).
-			Msgf("auto-discovery error, see %s", website.CannotFindManagerHelpURL)
+	case errors.Is(err, context.Canceled):
+		log.Info().Msg("auto-discovery aborted, worker is shutting down")
+	default:
+		log.Error().AnErr("cause", err).
+			Msgf("auto-discovery error, could not find the Manager, see %s", website.CannotFindManagerHelpURL)
 	}
 }
 
