@@ -37,7 +37,10 @@ const (
 // runAPIServer runs the API server.
 // It only returns after the server has been shut down (which happens when the
 // provided context closes).
-func runAPIServer(ctx context.Context) error {
+func runAPIServer(
+	ctx context.Context,
+	configGetter api_impl.WorkerConfigGetter,
+) error {
 	// TODO: find a random unused port if this one is in use.
 	listen := fmt.Sprintf(":%d", webInterfacePort)
 
@@ -47,7 +50,7 @@ func runAPIServer(ctx context.Context) error {
 	}
 	logURLs(urls)
 
-	apiServer := api_impl.NewWorkerAPI()
+	apiServer := api_impl.NewWorkerAPI(configGetter)
 
 	echoService := buildWebService(apiServer, urls)
 	return runWebService(ctx, echoService, listen)

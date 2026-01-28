@@ -150,7 +150,7 @@ func main() {
 
 	// Start the API server.
 	wg.Go(func() {
-		errApiServer := runAPIServer(workerCtx)
+		errApiServer := runAPIServer(workerCtx, &configWrangler)
 		// TODO: do something with this error, instead of only logging it once.
 		if errApiServer != nil {
 			log.Error().Err(errApiServer).Msg("API server shut down with an error")

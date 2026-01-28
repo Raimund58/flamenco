@@ -8,9 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
-	"os"
 	"runtime"
-	"strings"
 	"time"
 
 	"github.com/rs/zerolog/log"
@@ -190,28 +188,11 @@ func signOn(ctx context.Context, cfg WorkerConfig, client FlamencoClient) (api.W
 
 // workerName returns a suitable name for  the worker. Errors are fatal.
 func workerName(cfg WorkerConfig) string {
-	name := strings.TrimSpace(cfg.WorkerName)
-	if name != "" {
-		log.Info().
-			Str("name", name).
-			Msg("worker name obtained from worker configuration instead of using the hostname")
-		return name
-	}
-	name, ok := os.LookupEnv(workerNameEnvVariable)
-	if ok && name != "" {
-		name = strings.TrimSpace(name)
-		log.Info().
-			Str("name", name).
-			Str("fromVariable", workerNameEnvVariable).
-			Msg("worker name obtained from environment variable instead of using the hostname")
-		return name
-	}
-
-	hostname, err := os.Hostname()
+	name, err := cfg.WorkerNameEffective()
 	if err != nil {
-		log.Fatal().Err(err).Msg("error getting hostname")
+		log.Fatal().Err(err).Msg("error determining worker name")
 	}
-	return hostname
+	return name
 }
 
 // authenticatedClient constructs a Flamenco client with the given credentials.

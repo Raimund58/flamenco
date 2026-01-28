@@ -300,6 +300,34 @@ func (fcw FileConfigWrangler) loadConfig(filename string, config interface{}) (e
 	return
 }
 
+// WorkerNameEffective returns the worker's effective name.
+// This can return the name from the config file, an environment variable, or
+// the hostname.
+func (cfg WorkerConfig) WorkerNameEffective() (string, error) {
+	name := strings.TrimSpace(cfg.WorkerName)
+	if name != "" {
+		log.Debug().
+			Str("name", name).
+			Msg("worker name obtained from worker configuration instead of using the hostname")
+		return name, nil
+	}
+	name, ok := os.LookupEnv(workerNameEnvVariable)
+	if ok && name != "" {
+		name = strings.TrimSpace(name)
+		log.Debug().
+			Str("name", name).
+			Str("fromVariable", workerNameEnvVariable).
+			Msg("worker name obtained from environment variable instead of using the hostname")
+		return name, nil
+	}
+
+	hostname, err := os.Hostname()
+	if err != nil {
+		return "", fmt.Errorf("getting host name: %w", err)
+	}
+	return hostname, nil
+}
+
 // ParseURL allows URLs without scheme (assumes HTTP).
 func ParseURL(rawURL string) (*url.URL, error) {
 	var err error
