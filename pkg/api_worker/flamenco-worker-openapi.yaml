@@ -1,0 +1,185 @@
+openapi: 3.0.3
+info:
+  title: Flamenco Worker Local API
+  version: 3.0.0
+  description: >
+    Local management API for Flamenco Worker v3.
+    Allows for local inspection and tool configuration.
+  contact:
+    name: Flamenco Project
+    url: https://flamenco.blender.org
+
+servers:
+  - url: /
+    description: Local Worker Server
+
+tags:
+  - name: system
+    description: Worker identity, status, and configuration.
+  - name: tools
+    description: Configuration and discovery of external software like Blender.
+
+paths:
+  /api/v3/metadata:
+    get:
+      tags: [system]
+      summary: Get Worker metadata
+      operationId: getWorkerMetadata
+      responses:
+        "200":
+          description: Metadata retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkerMetadata"
+
+  /api/v3/task-types:
+    get:
+      tags: [system]
+      summary: Get supported task types
+      operationId: getTaskTypes
+      responses:
+        "200":
+          description: List of task types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskTypes"
+    put:
+      tags: [system]
+      summary: Update supported task types
+      operationId: updateTaskTypes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskTypes"
+      responses:
+        "200":
+          description: Task types updated successfully
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+
+  /api/v3/tools/{toolName}:
+    parameters:
+      - name: toolName
+        in: path
+        required: true
+        description: The name of the tool (blender or ffmpeg).
+        schema:
+          type: string
+          enum: [blender, ffmpeg]
+    get:
+      tags: [tools]
+      summary: Get tool paths
+      operationId: getToolPaths
+      responses:
+        "200":
+          description: Tool paths retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToolPaths"
+    put:
+      tags: [tools]
+      summary: Set desired tool path
+      operationId: updateToolPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToolPathUpdate"
+      responses:
+        "200":
+          description: Path updated successfully
+        "400":
+          $ref: "#/components/responses/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ErrorResponse"
+
+components:
+  responses:
+    ErrorResponse:
+      description: An error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    WorkerMetadata:
+      type: object
+      required: [name, version, release_cycle, cpu_architecture, os, os_detail, config_path, credentials_path, can_restart]
+      properties:
+        "name":
+          type: string
+        "version":
+          type: string
+          example: "3.9-alpha2"
+        "release_cycle":
+          type: string
+          enum: [alpha, beta, rc, release]
+        "cpu_architecture":
+          type: string
+        "os":
+          type: string
+          example: "darwin"
+        "os_detail":
+          type: string
+          example: "macOS 26.2 (Build 25C56)"
+        "manager_url":
+          type: string
+          format: uri
+        "config_path":
+          type: string
+        "credentials_path":
+          type: string
+        "can_restart":
+          type: boolean
+        "restart_exit_code":
+          type: integer
+
+    ToolPaths:
+      type: object
+      properties:
+        "currently_used":
+          type: string
+        "configured_path":
+          type: string
+        "desired_path":
+          type: string
+
+    ToolPathUpdate:
+      type: object
+      required: [desired_path]
+      properties:
+        "desired_path":
+          type: string
+
+    TaskTypes:
+      type: object
+      required: [task_types]
+      properties:
+        "task_types":
+          type: array
+          items:
+            type: string
+
+    Error:
+      type: object
+      required: [code, message]
+      description: An error response from the Worker API.
+      properties:
+        "code":
+          type: integer
+          format: int32
+          description: >
+            HTTP status code of this response. Is included in the payload so
+            that a single object represents all error information.
+        "message":
+          type: string
+          description: Human-readable error message.
