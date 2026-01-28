@@ -6,17 +6,14 @@ package api_impl
 import (
 	"context"
 	"errors"
-	"regexp"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/labstack/echo/v4"
 	oapi_middle "github.com/oapi-codegen/echo-middleware"
 	"github.com/rs/zerolog/log"
+	"projects.blender.org/studio/flamenco/internal/openapi_support"
 )
-
-// Regexp to find variables in `/path/:task_id` or `/path/:variable/subpath`.
-var urlVariablesReplacer = regexp.MustCompile("/:([^/]+)(/?)")
 
 // SwaggerValidator constructs the OpenAPI validator, which also handles authentication.
 func SwaggerValidator(swagger openapi3.T, persist PersistenceService) echo.MiddlewareFunc {
@@ -33,15 +30,7 @@ func SwaggerValidator(swagger openapi3.T, persist PersistenceService) echo.Middl
 			},
 		},
 
-		// Skip OAPI validation when the request is not for the OAPI interface.
-		Skipper: func(e echo.Context) bool {
-			isOapi := isOpenAPIPath(&swagger, e.Path())
-			log.Trace().
-				Bool("isOpenAPI", isOapi).
-				Str("path", e.Path()).
-				Msg("checking validation skipperoo")
-			return !isOapi
-		},
+		Skipper: openapi_support.MakeSkipper(swagger),
 	}
 
 	validator := oapi_middle.OapiRequestValidatorWithOptions(&swagger, &options)
@@ -58,19 +47,4 @@ func authenticator(ctx context.Context, authInfo *openapi3filter.AuthenticationI
 		log.Warn().Str("scheme", authInfo.SecuritySchemeName).Msg("unknown security scheme")
 		return errors.New("unknown security scheme")
 	}
-}
-
-func isOpenAPIPath(swagger *openapi3.T, urlPath string) bool {
-	oapiPath := replaceURLPathVariables(urlPath)
-	found := swagger.Paths.Find(oapiPath) != nil
-	return found
-}
-
-// replaceURLPathVariables replaces variable style (`:task_id` to `{task_id}`)
-// to suit the swagger.Paths path list.
-func replaceURLPathVariables(urlPath string) string {
-	pathBytes := []byte(urlPath)
-	replacement := []byte("/{$1}$2")
-	oapiPathBytes := urlVariablesReplacer.ReplaceAll(pathBytes, replacement)
-	return string(oapiPathBytes)
 }

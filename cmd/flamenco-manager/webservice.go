@@ -22,7 +22,7 @@ import (
 	"projects.blender.org/studio/flamenco/internal/manager/api_impl"
 	"projects.blender.org/studio/flamenco/internal/manager/eventbus"
 	"projects.blender.org/studio/flamenco/internal/manager/local_storage"
-	"projects.blender.org/studio/flamenco/internal/manager/swagger_ui"
+	"projects.blender.org/studio/flamenco/internal/openapi_support/swagger_ui"
 	"projects.blender.org/studio/flamenco/internal/upnp_ssdp"
 	"projects.blender.org/studio/flamenco/pkg/api"
 	"projects.blender.org/studio/flamenco/web"
