@@ -51,6 +51,9 @@ var cliArgs struct {
 	manager  string
 	register bool
 
+	delayResponses bool
+	pprof          bool
+
 	restartExitCode int
 }
 
@@ -124,6 +127,20 @@ func main() {
 	// problems clear before waiting for the Manager to respond.
 	cliRunner := createCLIRunner(&configWrangler)
 
+	workerCtx, workerCtxCancel := context.WithCancel(context.Background())
+	wg := sync.WaitGroup{}
+
+	// Start the API server.
+	wg.Go(func() {
+		errApiServer := runAPIServer(workerCtx)
+		// TODO: do something with this error, instead of only logging it once.
+		if errApiServer != nil {
+			log.Error().Err(errApiServer).Msg("API server shut down with an error")
+		} else {
+			log.Info().Msg("API server gracefully shut down")
+		}
+	})
+
 	// Give the auto-discovery some time to find a Manager.
 	discoverTimeout := 10 * time.Minute
 	discoverCtx, discoverCancel := context.WithTimeout(context.Background(), discoverTimeout)
@@ -139,7 +156,6 @@ func main() {
 	client, startupState := worker.RegisterOrSignOn(startupCtx, &configWrangler)
 
 	shutdownComplete = make(chan struct{})
-	workerCtx, workerCtxCancel := context.WithCancel(context.Background())
 
 	timeService := clock.New()
 	buffer = upstreamBufferOrDie(client, timeService)
@@ -182,7 +198,6 @@ func main() {
 		}
 	}()
 
-	wg := sync.WaitGroup{}
 	wg.Go(func() { listener.Run(workerCtx) })
 
 	go w.Start(workerCtx, startupState)
@@ -253,6 +268,10 @@ func parseCliArgs() {
 	flag.StringVar(&cliArgs.manager, "manager", "", "URL of the Flamenco Manager.")
 	flag.BoolVar(&cliArgs.register, "register", false, "(Re-)register at the Manager.")
 	flag.BoolVar(&cliArgs.findManager, "find-manager", false, "Autodiscover a Manager, then quit.")
+
+	flag.BoolVar(&cliArgs.delayResponses, "delay", false,
+		"Add a random delay to any API HTTP responses. This aids in development of Flamenco Worker's web frontend.")
+	flag.BoolVar(&cliArgs.pprof, "pprof", false, "Expose profiler endpoints on /debug/pprof/.")
 
 	flag.IntVar(&cliArgs.restartExitCode, "restart-exit-code", 0,
 		"Mark this Worker as restartable. It will exit with this code to signify it needs to be restarted.")
