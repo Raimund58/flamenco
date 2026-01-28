@@ -478,8 +478,8 @@ func (r GetTaskTypesResponse) StatusCode() int {
 type UpdateTaskTypesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON400      *ErrorResponse
-	JSON500      *ErrorResponse
+	JSON400      *Error400Response
+	JSON500      *Error500Response
 }
 
 // Status returns HTTPResponse.Status
@@ -523,8 +523,8 @@ func (r GetToolPathsResponse) StatusCode() int {
 type UpdateToolPathResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON400      *ErrorResponse
-	JSON500      *ErrorResponse
+	JSON400      *Error400Response
+	JSON500      *Error500Response
 }
 
 // Status returns HTTPResponse.Status
@@ -671,14 +671,14 @@ func ParseUpdateTaskTypesResponse(rsp *http.Response) (*UpdateTaskTypesResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorResponse
+		var dest Error400Response
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorResponse
+		var dest Error500Response
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -730,14 +730,14 @@ func ParseUpdateToolPathResponse(rsp *http.Response) (*UpdateToolPathResponse, e
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest ErrorResponse
+		var dest Error400Response
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
-		var dest ErrorResponse
+		var dest Error500Response
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

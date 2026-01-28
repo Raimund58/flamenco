@@ -55,8 +55,11 @@ type WorkerMetadata struct {
 // WorkerMetadataReleaseCycle defines model for WorkerMetadata.ReleaseCycle.
 type WorkerMetadataReleaseCycle string
 
-// ErrorResponse An error response from the Worker API.
-type ErrorResponse = Error
+// Error400Response An error response from the Worker API.
+type Error400Response = Error
+
+// Error500Response An error response from the Worker API.
+type Error500Response = Error
 
 // UpdateTaskTypesJSONRequestBody defines body for UpdateTaskTypes for application/json ContentType.
 type UpdateTaskTypesJSONRequestBody = TaskTypes

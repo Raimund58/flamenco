@@ -17,7 +17,7 @@ import (
 )
 
 type WorkerAPI struct {
-	configGetter WorkerConfigGetter
+	configWrangler WorkerConfigWrangler
 
 	// done is closed by Flamenco Worker when it wants the API to shut down.
 	done chan struct{}
@@ -25,10 +25,10 @@ type WorkerAPI struct {
 
 var _ api_worker.ServerInterface = (*WorkerAPI)(nil)
 
-func NewWorkerAPI(configGetter WorkerConfigGetter) *WorkerAPI {
+func NewWorkerAPI(configGetter WorkerConfigWrangler) *WorkerAPI {
 	return &WorkerAPI{
-		configGetter: configGetter,
-		done:         make(chan struct{}),
+		configWrangler: configGetter,
+		done:           make(chan struct{}),
 	}
 }
 

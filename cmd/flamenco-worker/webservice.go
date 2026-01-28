@@ -39,7 +39,7 @@ const (
 // provided context closes).
 func runAPIServer(
 	ctx context.Context,
-	configGetter api_impl.WorkerConfigGetter,
+	configWrangler api_impl.WorkerConfigWrangler,
 ) error {
 	// TODO: find a random unused port if this one is in use.
 	listen := fmt.Sprintf(":%d", webInterfacePort)
@@ -50,7 +50,7 @@ func runAPIServer(
 	}
 	logURLs(urls)
 
-	apiServer := api_impl.NewWorkerAPI(configGetter)
+	apiServer := api_impl.NewWorkerAPI(configWrangler)
 
 	echoService := buildWebService(apiServer, urls)
 	return runWebService(ctx, echoService, listen)

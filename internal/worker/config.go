@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -211,6 +212,10 @@ func (fcw *FileConfigWrangler) SetManagerURL(managerURL string) {
 
 func (fcw *FileConfigWrangler) SetRestartExitCode(code int) {
 	fcw.wc.RestartExitCode = code
+}
+
+func (fcw *FileConfigWrangler) SetTaskTypes(taskTypes []string) {
+	fcw.wc.TaskTypes = slices.Clone(taskTypes)
 }
 
 // DefaultConfig returns a fairly sane default configuration.
