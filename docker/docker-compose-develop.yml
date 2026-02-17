@@ -1,0 +1,14 @@
+# Convenience Docker Compose file for development.
+# It mounts local directories as volumes and uses environment variables defined in the .env file.
+services:
+  flamenco-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.flamenco-worker
+    container_name: flamenco-worker
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ${FLAMENCO_STORAGE}:/studio/_flamenco
+      - ${SHARED_STORAGE}:/studio/projects/singularity
+    command: ["--manager", "${MANAGER_URL}"]

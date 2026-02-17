@@ -1,0 +1,26 @@
+FROM python:3.12-slim
+
+# Install necessary tools
+RUN apt-get update && \
+    apt-get install -y wget imagemagick exiftool libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 mesa-utils && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /opt/flamenco
+
+# Download and extract Flamenco worker directly into /opt/flamenco
+RUN  wget -qO- https://flamenco.blender.org/downloads/flamenco-3.9-alpha2-linux-amd64.tar.gz | tar --strip-components=1 -xz -C /opt/flamenco
+
+# Setup ffmpeg in the PATH
+RUN ln -s /opt/flamenco/tools/ffmpeg-linux-amd64 /usr/local/bin/ffmpeg
+
+# Make flamenco-worker executable
+RUN chmod +x /opt/flamenco/flamenco-worker
+
+WORKDIR /opt/flamenco
+
+COPY flamenco-worker.yaml /opt/flamenco/flamenco-worker.yaml
+
+ENTRYPOINT ["/opt/flamenco/flamenco-worker"]
+
+# Optional default arguments if none are provided
+# CMD ["--manager", "http://10.255.0.66:8080"]
