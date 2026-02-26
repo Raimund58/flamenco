@@ -152,10 +152,12 @@ def _path_rewriter_create(pack_info: BATPackInfo) -> None:
     assert pack_info.rewriter is None
     assert pack_info.reporter is not None
 
-    from .submodules import path_rewriting
+    from .submodules import path_rewriting_process
 
     # Bridge between the callbacks of BackgroundRewriter and BATReporter.
-    def on_rewrite_done(request: path_rewriting.RewriteRequest, errormsg: str) -> None:
+    def on_rewrite_done(
+        request: path_rewriting_process.RewriteRequest, errormsg: str
+    ) -> None:
         if errormsg:
             pack_info.reporter.on_rewrite_error(
                 request.blendfile, request.path_in_pack, errormsg
@@ -164,13 +166,13 @@ def _path_rewriter_create(pack_info: BATPackInfo) -> None:
             pack_info.reporter.on_rewrite_done(request.blendfile, request.path_in_pack)
 
     def on_callback_error(
-        request: path_rewriting.RewriteRequest, errormsg: str, ex: Exception
+        request: path_rewriting_process.RewriteRequest, errormsg: str, ex: Exception
     ) -> None:
         # This error means the on_rewrite_done() callback itself caused an exception. That's a bug.
         raise RuntimeError(f"Callback error: {request=}  {errormsg=}  {ex=}")
 
     # Start the background process.
-    bgrewriter = path_rewriting.BackgroundRewriter(on_callback_error)
+    bgrewriter = path_rewriting_process.BackgroundRewriter(on_callback_error)
     bgrewriter.start()
     pack_info.rewriter = bgrewriter
 

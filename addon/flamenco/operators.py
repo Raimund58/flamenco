@@ -10,22 +10,27 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Optional
 
 import bpy
+from urllib3.exceptions import HTTPError, MaxRetryError
 
-from . import job_types, job_submission, preferences, manager_info
-from .job_types_propgroup import JobTypePropertyGroup
+from . import job_submission, job_types, manager_info, preferences
 from .bat.submodules import bpathlib
+from .job_types_propgroup import JobTypePropertyGroup
 
 if TYPE_CHECKING:
     from .bat.interface import (
-        PackThread as _PackThread,
         Message as _Message,
     )
-    from .manager.models import (
-        Error as _Error,
-        SubmittedJob as _SubmittedJob,
+    from .bat.interface import (
+        PackThread as _PackThread,
     )
     from .manager.api_client import ApiClient as _ApiClient
     from .manager.exceptions import ApiException as _ApiException
+    from .manager.models import (
+        Error as _Error,
+    )
+    from .manager.models import (
+        SubmittedJob as _SubmittedJob,
+    )
 else:
     _PackThread = object
     _Message = object
@@ -129,6 +134,8 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
     )
 
     TIMER_PERIOD = 0.25  # seconds
+    TIMER_PERIOD_BAT_V2 = 0.01  # seconds
+
     timer: Optional[bpy.types.Timer] = None
     # For BAT v1:
     packthread: Optional[_PackThread] = None
@@ -198,6 +205,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         else:
             is_running = self._submit_files_bat_v2(context, filepath)
         if not is_running:
+            print("CANCELLING at invoke")
             return {"CANCELLED"}
 
         context.window_manager.modal_handler_add(self)
@@ -207,6 +215,17 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         # This function is called for TIMER events to poll the BAT pack thread.
         if event.type != "TIMER":
             return {"PASS_THROUGH"}
+
+        if self.bat_v2_pack_info is not None:
+            assert bat_v2 is not None
+            # BAT v2 pack is underway.
+            keep_going = bat_v2.pack_update(self.bat_v2_pack_info)
+            if keep_going:
+                return {"RUNNING_MODAL"}
+
+            # BAT v2 pack is done.
+            self._submit_job(context)
+            return self._quit(context)
 
         if self.packthread is None:
             # If there is no pack thread running, there isn't much we can do.
@@ -440,13 +459,14 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
                 self.on_missing_file(source, target_relpath)
                 return
 
-            self.log.info("COPY %s -> %s", source, target_relpath)
             target_abspath = pack_target_dir / target_relpath
+            self.log.info("COPY %s -> %s", source, target_abspath)
+
             target_abspath.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target_abspath)
 
         # Pack to the filesystem.
-        self.log.info("File is not already in job storage location, copying it there")
+        self.log.info("Copying BAT pack to shared storage: %s", project_path)
         pack_info = bat_v2.pack_start(
             project_root=project_path,
             copy_file=copy_file_filesystem,
@@ -455,8 +475,20 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         )
         self.bat_v2_pack_info = pack_info
 
+        # Use the pack info to find where the blend file is going on the farm.
+        source_file_info = pack_info.deps_repo.source_file_info()
+        abspath_on_farm = pack_target_dir / source_file_info.relpath_in_pack
+        self.blendfile_on_farm = PurePosixPath(abspath_on_farm.as_posix())
+        self.log.info("    %s", abspath_on_farm)
+
+        # Start the timer for periodic updates of the packing process. This
+        # needs a relatively fast update cycle, as each file to be copied needs
+        # its own update.
+        #
+        # TODO: if blocking the UI for each file copy gets too annoying, move
+        # the process to a separate thread.
         wm = context.window_manager
-        self.timer = wm.event_timer_add(self.TIMER_PERIOD, window=context.window)
+        self.timer = wm.event_timer_add(self.TIMER_PERIOD_BAT_V2, window=context.window)
         return True
 
     # Reporter Protocol for our BAT v2 interface:
@@ -701,7 +733,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         api_client = self.get_api_client(context)
         try:
             submitted_job = job_submission.submit_job(self.job, api_client)
-        except MaxRetryError as ex:
+        except MaxRetryError:
             self.report({"ERROR"}, "Unable to reach Flamenco Manager")
             return
         except HTTPError as ex:
@@ -737,7 +769,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         api_client = self.get_api_client(context)
         try:
             job_submission.submit_job_check(self.job, api_client)
-        except MaxRetryError as ex:
+        except MaxRetryError:
             self.report({"ERROR"}, "Unable to reach Flamenco Manager")
             return False
         except HTTPError as ex:
