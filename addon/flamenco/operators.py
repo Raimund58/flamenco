@@ -43,12 +43,12 @@ else:
 bat_v2: ModuleType | None
 if bpy.app.version >= (5, 1, 0) or TYPE_CHECKING:
     from . import bat_v2
-    from .bat_v2 import BATPackInfo
+    from .bat_v2.pack_fs import BATPacker
 
-    _BATPackInfo = BATPackInfo
+    _BATPacker = BATPacker
 else:
     bat_v2 = None
-    _BATPackInfo = object
+    _BATPacker = object
 
 _log = logging.getLogger(__name__)
 
@@ -140,7 +140,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
     # For BAT v1:
     packthread: Optional[_PackThread] = None
     # For BAT v2:
-    bat_v2_pack_info: _BATPackInfo | None = None
+    bat_v2_packer: _BATPacker | None = None
 
     log = _log.getChild(bl_idname)
 
@@ -216,10 +216,9 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         if event.type != "TIMER":
             return {"PASS_THROUGH"}
 
-        if self.bat_v2_pack_info is not None:
-            assert bat_v2 is not None
+        if self.bat_v2_packer is not None:
             # BAT v2 pack is underway.
-            keep_going = bat_v2.pack_update(self.bat_v2_pack_info)
+            keep_going = self.bat_v2_packer.update()
             if keep_going:
                 return {"RUNNING_MODAL"}
 
@@ -417,7 +416,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         Returns True if a packing thread has been started, and False otherwise.
         """
 
-        from . import bat_v2
+        from .bat_v2 import pack_fs
 
         manager = self._manager_info(context)
         if not manager:
@@ -453,30 +452,18 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
             self._use_blendfile_directly(context, blendfile)
             return True
 
-        # Set up the copy function.
-        def copy_file_filesystem(source: Path, target_relpath: PurePath) -> None:
-            if not source.exists():
-                self.on_missing_file(source, target_relpath)
-                return
-
-            target_abspath = pack_target_dir / target_relpath
-            self.log.info("COPY %s -> %s", source, target_abspath)
-
-            target_abspath.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target_abspath)
-
         # Pack to the filesystem.
         self.log.info("Copying BAT pack to shared storage: %s", project_path)
-        pack_info = bat_v2.pack_start(
+        batpacker = pack_fs.pack_start(
             project_root=project_path,
-            copy_file=copy_file_filesystem,
             reporter=self,
             use_relative_only=True,  # TODO: get from GUI.
+            pack_target_dir=pack_target_dir,
         )
-        self.bat_v2_pack_info = pack_info
+        batpacker.start()
+        self.bat_v2_packer = batpacker
 
-        # Use the pack info to find where the blend file is going on the farm.
-        source_file_info = pack_info.deps_repo.source_file_info()
+        source_file_info = batpacker.source_file_info()
         abspath_on_farm = pack_target_dir / source_file_info.relpath_in_pack
         self.blendfile_on_farm = PurePosixPath(abspath_on_farm.as_posix())
         self.log.info("    %s", abspath_on_farm)
@@ -495,7 +482,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
 
     def on_copy_start(self, src: Path, dest: PurePath) -> None:
         self.report({"INFO"}, "Copying {!s}".format(dest))
-        pass
+        self.log.info("Copying %s", dest)
 
     def on_copy_done(self, src: Path, dest: PurePath) -> None:
         pass

@@ -1,8 +1,22 @@
 from typing import TYPE_CHECKING
 
+# SORRY FOR THE COMPLEXITY!
+#
+# Flamenco needs to be able to deal with BAT versions 1 and 2 at the same time,
+# by loading them from different wheel files, depending on which version of
+# Blender is running.
+#
+# At the same time, there's developers who will be really happy when mypy can do
+# its thing, and when Blender can load mypy and BAT from virtual environments.
+
 if TYPE_CHECKING:
     # When type-checking, BAT should be importable.
-    from blender_asset_tracer import file_usage, path_rewriting, path_rewriting_process
+    from blender_asset_tracer import (
+        file_usage,
+        pack,
+        path_rewriting,
+        path_rewriting_process,
+    )
 else:
     # For development only: if we can import BAT directly, just assume it's the
     # right version and go with it.
@@ -24,6 +38,7 @@ else:
     try:
         from blender_asset_tracer import (
             file_usage,
+            pack,
             path_rewriting,
             path_rewriting_process,
         )
@@ -35,6 +50,8 @@ else:
         # Load all the submodules we need from BAT in one go.
         _bat_modules = wheels.load_wheel(
             "blender_asset_tracer",
-            ("file_usage", "path_rewriting", "path_rewriting_process"),
+            ("file_usage", "pack", "path_rewriting", "path_rewriting_process"),
         )
-        bat_toplevel, file_usage, path_rewriting, path_rewriting_process = _bat_modules
+        bat_toplevel, file_usage, pack, path_rewriting, path_rewriting_process = (
+            _bat_modules
+        )
