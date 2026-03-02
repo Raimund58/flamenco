@@ -19,14 +19,6 @@ There are three code generators used by Flamenco:
 [mockgen]: https://github.com/uber-go/mock/
 [openapi-codegen]: https://openapi-generator.tech/
 
-### Go code generators
-
-The first two generators can be installed with the following command:
-
-```bash
-$ go run mage.go installDeps
-```
-
 ### Python and JavaScript code generators
 
 
