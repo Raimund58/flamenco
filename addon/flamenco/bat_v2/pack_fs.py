@@ -26,14 +26,11 @@ def pack_start(
     """Investigate what's needed to create a BAT pack."""
     from .submodules import file_usage, pack
 
-    # Investigate the currently-open blend file, and figure out the dependencies.
-    options = file_usage.Options(
-        use_relative_only=use_relative_only,
-    )
-
     batpacker = pack.BATPacker(
         project_root,
-        options,
+        file_usage.Options(
+            use_relative_only=use_relative_only,
+        ),
         reporter,
         pack_target_dir=pack_target_dir,
     )
