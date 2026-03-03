@@ -46,7 +46,7 @@ Will list these targets:
 | generateJS                   | Generate JavaScript code for the webapp                                                              |
 | generatePy                   | Generate Python code for the add-on                                                                  |
 | govulncheck                  | Check for known vulnerabilities.                                                                     |
-| installDeps                  | Install build-time dependencies: code generators and NodeJS dependencies.                            |
+| installDeps                  | Install build-time dependencies: NodeJS dependencies.                                                |
 | installDepsWebapp            | Use Yarn to install the webapp's NodeJS dependencies                                                 |
 | staticcheck                  | Analyse the source code.                                                                             |
 | test                         | Run unit tests                                                                                       |
