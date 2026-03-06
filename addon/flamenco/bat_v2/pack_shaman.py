@@ -92,7 +92,7 @@ def pack_start(
             use_relative_only=use_relative_only,
         ),
         reporter,
-        file_transfer_func=shaman_transferer.step,
+        file_transfer=shaman_transferer,
     )
 
     return batpacker
@@ -121,12 +121,14 @@ class ShamanUploadProgress:
     retry_counter: int = 0
     max_retries: int = 50
 
-    def is_deferred(self, path_in_pack: PurePosixPath) -> bool:
-        return path_in_pack in self.deferred
+    def is_deferred(self, relpath_in_pack: PurePosixPath) -> bool:
+        return relpath_in_pack in self.deferred
 
+    @property
     def num_deferred(self) -> int:
         return len(self.deferred)
 
+    @property
     def num_failed(self) -> int:
         return len(self.failures)
 
@@ -172,7 +174,7 @@ class ShamanPacker:
     @property
     def is_succes(self) -> bool:
         """Return whether the Shaman operation was completed succesfully."""
-        return bool(self.checkout_path)
+        return bool(self.checkout_path_final)
 
     def start(self, batpacker: _BATPacker) -> None:
         files_to_copy = batpacker.all_files_to_copy()
@@ -187,6 +189,10 @@ class ShamanPacker:
             return False
         self.executor.run_step()
         return not self.executor.is_done
+
+    def blendfile_location_in_pack(self) -> PurePosixPath:
+        assert self.checkout_path_final is not None
+        return self.checkout_path_final
 
     def _step_queue_hashing(self, files_to_copy: dict[Path, _FileInfo]) -> None:
         from ..manager.models import ShamanRequirementsRequest
@@ -242,7 +248,7 @@ class ShamanPacker:
         filespec = ShamanFileSpec(
             sha=checksum,
             size=filesize,
-            path=file_info.relpath_on_farm,
+            path=str(file_info.relpath_in_pack),
         )
         assert isinstance(filespec, ShamanFileSpec)
         shaman_spec.files.append(filespec)
@@ -266,9 +272,10 @@ class ShamanPacker:
         )
 
         # Create a mapping from the path in the pack (which is used in
-        # `to_upload` and `filespecs`) to the FileInfo.
-        path_in_pack_to_abs = {
-            file_info.relpath_in_pack: file_info for file_info in files_to_copy.values()
+        # `filespecs`) to the FileInfo.
+        path_in_pack_to_abs: dict[str, _FileInfo] = {
+            str(file_info.relpath_in_pack): file_info
+            for file_info in files_to_copy.values()
         }
 
         # Queue the file uploads.
@@ -316,12 +323,12 @@ class ShamanPacker:
         # See whether we may be able to defer uploading this file or not.
         can_defer = bool(
             not is_last_file
-            and upload_progress.num_deferred() < MAX_DEFERRED_PATHS
+            and upload_progress.num_deferred < MAX_DEFERRED_PATHS
             and not upload_progress.is_deferred(file_info.relpath_in_pack)
         )
 
         filename_header = _encode_original_filename_header(file_spec.path)
-        self.reporter.on_copy_start(file_info.source_file, file_info.relpath_in_pack)
+        self.reporter.on_copy_start(file_info.source_path, file_info.relpath_in_pack)
         try:
             with file_info.path_to_pack.open("rb") as file_reader:
                 self.shaman_api.shaman_file_store(
@@ -371,7 +378,7 @@ class ShamanPacker:
 
         if upload_progress.num_deferred == 0 and upload_progress.num_failed == 0:
             # Nothing left to do, so move on to the next stage.
-            self.executor.queue(self._step_request_checkout, shaman_spec)
+            self.executor.queue(partial(self._step_request_checkout, shaman_spec))
             return
 
         upload_progress.retry_counter += 1
