@@ -223,7 +223,7 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
 
         if self.bat_v2_packer is not None:
             # BAT v2 pack is underway.
-            keep_going = self.bat_v2_packer.update()
+            keep_going = self.bat_v2_packer.step()
             if keep_going:
                 return {"RUNNING_MODAL"}
 
@@ -447,15 +447,15 @@ class FLAMENCO_OT_submit_job(FlamencoOpMixin, bpy.types.Operator):
         pack_target_dir = Path(manager.shared_storage.location) / unique_dir
         self.log.info("Job path on the farm: %s", pack_target_dir)
 
-        if manager.shared_storage.shaman_enabled:
-            raise NotImplementedError("BATv2 packing to Shaman is not yet implemented")
-
         if job_submission.is_file_inside_job_storage(context, blendfile):
             self.log.info(
                 "File is already in job storage location, submitting it as-is"
             )
             self._use_blendfile_directly(context, blendfile)
             return True
+
+        if manager.shared_storage.shaman_enabled:
+            raise NotImplementedError("BATv2 packing to Shaman is not yet implemented")
 
         # Pack to the filesystem.
         self.log.info("Copying BAT pack to shared storage: %s", project_path)
