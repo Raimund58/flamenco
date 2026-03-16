@@ -39,6 +39,7 @@ var defaultConfig = Conf{
 		WorkerTimeout: duration.Duration(1 * time.Minute),
 
 		BlocklistThreshold:         3,
+		UncleanSignonThreshold:     3,
 		TaskFailAfterSoftFailCount: 3,
 
 		MQTT: MQTTConfig{

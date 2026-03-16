@@ -13,8 +13,8 @@ var (
 	ErrWorkerNotFound    = PersistenceError{Message: "worker not found", Err: sql.ErrNoRows}
 	ErrWorkerTagNotFound = PersistenceError{Message: "worker tag not found", Err: sql.ErrNoRows}
 
-	ErrDeletingWithoutFK = errors.New("refusing to delete a job when foreign keys are not enabled on the database")
-	ErrWorkerIntegrity   = errors.New("worker integrity check failed")
+	ErrDeletingWithoutFK     = errors.New("refusing to delete a job when foreign keys are not enabled on the database")
+	ErrWorkerAlreadyAssigned = errors.New("worker already assigned on the same task")
 
 	// ErrContextCancelled wraps the SQLite error "interrupted (9)". That error is
 	// (as far as Sybren could figure out) caused by the context being closed.
