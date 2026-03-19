@@ -51,7 +51,7 @@ func (l *Listener) Run(ctx context.Context) {
 }
 
 func ptr[T any](value T) *T {
-	return &value
+	return new(value)
 }
 
 // TaskStarted tells the Manager that task execution has started.
@@ -59,8 +59,8 @@ func (l *Listener) TaskStarted(ctx context.Context, taskID string) error {
 	l.taskStepsCompleted = 0
 
 	return l.sendTaskUpdate(ctx, taskID, api.TaskUpdateJSONRequestBody{
-		Activity:   ptr("Started"),
-		TaskStatus: ptr(api.TaskStatusActive),
+		Activity:   new("Started"),
+		TaskStatus: new(api.TaskStatusActive),
 	})
 }
 
@@ -69,7 +69,7 @@ func (l *Listener) TaskStep(ctx context.Context, taskID string) error {
 	l.taskStepsCompleted += 1
 
 	return l.sendTaskUpdate(ctx, taskID, api.TaskUpdateJSONRequestBody{
-		Activity:       ptr("Progress"),
+		Activity:       new("Progress"),
 		StepsCompleted: &l.taskStepsCompleted,
 	})
 }
@@ -80,22 +80,22 @@ func (l *Listener) TaskFailed(ctx context.Context, taskID string, reason string)
 	return l.sendTaskUpdate(ctx, taskID, api.TaskUpdateJSONRequestBody{
 		Activity:   &msg,
 		Log:        &msg, // Make sure that this failure also ends up in the task log.
-		TaskStatus: ptr(api.TaskStatusFailed),
+		TaskStatus: new(api.TaskStatusFailed),
 	})
 }
 
 // TaskCompleted tells the Manager the task has been completed.
 func (l *Listener) TaskCompleted(ctx context.Context, taskID string) error {
 	return l.sendTaskUpdate(ctx, taskID, api.TaskUpdateJSONRequestBody{
-		Activity:   ptr("Completed"),
-		TaskStatus: ptr(api.TaskStatusCompleted),
+		Activity:   new("Completed"),
+		TaskStatus: new(api.TaskStatusCompleted),
 	})
 }
 
 // LogProduced sends any logging to whatever service for storing logging.
 func (l *Listener) LogProduced(ctx context.Context, taskID string, logLines ...string) error {
 	return l.sendTaskUpdate(ctx, taskID, api.TaskUpdateJSONRequestBody{
-		Log: ptr(strings.Join(logLines, "\n")),
+		Log: new(strings.Join(logLines, "\n")),
 	})
 }
 

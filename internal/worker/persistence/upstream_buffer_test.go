@@ -42,8 +42,8 @@ func TestUpstreamBufferQueue(t *testing.T) {
 	// Queue an update.
 	taskUUID := "3d1e2419-ca9d-4500-bd4f-1e14b5e82947"
 	update1 := api.TaskUpdateJSONRequestBody{
-		Activity:   ptr("Tešt active"),
-		TaskStatus: ptr(api.TaskStatusActive),
+		Activity:   new("Tešt active"),
+		TaskStatus: new(api.TaskStatusActive),
 	}
 	require.NoError(t, db.UpstreamBufferQueue(ctx, taskUUID, update1))
 
@@ -54,7 +54,7 @@ func TestUpstreamBufferQueue(t *testing.T) {
 
 	// Queue another update.
 	update2 := api.TaskUpdateJSONRequestBody{
-		TaskStatus: ptr(api.TaskStatusCompleted),
+		TaskStatus: new(api.TaskStatusCompleted),
 	}
 	require.NoError(t, db.UpstreamBufferQueue(ctx, taskUUID, update2))
 
@@ -99,6 +99,7 @@ func TestUpstreamBufferQueue(t *testing.T) {
 	}
 }
 
+//go:fix inline
 func ptr[T any](value T) *T {
-	return &value
+	return new(value)
 }
