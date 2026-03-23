@@ -99,7 +99,8 @@ type Base struct {
 	 * from that task type on that job. */
 	BlocklistThreshold int `json:"blocklist_threshold" yaml:"blocklist_threshold"`
 
-	// TODO: Add comments here
+	// Going above this threshold will trigger a soft-fail to allow other workers
+	// to continue on the task.
 	UncleanSignonThreshold int `json:"unclean_signon_threshold" yaml:"unclean_signon_threshold"`
 
 	// When this many workers have tried the task and failed, it will be hard-failed

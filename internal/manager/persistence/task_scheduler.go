@@ -72,7 +72,8 @@ func (db *DB) scheduleTask(ctx context.Context, queries *sqlc.Queries, w *Worker
 		case err != nil:
 			return nil, err
 		case row.Task.ID > 0:
-			// TODO: Add comments here
+			// Task was previously assigned to this worker. Let it continue
+			// but flag it with an error to check for possible faulty condition.
 			scheduledTask := ScheduledTask{
 				Task:        row.Task,
 				JobUUID:     row.JobUUID,
