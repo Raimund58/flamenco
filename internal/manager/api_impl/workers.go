@@ -163,8 +163,8 @@ func (f *Flamenco) workerUpdateAfterSignOn(e echo.Context, update api.SignOnJSON
 		return nil, "", err
 	}
 
-	// Increment the counter as this worker came online with a suspicious state.
-	if !offlineWorkerStates[prevStatus] {
+	// Increment the counter as this worker came online with an awake state.
+	if prevStatus == api.WorkerStatusAwake {
 		if err := f.persist.WorkerUncleanSignOnCountIncrement(ctx, w.UUID); err != nil {
 			logger.Error().
 				AnErr("cause", err).
