@@ -57,7 +57,7 @@ type Server struct {
 // NewServer creates a new Shaman server.
 func NewServer(conf config.Config, auther jwtauth.Authenticator) *Server {
 	if !conf.Enabled {
-		log.Info().Msg("shaman server is disabled")
+		log.Info().Msg("shaman: shaman server is disabled")
 		return nil
 	}
 
@@ -114,25 +114,41 @@ func checkPlatformSymlinkSupport() {
 			"see %s", website.ShamanRequirementsURL)
 }
 
+// Run the server until the context closes.
+func (s *Server) Run(ctx context.Context) {
+	s.Go()
+
+	select {
+	case <-ctx.Done():
+		s.Close()
+	case <-s.shutdownChan:
+		// If this case hits, the channel is already closed by other code calling
+		// the s.Close() function.
+	}
+
+	// This is not necessary when the s.Close() function was called, but doesn't
+	// hurt either.
+	s.wg.Wait()
+}
+
 // Go starts goroutines for background operations.
 // After Go() has been called, use Close() to stop those goroutines.
 func (s *Server) Go() {
-	log.Info().Msg("Shaman server starting")
+	log.Info().Msg("shaman: Shaman server starting")
 	s.fileServer.Go()
 
 	if s.config.GarbageCollect.Period == 0 {
-		log.Warn().Msg("garbage collection disabled, set garbageCollect.period > 0 in configuration")
+		log.Warn().Msg("shaman: garbage collection disabled, set garbageCollect.period > 0 in configuration")
 	} else if s.config.GarbageCollect.SilentlyDisable {
-		log.Debug().Msg("not starting garbage collection")
+		log.Debug().Msg("shaman: not starting garbage collection")
 	} else {
-		s.wg.Add(1)
-		go s.periodicCleanup()
+		s.wg.Go(s.periodicCleanup)
 	}
 }
 
 // Close shuts down the Shaman server.
 func (s *Server) Close() {
-	log.Info().Msg("shutting down Shaman server")
+	log.Info().Msg("shaman: shutting down Shaman server")
 
 	close(s.shutdownChan)
 

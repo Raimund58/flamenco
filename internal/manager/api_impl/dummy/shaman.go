@@ -9,6 +9,7 @@ import (
 
 	"projects.blender.org/studio/flamenco/internal/manager/api_impl"
 	"projects.blender.org/studio/flamenco/pkg/api"
+	"projects.blender.org/studio/flamenco/pkg/shaman"
 )
 
 // DummyShaman implements the Shaman interface from `internal/manager/api_impl/interfaces.go`
@@ -21,6 +22,7 @@ var ErrDummyShaman = errors.New("shaman storage component is inactive, configure
 func (ds *DummyShaman) IsEnabled() bool {
 	return false
 }
+func (ds *DummyShaman) Run(context.Context) {}
 func (ds *DummyShaman) Checkout(ctx context.Context, checkout api.ShamanCheckout) (string, error) {
 	return "", ErrDummyShaman
 }
@@ -35,4 +37,7 @@ func (ds *DummyShaman) FileStore(ctx context.Context, file io.ReadCloser, checks
 }
 func (ds *DummyShaman) EraseCheckout(checkoutID string) error {
 	return ErrDummyShaman
+}
+func (ds *DummyShaman) GCStorage(doDryRun bool) shaman.GCStats {
+	return shaman.GCStats{}
 }
