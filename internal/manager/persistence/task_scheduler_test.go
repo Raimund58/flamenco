@@ -267,7 +267,7 @@ func TestAlreadyAssigned(t *testing.T) {
 	require.NoError(t, err)
 
 	scheduledTask, err := db.ScheduleTask(ctx, &w)
-	require.NoError(t, err)
+	require.ErrorIs(t, err, ErrWorkerAlreadyAssigned)
 	require.NotNil(t, scheduledTask)
 
 	assert.Equal(t, att3.Name, scheduledTask.Task.Name, "the already-assigned task should have been chosen")
