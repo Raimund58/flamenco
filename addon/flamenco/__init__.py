@@ -12,7 +12,7 @@ bl_info = {
     "doc_url": "https://flamenco.blender.org/",
     "category": "System",
     "support": "COMMUNITY",
-    "warning": "This is version 3.9-alpha7 of the add-on, which is not a stable release",
+    "warning": "This is version 3.9-beta1 of the add-on, which is not a stable release",
 }
 
 from pathlib import Path
@@ -20,14 +20,14 @@ from pathlib import Path
 __is_first_load = "operators" not in locals()
 if __is_first_load:
     from . import (
-        operators,
+        comms,
         gui,
         job_types,
-        comms,
+        manager_info,
+        operators,
         preferences,
         projects,
         worker_tags,
-        manager_info,
     )
 else:
     import importlib
@@ -99,11 +99,18 @@ def register() -> None:
     bpy.app.handlers.save_pre.append(_unset_flamenco_job_name)
     bpy.app.handlers.save_post.append(_set_flamenco_job_name)
 
+    bpy.types.WindowManager.flamenco_can_abort = bpy.props.BoolProperty(
+        name="Flamenco Can Abort",
+        default=False,
+        description="Whether the Flamenco submission can be aborted",
+    )
+
     bpy.types.WindowManager.flamenco_bat_status = bpy.props.EnumProperty(
         items=[
             ("IDLE", "IDLE", "Not doing anything."),
             ("SAVING", "SAVING", "Saving your file."),
             ("INVESTIGATING", "INVESTIGATING", "Finding all dependencies."),
+            ("REWRITING", "REWRITING", "Rewriting blend files."),
             ("TRANSFERRING", "TRANSFERRING", "Transferring all dependencies."),
             ("COMMUNICATING", "COMMUNICATING", "Communicating with Flamenco Server."),
             ("DONE", "DONE", "Not doing anything, but doing something earlier."),
