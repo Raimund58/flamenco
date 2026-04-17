@@ -1,5 +1,5 @@
 ---
-title: Running as Services
+title: Running as Background Service
 weight: 10
 ---
 
@@ -27,12 +27,12 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
     Skip this part of the step if you want to use your own user instead.
 
     ```bash
-    sudo useradd flamenco
+    sudo useradd --user-group flamenco
     ```
 
     Transfer ownership of the install directory to that user:
 
-    If you're using your own user, replace `flamenco:flamenco` with your `username:username`
+    If you're using your own user, replace `flamenco:flamenco` with your `username:groupname`
 
     ```bash
     sudo chown -R flamenco:flamenco /opt/flamenco
@@ -41,12 +41,7 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 3. Create the systemd unit file:
 
     ```bash
-    sudo touch /etc/systemd/system/flamenco-manager.service
-    ```
-
-4. Open it in a text editor with elevated privileges and paste the following:
-
-    ```ini
+    sudo tee /etc/systemd/system/flamenco-manager.service <<EOT
     [Unit]
     Description=Flamenco Manager
     Documentation=https://flamenco.blender.org/
@@ -64,6 +59,7 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 
     [Install]
     WantedBy=multi-user.target
+    EOT
     ```
 
     If you used a different install location or username, update these fields:
@@ -74,19 +70,19 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 
     - **`User=`** and **`Group=`** replace them with username and group of the user running the service.
 
-5. Save the file and reload systemd to apply the changes:
+4. Save the file and reload systemd to apply the changes:
 
     ```bash
     sudo systemctl daemon-reload
     ```
 
-6. Start the service and enable it to run automatically on boot:
+5. Start the service and enable it to run automatically on boot:
 
     ```bash
     sudo systemctl enable --now flamenco-manager.service
     ```
 
-7. Verify the service is running and inspect its logs:
+6. Verify the service is running and inspect its logs:
 
     ```bash
     systemctl status flamenco-manager.service
@@ -100,16 +96,14 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
     journalctl -f -u flamenco-manager.service
     ```
 
----
-
 ### Flamenco Worker
 
-1. Copy the **flamenco-worker** binary to your shared drive or another location such as `/opt/flamenco/`:
+1. Copy the **flamenco-worker** binary to your shared storage or another location such as `/opt/flamenco/`:
 
-    Keeping the worker binary on a shared drive simplifies [Upgrading]({{< ref "usage/upgrading" >}}), since you only need to replace the executable in one place.
+    Keeping the worker binary on a shared storage simplifies [Upgrading]({{< ref "usage/upgrading" >}}), since you only need to replace the executable in one place.
 
     ```bash
-    cp flamenco-worker /shareddrive
+    cp flamenco-worker /mnt/shared
     ```
 
 2. Create a dedicated **non-privileged user** to run the service:
@@ -117,24 +111,19 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
     Skip this step if you want to use your own user instead.
 
     ```bash
-    sudo useradd flamenco
+    sudo useradd --user-group flamenco
     ```
 
 3. Create the systemd unit file:
 
     ```bash
-    sudo touch /etc/systemd/system/flamenco-worker.service
-    ```
-
-4. Open it in a text editor with elevated privileges and paste the following:
-
-    ```ini
+    sudo tee /etc/systemd/system/flamenco-worker.service <<EOT
     [Unit]
     Description=Flamenco Worker
-    After=shareddrive.mount
+    After=mnt-shared.mount
 
     [Service]
-    ExecStart=/shareddrive/flamenco-worker -manager http://10.11.12.13/ -restart-exit-code 47
+    ExecStart=/mnt/shared/flamenco-worker -manager http://10.11.12.13/ -restart-exit-code 47
     WorkingDirectory=/home/flamenco/.local/share/flamenco
 
     User=flamenco
@@ -147,31 +136,32 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 
     [Install]
     WantedBy=multi-user.target
+    EOT
     ```
 
     Update these properties as needed:
 
-    - **`After=`** replace `shareddrive` with the actual name of your shared drive storage.
+    - **`After=`** replace `mnt-shared` with the actual name of your shared storage mount. Run `systemctl list-units --type=mount` to get that name.
 
-    - **`ExecStart=`** replace with the full path to the `flamenco-worker` binary, and `http://10.11.12.13` with the actual address of your Flamenco Manager.
+    - **`ExecStart=`** replace with the full path to the `flamenco-worker` binary. The `-manager` flag is optional but recommended for sign-on predictability, replace `http://10.11.12.13` with the actual address of your Flamenco Manager.
 
     - **`WorkingDirectory=`** replace `/home/flamenco/` with the `/home/username/` running the service.
 
     - **`User=`** and **`Group=`** replace them with username and group of the user running the service.
 
-5. Save the file and reload systemd to apply the changes:
+4. Save the file and reload systemd to apply the changes:
 
     ```bash
     sudo systemctl daemon-reload
     ```
 
-6. Start the service and enable it to run automatically on boot:
+5. Start the service and enable it to run automatically on boot:
 
     ```bash
     sudo systemctl enable --now flamenco-worker.service
     ```
 
-7. Verify the service is running and inspect its logs:
+6. Verify the service is running and inspect its logs:
 
     ```bash
     systemctl status flamenco-worker.service
