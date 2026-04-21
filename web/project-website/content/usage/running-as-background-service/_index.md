@@ -77,7 +77,7 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
     sudo EDITOR=text-editor systemctl edit --full flamenco-manager.service
     ```
 
-    - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage.
+    - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage path. This location has to be accessible by the user or group with read and write permissions.
 
     - **`ExecStart=`** replace with the full path to the `flamenco-manager` binary.
 
@@ -129,7 +129,7 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 
     Then create the flamenco local data directory:
 
-    **Note**: If you're using your own user, replace `flamenco` with your `username`. The rest of the path after the `-p` flag stays the same.
+    **Note**: If you're using your own user, replace `flamenco` with your `username`. The rest of the path after the `.local/` flag stays the same.
 
     ```bash
     sudo -u flamenco mkdir -p /home/flamenco/.local/share/flamenco
@@ -138,13 +138,13 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 3. Create the systemd unit file:
 
     ```bash
-    sudo systemctl edit --full --force --stdin flamenco-manager <<EOF
+    sudo systemctl edit --full --force --stdin flamenco-worker <<EOF
     [Unit]
     Description=Flamenco Worker
     RequiresMountsFor=/mnt/shared
 
     [Service]
-    ExecStart=/mnt/shared/flamenco-worker -manager http://10.11.12.13/ -restart-exit-code 47
+    ExecStart=/mnt/shared/flamenco-worker -manager http://127.0.0.1:8080 -restart-exit-code 47
     WorkingDirectory=/home/flamenco/.local/share/flamenco
 
     User=flamenco
@@ -168,9 +168,9 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
     sudo EDITOR=text-editor systemctl edit --full flamenco-worker.service
     ```
 
-    - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage.
+    - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage path. This location has to be accessible by the user or group with read and write permissions.
 
-    - **`ExecStart=`** replace with the full path to the `flamenco-worker` binary. The `-manager` flag is optional but recommended for sign-on predictability, replace `http://10.11.12.13` with the actual address of your Flamenco Manager.
+    - **`ExecStart=`** replace with the full path to the `flamenco-worker` binary. The `-manager` flag is optional but recommended for sign-on predictability, replace `http://127.0.0.1:8080` with the actual address of your Flamenco Manager.
 
     - **`WorkingDirectory=`** replace `/home/flamenco/` with the `/home/username/` running the service.
 
