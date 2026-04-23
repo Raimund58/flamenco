@@ -17,188 +17,188 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 
 1. Copy the **flamenco-manager** binary to `/opt/flamenco` or your preferred install location:
 
-    ```bash
-    sudo mkdir /opt/flamenco
-    sudo cp flamenco-manager /opt/flamenco/
-    ```
+   ```bash
+   sudo mkdir /opt/flamenco
+   sudo cp flamenco-manager /opt/flamenco/
+   ```
 
 2. Create a dedicated **non-privileged user** to run the service:
 
-    **Note**: Skip this part of the step if you want to use your own user instead.
+   **Note**: Skip this part of the step if you want to use your own user instead.
 
-    ```bash
-    sudo useradd --system --user-group --no-create-home flamenco
-    ```
+   ```bash
+   sudo useradd --system --user-group --no-create-home flamenco
+   ```
 
-    If this computer will **also run the Worker** service, use `--create-home` instead:
+   If this computer will **also run the Worker** service, use `--create-home` instead:
 
-    ```bash
-    sudo useradd --system --user-group --create-home flamenco
-    ```
+   ```bash
+   sudo useradd --system --user-group --create-home flamenco
+   ```
 
-    Transfer ownership of the install directory to that user:
+   Transfer ownership of the install directory to that user:
 
-    **Note**: If you're using your own user, replace `flamenco:flamenco` with your `username:groupname`
+   **Note**: If you're using your own user, replace `flamenco:flamenco` with your `username:groupname`
 
-    ```bash
-    sudo chown -R flamenco:flamenco /opt/flamenco
-    ```
+   ```bash
+   sudo chown -R flamenco:flamenco /opt/flamenco
+   ```
 
 3. Create the systemd unit file:
 
-    ```bash
-    sudo systemctl edit --full --force --stdin flamenco-manager <<EOF
-    [Unit]
-    Description=Flamenco Manager
-    Documentation=https://flamenco.blender.org/
-    After=network.target
-    RequiresMountsFor=/mnt/shared
+   ```bash
+   sudo systemctl edit --full --force --stdin flamenco-manager <<EOF
+   [Unit]
+   Description=Flamenco Manager
+   Documentation=https://flamenco.blender.org/
+   After=network.target
+   RequiresMountsFor=/mnt/shared
 
-    [Service]
-    ExecStart=/opt/flamenco/flamenco-manager
-    WorkingDirectory=/opt/flamenco
+   [Service]
+   ExecStart=/opt/flamenco/flamenco-manager
+   WorkingDirectory=/opt/flamenco
 
-    User=flamenco
-    Group=flamenco
+   User=flamenco
+   Group=flamenco
 
-    Restart=on-failure
-    RestartSec=1s
+   Restart=on-failure
+   RestartSec=1s
 
-    [Install]
-    WantedBy=multi-user.target
-    EOF
-    ```
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+   ```
 
-    Then open the file to edit it with your preferred text editor:
+   Then open the file to edit it with your preferred text editor:
 
-    **Note:** Replace `text-editor` with any text editor that the root user can use, for example: `vim`. Otherwise `nano` is used by default.
+   **Note:** Replace `text-editor` with any text editor that the root user can use, for example: `vim`. Otherwise `nano` is used by default.
 
-    ```bash
-    sudo EDITOR=text-editor systemctl edit --full flamenco-manager.service
-    ```
+   ```bash
+   sudo EDITOR=text-editor systemctl edit --full flamenco-manager.service
+   ```
 
-    - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage path. This location has to be accessible by the user or group with read and write permissions.
+   - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage path. This location has to be accessible by the user or group with read and write permissions.
 
-    - **`ExecStart=`** replace with the full path to the `flamenco-manager` binary.
+   - **`ExecStart=`** replace with the full path to the `flamenco-manager` binary.
 
-    - **`WorkingDirectory=`** replace with the path containing the binary.
+   - **`WorkingDirectory=`** replace with the path containing the binary.
 
-    - **`User=`** and **`Group=`** replace them with username and group of the user running the service.
+   - **`User=`** and **`Group=`** replace them with username and group of the user running the service.
 
 4. Start the service and enable it to run automatically on boot:
 
-    ```bash
-    sudo systemctl enable --now flamenco-manager.service
-    ```
+   ```bash
+   sudo systemctl enable --now flamenco-manager.service
+   ```
 
 5. Verify the service is running and inspect its logs:
 
-    ```bash
-    systemctl status flamenco-manager.service
-    ```
+   ```bash
+   systemctl status flamenco-manager.service
+   ```
 
-    View the full logs:
+   View the full logs:
 
-    ```bash
-    journalctl -u flamenco-manager.service
-    ```
+   ```bash
+   journalctl -u flamenco-manager.service
+   ```
 
-    > **Tip:** Add `-f` to follow the log output live:
-    >
-    > ```bash
-    > journalctl -f -u flamenco-manager.service
-    > ```
+   > **Tip:** Add `-f` to follow the log output live:
+   >
+   > ```bash
+   > journalctl -f -u flamenco-manager.service
+   > ```
 
 ### Flamenco Worker
 
 1. Copy the **flamenco-worker** binary to your shared storage or another location such as `/opt/flamenco/`:
 
-    **Note:** Keeping the worker binary on a shared storage simplifies [Upgrading]({{< ref "usage/upgrading" >}}), since you only need to replace the executable in one place.
+   **Note:** Keeping the worker binary on a shared storage simplifies [Upgrading]({{< ref "usage/upgrading" >}}), since you only need to replace the executable in one place.
 
-    ```bash
-    cp flamenco-worker /mnt/shared
-    ```
+   ```bash
+   cp flamenco-worker /mnt/shared
+   ```
 
 2. Create a dedicated **non-privileged user** to run the service:
 
-    **Note:** Skip this if you have already created the `flamenco` user, or prefer to use your own.
+   **Note:** Skip this if you have already created the `flamenco` user, or prefer to use your own.
 
-    ```bash
-    sudo useradd --system --user-group --create-home flamenco
-    ```
+   ```bash
+   sudo useradd --system --user-group --create-home flamenco
+   ```
 
-    Then create the flamenco local data directory:
+   Then create the flamenco local data directory:
 
-    **Note**: If you're using your own user, replace `flamenco` with your `username`. The rest of the path after the `.local/` flag stays the same.
+   **Note**: If you're using your own user, replace `flamenco` with your `username`. The rest of the path after the `.local/` flag stays the same.
 
-    ```bash
-    sudo -u flamenco mkdir -p /home/flamenco/.local/share/flamenco
-    ```
+   ```bash
+   sudo -u flamenco mkdir -p /home/flamenco/.local/share/flamenco
+   ```
 
 3. Create the systemd unit file:
 
-    ```bash
-    sudo systemctl edit --full --force --stdin flamenco-worker <<EOF
-    [Unit]
-    Description=Flamenco Worker
-    RequiresMountsFor=/mnt/shared
+   ```bash
+   sudo systemctl edit --full --force --stdin flamenco-worker <<EOF
+   [Unit]
+   Description=Flamenco Worker
+   RequiresMountsFor=/mnt/shared
 
-    [Service]
-    ExecStart=/mnt/shared/flamenco-worker -manager http://127.0.0.1:8080 -restart-exit-code 47
-    WorkingDirectory=/home/flamenco/.local/share/flamenco
+   [Service]
+   ExecStart=/mnt/shared/flamenco-worker -manager http://127.0.0.1:8080 -restart-exit-code 47
+   WorkingDirectory=/home/flamenco/.local/share/flamenco
 
-    User=flamenco
-    Group=flamenco
+   User=flamenco
+   Group=flamenco
 
-    RestartPreventExitStatus=SIGUSR1 SIGUSR2
-    RestartForceExitStatus=47
-    Restart=on-failure
-    RestartSec=1s
+   RestartPreventExitStatus=SIGUSR1 SIGUSR2
+   RestartForceExitStatus=47
+   Restart=on-failure
+   RestartSec=1s
 
-    [Install]
-    WantedBy=multi-user.target
-    EOF
-    ```
+   [Install]
+   WantedBy=multi-user.target
+   EOF
+   ```
 
-    Then open the file to edit it with your preferred text editor:
+   Then open the file to edit it with your preferred text editor:
 
-    **Note:** Replace `text-editor` with any text editor that the root user can use, for example: `vim`. Otherwise `nano` is used by default.
+   **Note:** Replace `text-editor` with any text editor that the root user can use, for example: `vim`. Otherwise `nano` is used by default.
 
-    ```bash
-    sudo EDITOR=text-editor systemctl edit --full flamenco-worker.service
-    ```
+   ```bash
+   sudo EDITOR=text-editor systemctl edit --full flamenco-worker.service
+   ```
 
-    - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage path. This location has to be accessible by the user or group with read and write permissions.
+   - **`RequiresMountsFor=`** this **must be replaced** with the actual mount point of your shared storage path. This location has to be accessible by the user or group with read and write permissions.
 
-    - **`ExecStart=`** replace with the full path to the `flamenco-worker` binary. The `-manager` flag is optional but recommended for sign-on predictability, replace `http://127.0.0.1:8080` with the actual address of your Flamenco Manager.
+   - **`ExecStart=`** replace with the full path to the `flamenco-worker` binary. The `-manager` flag is optional but recommended for sign-on predictability, replace `http://127.0.0.1:8080` with the actual address of your Flamenco Manager.
 
-    - **`WorkingDirectory=`** replace `/home/flamenco/` with the `/home/username/` running the service.
+   - **`WorkingDirectory=`** replace `/home/flamenco/` with the `/home/username/` running the service.
 
-    - **`User=`** and **`Group=`** replace them with username and group of the user running the service.
+   - **`User=`** and **`Group=`** replace them with username and group of the user running the service.
 
 4. Start the service and enable it to run automatically on boot:
 
-    ```bash
-    sudo systemctl enable --now flamenco-worker.service
-    ```
+   ```bash
+   sudo systemctl enable --now flamenco-worker.service
+   ```
 
 5. Verify the service is running and inspect its logs:
 
-    ```bash
-    systemctl status flamenco-worker.service
-    ```
+   ```bash
+   systemctl status flamenco-worker.service
+   ```
 
-    View the full logs:
+   View the full logs:
 
-    ```bash
-    journalctl -u flamenco-worker.service
-    ```
+   ```bash
+   journalctl -u flamenco-worker.service
+   ```
 
-    > **Tip:** Add `-f` to follow the log output live:
-    >
-    > ```bash
-    > journalctl -f -u flamenco-worker.service
-    > ```
+   > **Tip:** Add `-f` to follow the log output live:
+   >
+   > ```bash
+   > journalctl -f -u flamenco-worker.service
+   > ```
 
 ### Services Hardening
 
