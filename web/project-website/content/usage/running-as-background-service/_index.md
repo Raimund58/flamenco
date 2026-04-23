@@ -202,7 +202,21 @@ Linux has many different init systems, such as systemd, OpenRC, runit and others
 
 ### Services Hardening
 
-TODO
+After setting up and using the basic configuration on this guide, you might want to harden your services to make them more robust and secure.
+
+Here are a few properties that you can add to them under the **`[Service]`** section.
+
+- **`CPUSchedulingPolicy=idle`** and **`Nice=19`** this is recommended for the Worker if you need to use the same computer for other things, it makes the process run at the lowest possible CPU priority.
+
+- **`NoNewPrivileges=true`** this ensures that the service and any of its child processes cannot elevate their privileges.
+
+- **`ProtectSystem=strict`** this makes the OS filesystem read-only for the service.
+
+- **`ProtectHome=true`** this restricts access to user home directory for the service.
+
+- **`ReadWritePaths=`** this whitelists directories that the service can write to, if using `ProtectSystem` and/or `ProtectHome` make sure to include the paths that the service needs here.
+
+- **`PrivateTmp=true`** this creates and isolated `tmp` directory for the service.
 
 ### Troubleshooting
 
