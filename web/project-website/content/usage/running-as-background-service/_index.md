@@ -220,4 +220,34 @@ Here are a few properties that you can add to them under the **`[Service]`** sec
 
 ### Troubleshooting
 
-TODO
+Most issues you might face are going to be from file permissions or incorrect paths. If a service fails to start or behave correctly, your first step should always be to check the systemd logs:
+
+```bash
+sudo journalctl -u flamenco-manager.service
+# or
+sudo journalctl -u flamenco-worker.service
+```
+
+Here are common issues and how to resolve them (use your own paths):
+
+1. **Service Fails with `code=exited`**: This error means systemd could not execute the Flamenco binary. The path in `ExecStart=` might be incorrect, or something else is preventing its execution. Verify the exact path in your unit file and try running it from terminal:
+
+   ```bash
+   sudo -u flamenco /opt/flamenco/flamenco-manager
+   # or
+   sudo -u flamenco /mnt/shared/flamenco-worker
+   ```
+
+2. **"Permission Denied" errors in the logs**: The user running the service does not have ownership or read/write permissions to the `WorkingDirectory` or the shared storage `(/mnt/shared)`. Try to create a file to test it out:
+
+   ```bash
+   sudo -u flamenco touch /opt/flamenco/test.txt
+   # or
+   sudo -u flamenco touch /mnt/shared/test.txt
+   ```
+
+3. **Worker doesn't find the Manager**: Check the `-manager http://127.0.0.1:8080` flag in `flamenco-worker.service` it must contain the actual IP address and port where your Flamenco Manager is running. You can try to remove it entirely to allow the Worker use its autodiscovery feature:
+
+   ```ini
+   ExecStart=/mnt/shared/flamenco-worker -restart-exit-code 47
+   ```
