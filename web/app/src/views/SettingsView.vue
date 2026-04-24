@@ -61,7 +61,6 @@ const categories = [
       'task_timeout',
       'worker_timeout',
       'blocklist_threshold',
-      'unclean_signon_threshold',
       'task_fail_after_softfail_count',
     ],
   },
@@ -179,13 +178,6 @@ const initialFormValues = {
     label: 'Blocklist Threshold',
     value: null,
     description: `The number of failures allowed on a type of task per job before banning a worker from that task type on that job.\n\nFor example, when a worker fails multiple blender tasks on one job, it's concluded that the job is too heavy for its hardware, and thus it gets blocked from doing more of those. It is then still allowed to do file management, video encoding tasks, or blender tasks on another job.`,
-    required: true,
-  },
-  unclean_signon_threshold: {
-    type: inputTypes.number,
-    label: 'Unclean Sign-On Threshold',
-    value: null,
-    description: `The maximum number of sign-on requests a worker can make with an 'unclean state' before its task soft-fails.\n\nFor example, if the worker is repeatedly killed by OOM, them its internal unclean sign-on counter will increase. If that counter reaches the threshold defined here, the task assigned to this worker will soft-fail and be released for other workers to continue on it.\n\nA normal sign off request from the worker resets this counter.`,
     required: true,
   },
   task_fail_after_softfail_count: {

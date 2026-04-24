@@ -72,16 +72,14 @@ func (db *DB) scheduleTask(ctx context.Context, queries *sqlc.Queries, w *Worker
 		case err != nil:
 			return nil, err
 		case row.Task.ID > 0:
-			// Task was previously assigned to this worker. Let it continue
-			// but flag it with an error to check for possible faulty condition.
+			// Task was previously assigned, just go for it again.
 			scheduledTask := ScheduledTask{
 				Task:        row.Task,
 				JobUUID:     row.JobUUID,
 				JobPriority: row.JobPriority,
 				JobType:     row.JobType,
 			}
-
-			return &scheduledTask, ErrWorkerAlreadyAssigned
+			return &scheduledTask, nil
 		}
 	}
 

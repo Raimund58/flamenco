@@ -163,8 +163,8 @@ func (f *Flamenco) workerUpdateAfterSignOn(e echo.Context, update api.SignOnJSON
 		return nil, "", err
 	}
 
-	// Increment the counter as this worker came online with an awake state.
-	if prevStatus == api.WorkerStatusAwake {
+	// Increment the counter as this worker came online with a suspicious state.
+	if !offlineWorkerStates[prevStatus] {
 		if err := f.persist.WorkerUncleanSignOnCountIncrement(ctx, w.UUID); err != nil {
 			logger.Error().
 				AnErr("cause", err).
@@ -363,11 +363,6 @@ func (f *Flamenco) ScheduleTask(e echo.Context) error {
 		case persistence.ErrIsDBBusy(err):
 			logger.Warn().Msg("database busy scheduling task for worker")
 			return sendAPIErrorDBBusy(e, "too busy to find a task for you, try again later")
-		case errors.Is(err, persistence.ErrWorkerAlreadyAssigned):
-			if worker.UncleanSignonCount > int64(f.config.Get().UncleanSignonThreshold) {
-				f.softFailTask(reqCtx, logger, worker, scheduledTask.JobUUID, &scheduledTask.Task, 1)
-				return sendAPIError(e, http.StatusBadRequest, "too many unclean sign-on requests detected, check your system")
-			}
 		default:
 			logger.Warn().Err(err).Msg("error scheduling task for worker")
 			return sendAPIError(e, http.StatusInternalServerError, "internal error finding a task for you: %v", err)
