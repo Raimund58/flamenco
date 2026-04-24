@@ -44,9 +44,9 @@ func Run(ctx context.Context, client worker.FlamencoClient) {
 
 	// Mark the task as active.
 	err := sendTaskUpdate(ctx, client, task.Uuid, api.TaskUpdate{
-		Activity:       ptr("Stress testing"),
-		TaskStatus:     ptr(api.TaskStatusActive),
-		StepsCompleted: ptr(0),
+		Activity:       new("Stress testing"),
+		TaskStatus:     new(api.TaskStatusActive),
+		StepsCompleted: new(0),
 	})
 	if err != nil {
 		logger.Warn().Err(err).Msg("Manager rejected task becoming active. Going to stress it anyway.")
@@ -111,10 +111,6 @@ func stressBySendingTaskUpdate(
 		log.Warn().Err(err).Str("task", task.Uuid).Msg("Manager rejected task update")
 		increaseNumFailed()
 	}
-}
-
-func ptr[T any](value T) *T {
-	return &value
 }
 
 func increaseNumRequests() {

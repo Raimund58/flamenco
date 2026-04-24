@@ -22,6 +22,7 @@ import (
 	last_rendered "projects.blender.org/studio/flamenco/internal/manager/last_rendered"
 	persistence "projects.blender.org/studio/flamenco/internal/manager/persistence"
 	api "projects.blender.org/studio/flamenco/pkg/api"
+	shaman "projects.blender.org/studio/flamenco/pkg/shaman"
 )
 
 // MockPersistenceService is a mock of PersistenceService interface.
@@ -1291,6 +1292,20 @@ func (mr *MockShamanMockRecorder) FileStoreCheck(ctx, checksum, filesize any) *g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FileStoreCheck", reflect.TypeOf((*MockShaman)(nil).FileStoreCheck), ctx, checksum, filesize)
 }
 
+// GCStorage mocks base method.
+func (m *MockShaman) GCStorage(doDryRun bool) shaman.GCStats {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GCStorage", doDryRun)
+	ret0, _ := ret[0].(shaman.GCStats)
+	return ret0
+}
+
+// GCStorage indicates an expected call of GCStorage.
+func (mr *MockShamanMockRecorder) GCStorage(doDryRun any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GCStorage", reflect.TypeOf((*MockShaman)(nil).GCStorage), doDryRun)
+}
+
 // IsEnabled mocks base method.
 func (m *MockShaman) IsEnabled() bool {
 	m.ctrl.T.Helper()
@@ -1318,6 +1333,18 @@ func (m *MockShaman) Requirements(ctx context.Context, requirements api.ShamanRe
 func (mr *MockShamanMockRecorder) Requirements(ctx, requirements any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Requirements", reflect.TypeOf((*MockShaman)(nil).Requirements), ctx, requirements)
+}
+
+// Run mocks base method.
+func (m *MockShaman) Run(arg0 context.Context) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "Run", arg0)
+}
+
+// Run indicates an expected call of Run.
+func (mr *MockShamanMockRecorder) Run(arg0 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Run", reflect.TypeOf((*MockShaman)(nil).Run), arg0)
 }
 
 // MockLastRendered is a mock of LastRendered interface.

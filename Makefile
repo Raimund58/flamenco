@@ -4,9 +4,9 @@ PKG := projects.blender.org/studio/flamenco
 
 # To update the version number in all the relevant places, update the VERSION
 # and RELEASE_CYCLE variables below and run `make update-version`.
-VERSION := 3.9-alpha3
+VERSION := 3.9
 # "alpha", "beta", "rc", or "release".
-RELEASE_CYCLE := alpha
+RELEASE_CYCLE := release
 
 # _GIT_DESCRIPTION_OR_TAG is either something like '16-123abc' (when we're 16
 # commits since the last tag) or it's something like `v3.0-beta2` (when exactly
@@ -48,9 +48,9 @@ export CGO_ENABLED=0
 
 all: application
 
-# Install generators and build the software.
+# Install dependencies and build the software.
 with-deps: buildtool
-	"${BUILDTOOL_PATH}" installGenerators
+	"${BUILDTOOL_PATH}" installDeps
 	$(MAKE) application
 
 vet: buildtool
@@ -89,9 +89,6 @@ db-migrate-down:
 
 webapp-static: buildtool
 	"${BUILDTOOL_PATH}" webappStatic
-
-install-generators: buildtool
-	"${BUILDTOOL_PATH}" installGenerators
 
 generate: buildtool
 	"${BUILDTOOL_PATH}" generate

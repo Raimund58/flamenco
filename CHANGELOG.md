@@ -4,10 +4,42 @@ This file contains the history of changes to Flamenco. Only changes that might
 be interesting for users are listed here, such as new features and fixes for
 bugs in actually-released versions.
 
-## 3.9 - in development
+## 3.9 - released 2026-04-17
 
+- Add-on: upgrade BAT to v2.0 for file submission. See https://projects.blender.org/blender/blender-asset-tracer/#differences-between-bat-v1-and-v2
+- Move render output setting overrides from hard-coded in the add-on to controlled by the job type.
+  **COMPATIBILITY NOTICE:** custom job types should be updated for this. See `py_render_settings` and its usage in `authorRenderTasks()`: [simple_blender_render.js](https://projects.blender.org/studio/flamenco/src/commit/e18527714bf517b4c1b6f7809368d4f8fe83a7f4/internal/manager/job_compilers/scripts/simple_blender_render.js).
 - Manager: speed up startup by being more selective about checks & maintenance operations on the database.
 - Add-on: upgrade `python_dateutil` to 2.9.0.post0, to fix a deprecation warning on Python 3.13 (used in Blender 5.1+).
+- Add-on: fix issue when submitting a job in a blocking way (calling the operator from Python instead of clicking the button) when the file is already located in the shared storage.
+- Add-on: fix issue uploading files to Shaman via nginx proxy ([#104481](https://projects.blender.org/studio/flamenco/issues/104481)).
+- New command: `make-directory`. See https://flamenco.blender.org/usage/jobs-tasks-commands/commands/#file-management-make-directory
+- Manager: add CLI arguments to perform a single (dry) run of Shaman GC: `-shaman-gc-show` (dry-run) and `-shaman-gc-delete` (actually deletes).
+- Manager: log an error when UNC notation is used for the shared storage path ([#104448](https://projects.blender.org/studio/flamenco/issues/104448)).
+- Upgrade the SQLite implementation (`modernc.org/sqlite`) to v1.46.2, to fix the [WAL-Reset bug](https://sqlite.org/wal.html#walresetbug).
+- Upgrade Blender Asset Tracer (BAT v1) to 1.23 to fix some issues on Windows and certain Geometry Nodes setups.
+- Upgrade Go to 1.26.2 and fix these vulnerabilities:
+  - https://pkg.go.dev/vuln/GO-2026-4947
+  - https://pkg.go.dev/vuln/GO-2026-4946
+  - https://pkg.go.dev/vuln/GO-2026-4870
+  - https://pkg.go.dev/vuln/GO-2026-4866
+  - https://pkg.go.dev/vuln/GO-2026-4865
+  - https://pkg.go.dev/vuln/GO-2026-4602
+  - https://pkg.go.dev/vuln/GO-2026-4601
+  - https://pkg.go.dev/vuln/GO-2026-4341
+  - https://pkg.go.dev/vuln/GO-2026-4340
+  - https://pkg.go.dev/vuln/GO-2026-4337
+  - https://pkg.go.dev/vuln/GO-2025-3553
+
+
+## 3.8.5 - released 2026-03-27
+
+- Fix [#104480: Can't start Flamenco Manager without Shaman](https://projects.blender.org/studio/flamenco/issues/104480)
+
+## 3.8.3 - released 2026-03-26
+
+- Manager: ensure the Shaman garbage collection of unused files actually runs.
+- Manager: improve logging from the Shaman system, by prefixing all logged messages with 'shaman:'.
 
 ## 3.8.2 - released 2025-12-29
 

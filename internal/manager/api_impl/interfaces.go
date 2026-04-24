@@ -209,6 +209,9 @@ type Shaman interface {
 	// IsEnabled returns whether this Shaman service is enabled or not.
 	IsEnabled() bool
 
+	// Run the server until the context closes.
+	Run(context.Context)
+
 	// Checkout creates a directory, and symlinks the required files into it. The
 	// files must all have been uploaded to Shaman before calling this.
 	// Returns the final checkout directory, as it may be modified to ensure uniqueness.
@@ -228,6 +231,8 @@ type Shaman interface {
 
 	// EraseCheckout deletes the symlinks and the directory structure that makes up the checkout.
 	EraseCheckout(checkoutID string) error
+
+	GCStorage(doDryRun bool) shaman.GCStats
 }
 
 var _ Shaman = (*shaman.Server)(nil)

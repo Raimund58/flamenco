@@ -63,13 +63,9 @@ func (ttc *TimeoutChecker) timeoutWorker(ctx context.Context, worker *sqlc.Worke
 	ttc.broadcaster.BroadcastWorkerUpdate(api.EventWorkerUpdate{
 		Id:             worker.UUID,
 		Name:           worker.Name,
-		PreviousStatus: ptr(api.WorkerStatus(prevStatus)),
+		PreviousStatus: new(prevStatus),
 		Status:         api.WorkerStatusError,
 		Updated:        worker.UpdatedAt.Time,
 		Version:        worker.Software,
 	})
-}
-
-func ptr[T any](value T) *T {
-	return &value
 }
