@@ -94,6 +94,18 @@ install location:
 
    - **`User=`** and **`Group=`** Username and group of the user running the service.
 
+   {{< hint type=tip >}}
+
+   You can open the service unit in your default text editor using:
+
+   ```bash
+   sudo systemctl edit --full flamenco-manager
+   ```
+
+   This opens the full unit file for editing and automatically reloads it when saved.
+
+   {{< /hint >}}
+
 4. Enable and start the service:
 
    ```bash
@@ -124,6 +136,8 @@ install location:
 {{< hint type=info >}}
 
 If have already created the `flamenco` user, use it here.
+
+The same tip for editing with `systemctl edit` applies here as well.
 
 {{< /hint >}}
 
@@ -202,7 +216,8 @@ If have already created the `flamenco` user, use it here.
 
 ### Services Hardening
 
-After setting up and using the basic configuration on this guide, you might want to harden your services to make them more robust and secure.
+After setting up and using the basic configuration on this guide, you might want
+to harden your services to make them more robust and secure.
 
 Here are a few properties that you can add under the **`[Service]`** section:
 
@@ -224,27 +239,18 @@ ProtectHome=true
 ReadWritePaths=/mnt/shared /home/flamenco/.local/share/flamenco
 ```
 
-Additional properties:
-
-- **`CPUSchedulingPolicy=idle`** and **`Nice=19`**: Recommended for the Worker if you need to use the same computer for other things, it makes the process run at the lowest possible CPU priority.
-
 ### Troubleshooting
 
-Most issues are caused by incorrect paths or permissions.
+Most issues you might encounter are going to be from file permissions or incorrect paths. If a service fails to start or behave correctly, your first step should always be to check the logs.
 
-Check logs first:
+Here are the most common issues:
 
-```bash
-sudo journalctl -u flamenco-manager.service
-# or
-sudo journalctl -u flamenco-worker.service
-```
+1. **Service Fails with `code=exited`**
 
-Common issues:
+   This error means systemd could not execute the Flamenco binary. The path in
+   `ExecStart=` might be incorrect, or something else is preventing its execution.
 
-1. **Service Fails with `code=exited`**: The path in `ExecStart=` might be incorrect, or the binary is not executable.
-
-   Test running manually:
+   Test running the exact path in your unit file manually:
 
    ```bash
    sudo -u flamenco /opt/flamenco/flamenco-manager
@@ -252,7 +258,12 @@ Common issues:
    sudo -u flamenco /mnt/shared/flamenco-worker
    ```
 
-2. **"Permission Denied" errors in the logs**: Ensure the service user can read/write required paths:
+2. **"Permission Denied" errors in the logs**
+
+   The user running the service does not have ownership or read/write permissions
+   to the `WorkingDirectory` or shared storage `(/mnt/shared)`.
+
+   Test creating a file manually:
 
    ```bash
    sudo -u flamenco touch /opt/flamenco/test.txt
