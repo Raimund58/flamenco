@@ -55,7 +55,7 @@ install location:
    {{< hint type=note >}}
 
    If using a different user, replace `-u flamenco` and  `/home/flamenco/` with
-   that user’s name and home directory.
+   that user's name and home directory.
 
    {{< /hint >}}
 
