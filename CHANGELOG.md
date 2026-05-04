@@ -4,6 +4,23 @@ This file contains the history of changes to Flamenco. Only changes that might
 be interesting for users are listed here, such as new features and fixes for
 bugs in actually-released versions.
 
+## 3.10 - in development
+
+- Add-on: add options for more control over which files are submitted. See the add-on preferences window in Blender.
+  - Relative Paths Only: hen sending files to Flamenco, only include assets that are referenced by
+    relative path. Absolute paths are then assumed to be valid on all Workers. When turned off, all
+    files are sent, regardless of how they are referenced.
+  - Exclusion Filter: Space-separated list of file glob patterns. When sending files to Flamenco,
+    exclude any file that matches a pattern in this list. For example: '*.abc *.vdb' to skip copying
+    all Alembic and OpenVDB files.
+
+
+## 3.9.1 - in development
+
+- Add-on: Upgrade BAT to v2.0.5 to fix two issues:
+  - It didn't pack certain `.blend` files when mixing regular and packed linking from the same file.
+  - It crashed when a linked datablock would reference a local datablock.
+
 ## 3.9 - released 2026-04-17
 
 - Add-on: upgrade BAT to v2.0 for file submission. See https://projects.blender.org/blender/blender-asset-tracer/#differences-between-bat-v1-and-v2
