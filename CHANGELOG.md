@@ -6,6 +6,10 @@ bugs in actually-released versions.
 
 ## 3.9.3 - released 2026-07-23
 
+- Fix issue where Shaman-submitted jobs did not properly record all necessary info
+  ([#104501](https://projects.blender.org/studio/flamenco/issues/104501)); deleting the job from
+  Flamenco would not delete the job files themselves. This is now fixed for new jobs, and
+  already-existing jobs will be updated so that they are fixed too.
 
 ## 3.9.2 - released 2026-06-05
 
